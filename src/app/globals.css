@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Calm palette, high contrast. Reference-data warnings use a muted amber, never red. */
+:root {
+  --background: #f7f6f2;
+  --surface: #ffffff;
+  --foreground: #1f2933;
+  --muted: #52606d;
+  --border: #d9d6cf;
+  --primary: #2b5876;
+  --primary-foreground: #ffffff;
+  --notice-bg: #fbf1dc;
+  --notice-fg: #6b4700;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-notice-bg: var(--notice-bg);
+  --color-notice-fg: var(--notice-fg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
