@@ -297,3 +297,13 @@ describe("reference store", () => {
     expect(ref.hargaSatuan[0].hargaPerM2).toBe(2_000_000);
   });
 });
+
+describe("legacy records", () => {
+  it("fills fields that older saved records do not have", async () => {
+    const { normalizeKejadian } = await import("./local");
+    const old = { id: "x", komponen: [{ id: "c", kategori: "bangunan" }] } as unknown as KejadianLocal;
+    const n = normalizeKejadian(old);
+    expect(n.komponen[0]).toMatchObject({ nilaiFinal: null, alasanRevisi: "", validatorId: null, tanggalValidasi: null });
+    expect(n).toMatchObject({ syncState: "lokal", remoteStamp: null, dibuatOleh: null, catatanPengembalian: null });
+  });
+});

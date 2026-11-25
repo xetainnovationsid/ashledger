@@ -39,3 +39,12 @@ export function toCentiM2(m2: number): number {
   if (!Number.isFinite(m2) || m2 < 0) throw new RangeError(`area must be >= 0, got ${m2}`);
   return Math.round(m2 * 100);
 }
+
+/** Short form for chart axes and tiles: "Rp 1,2 miliar", "Rp 340 juta". Display only; calculations use integers. */
+export function formatRupiahRingkas(value: number): string {
+  const abs = Math.abs(value);
+  const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+  if (abs >= 1_000_000_000) return `Rp ${fmt(value / 1_000_000_000)} miliar`;
+  if (abs >= 1_000_000) return `Rp ${fmt(value / 1_000_000)} juta`;
+  return formatRupiah(value);
+}

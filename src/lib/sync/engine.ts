@@ -1,0 +1,179 @@
+/**
+ * Offline-first sync: push what changed on this device, then pull what changed on the server.
+ * The server (RLS + triggers) decides what is allowed; this engine only asks, and records what the server refused.
+ *
+ * Rules:
+ *  - Drafts and demo data stay on the device; a record is first sent when it is submitted.
+ *  - A record changed on both sides is never overwritten: it is marked "konflik" for a person to resolve.
+ *  - Failures are kept (syncError) and retried on the next run.
+ */
+import type { Role } from "../calc/status";
+import { db, type KejadianLocal } from "../db/local";
+import { fromBundle, statusPath, toKejadianRow, toKomponenRows, type RemoteBundle } from "./mappers";
+
+export interface FotoUpload {
+  id: string;
+  kejadianId: string;
+  komponenId: string | null;
+  keterangan: string;
+  blob: Blob;
+}
+
+export interface KomentarRow {
+  id: string;
+  kejadian_id: string;
+  penulis: string | null;
+  isi: string;
+}
+
+/** The server side, as seen by the engine. Implemented over Supabase; faked in tests. */
+export interface RemoteStore {
+  fetch(id: string): Promise<RemoteBundle | null>;
+  /** Inserts the incident as a draft together with its components. */
+  createDraft(b: RemoteBundle): Promise<void>;
+  /** Updates incident fields and upserts components (no status or final-value changes). */
+  updateFields(b: RemoteBundle): Promise<void>;
+  transition(id: string, to: KejadianLocal["status"], extra: { catatan_pengembalian: string | null }): Promise<void>;
+  finalize(komponenId: string, v: { nilai_final: number; alasan_revisi: string | null }): Promise<void>;
+  uploadFoto(f: FotoUpload): Promise<void>;
+  addKomentar(rows: KomentarRow[]): Promise<void>;
+  changedSince(cursor: string | null): Promise<{ items: RemoteBundle[]; cursor: string | null }>;
+}
+
+export interface SyncActor {
+  userId: string;
+  role: Role;
+}
+
+export interface SyncResult {
+  pushed: number;
+  pulled: number;
+  conflicts: number;
+  errors: number;
+  cursor: string | null;
+}
+
+const isReviewer = (r: Role) => r === "validator" || r === "admin";
+const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+async function mark(id: string, patch: Partial<KejadianLocal>) {
+  // Sync bookkeeping only: written directly so it does not appear as a user edit in the audit trail.
+  await db().kejadian.update(id, patch);
+}
+
+/** Records that need to go to the server: submitted (or later), changed here, and not demo data. */
+export async function pendingRecords(): Promise<KejadianLocal[]> {
+  return db().kejadian.filter((k) => k.syncState === "menunggu" && k.status !== "draft" && !k.isDummy && isUuid(k.id)).toArray();
+}
+
+export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: SyncActor): Promise<"ok" | "konflik"> {
+  const existing = await remote.fetch(k.id);
+  let current: KejadianLocal["status"];
+
+  if (!existing) {
+    await remote.createDraft({ row: { ...toKejadianRow(k), status: "draft" }, komponen: toKomponenRows(k), stamp: "" });
+    current = "draft";
+  } else {
+    // Changed on the server since this device last saw it: do not overwrite.
+    if (existing.stamp !== k.remoteStamp) return "konflik";
+    current = existing.row.status;
+    if (current === "draft" || current === "dikembalikan") {
+      await remote.updateFields({ row: { ...toKejadianRow(k), status: current }, komponen: toKomponenRows(k), stamp: existing.stamp });
+    }
+  }
+
+  // Photos must be uploaded while the incident is still editable on the server (draft or returned).
+  if (current === "draft" || current === "dikembalikan") {
+    const fotos = await db().foto.where("kejadianId").equals(k.id).filter((f) => !f.synced).toArray();
+    for (const f of fotos) {
+      await remote.uploadFoto({ id: f.id, kejadianId: f.kejadianId, komponenId: f.komponenId, keterangan: f.keterangan, blob: f.blob });
+      await db().foto.update(f.id, { synced: true });
+    }
+  }
+
+  const path = statusPath(current, k.status);
+  if (path === null) return "konflik";
+
+  const applyFinals = async () => {
+    if (!isReviewer(actor.role)) return;
+    const remoteFinal = new Map((existing?.komponen ?? []).map((c) => [c.id, c.nilai_final]));
+    for (const c of k.komponen) {
+      if (c.keputusan !== "ditaksir" || c.nilaiFinal === null) continue;
+      if (remoteFinal.get(c.id) === c.nilaiFinal) continue;
+      await remote.finalize(c.id, { nilai_final: c.nilaiFinal, alasan_revisi: c.alasanRevisi.trim() || null });
+      remoteFinal.set(c.id, c.nilaiFinal);
+    }
+  };
+
+  for (const to of path) {
+    if (to === "divalidasi") await applyFinals();
+    await remote.transition(k.id, to, { catatan_pengembalian: to === "dikembalikan" ? k.catatanPengembalian : null });
+    current = to;
+  }
+  if (current === "diajukan" || current === "divalidasi") await applyFinals();
+
+  const mine = await db().komentar.where("kejadianId").equals(k.id).filter((c) => !c.synced && c.penulisId === actor.userId).toArray();
+  if (mine.length > 0) {
+    await remote.addKomentar(mine.map((c) => ({ id: c.id, kejadian_id: k.id, penulis: c.penulisId, isi: c.isi })));
+    for (const c of mine) await db().komentar.update(c.id, { synced: true });
+  }
+
+  const after = await remote.fetch(k.id);
+  await mark(k.id, { syncState: "tersinkron", remoteStamp: after?.stamp ?? null, syncedAt: new Date().toISOString(), syncError: null });
+  return "ok";
+}
+
+/** Applies server changes to the device without touching records that were changed here. */
+export async function pullChanges(remote: RemoteStore, cursor: string | null): Promise<{ pulled: number; conflicts: number; cursor: string | null }> {
+  const { items, cursor: next } = await remote.changedSince(cursor);
+  let pulled = 0;
+  let conflicts = 0;
+  for (const b of items) {
+    const local = await db().kejadian.get(b.row.id);
+    if (local && local.remoteStamp === b.stamp) continue; // nothing new
+    if (local?.syncState === "konflik") continue; // waiting for a person to choose; never overwrite
+    if (local && local.syncState === "menunggu") {
+      await mark(local.id, { syncState: "konflik", syncError: "Record ini berubah di server dan juga di perangkat ini." });
+      conflicts += 1;
+      continue;
+    }
+    if (local?.status === "ditutup" && b.row.status !== "ditutup") continue; // a closed record never reopens from a stale pull
+    await db().kejadian.put(fromBundle(b, local ?? null));
+    pulled += 1;
+  }
+  return { pulled, conflicts, cursor: next };
+}
+
+/** One full sync pass. Safe to call repeatedly; each record failure is isolated and retried next time. */
+export async function runSync(remote: RemoteStore, actor: SyncActor, cursor: string | null): Promise<SyncResult> {
+  let pushed = 0;
+  let conflicts = 0;
+  let errors = 0;
+  for (const k of await pendingRecords()) {
+    try {
+      const r = await pushRecord(k, remote, actor);
+      if (r === "ok") pushed += 1;
+      else {
+        conflicts += 1;
+        await mark(k.id, { syncState: "konflik", syncError: "Record ini berubah di server dan juga di perangkat ini." });
+      }
+    } catch (e) {
+      errors += 1;
+      await mark(k.id, { syncError: e instanceof Error ? e.message : "Pengiriman belum berhasil." });
+    }
+  }
+  const pull = await pullChanges(remote, cursor);
+  return { pushed, pulled: pull.pulled, conflicts: conflicts + pull.conflicts, errors, cursor: pull.cursor };
+}
+
+/** Resolves a conflict: take the server's version, or keep this device's and send it on the next run. */
+export async function resolveConflict(id: string, choice: "server" | "perangkat", remote: RemoteStore): Promise<void> {
+  const rb = await remote.fetch(id);
+  const local = await db().kejadian.get(id);
+  if (!rb || !local) return;
+  if (choice === "server") {
+    await db().kejadian.put(fromBundle(rb, local));
+  } else {
+    await mark(id, { remoteStamp: rb.stamp, syncState: "menunggu", syncError: null });
+  }
+}

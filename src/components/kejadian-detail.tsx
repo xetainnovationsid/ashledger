@@ -3,6 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { AuditTable } from "@/components/audit-table";
 import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
@@ -13,12 +14,18 @@ import { assessIncident, KATEGORI_LABEL } from "@/lib/calc/assess";
 import { useActor, useReferenceFor } from "@/lib/db/hooks";
 import { dapatDiubah, db, deleteDraft } from "@/lib/db/local";
 import { tandaiPendataanSelesai } from "@/lib/db/workflow";
+import { downloadReport } from "@/lib/pdf/download";
+import { resolve } from "@/lib/sync/client";
+import { useSession } from "@/lib/auth/session";
 import { jenisLabel, penyebabLabel, STATUS_LABEL, formatNumber } from "@/lib/labels";
+import { ubahUrl } from "@/lib/routes";
 import { formatRupiah } from "@/lib/money";
 
 export function KejadianDetail({ id }: { id: string }) {
   const router = useRouter();
+  const [pdfBusy, setPdfBusy] = useState(false);
   const { actor } = useActor();
+  const { session } = useSession();
   const k = useLiveQuery(() => db().kejadian.get(id), [id], null);
   const komentar = useLiveQuery(() => db().komentar.where("kejadianId").equals(id).sortBy("waktu"), [id], []);
   const reference = useReferenceFor(k);
@@ -62,6 +69,19 @@ export function KejadianDetail({ id }: { id: string }) {
           </p>
         ) : null}
       </header>
+
+      {k.syncState === "konflik" && session ? (
+        <Card className="space-y-3 bg-notice-bg text-notice-fg">
+          <h2 className="text-lg font-semibold">Perubahan di server dan di perangkat ini berbeda</h2>
+          <p className="text-sm">
+            Record ini diubah di dua tempat. Tidak ada yang ditimpa. Pilih versi yang dipakai; versi lainnya tidak dikirim.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={() => resolve(session, k.id, "server")}>Pakai versi server</Button>
+            <Button variant="secondary" onClick={() => resolve(session, k.id, "perangkat")}>Pertahankan versi perangkat ini</Button>
+          </div>
+        </Card>
+      ) : null}
 
       <Card>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -128,7 +148,7 @@ export function KejadianDetail({ id }: { id: string }) {
       ) : null}
 
       <div className="flex flex-wrap gap-3">
-        {editable ? <Link href={`/kejadian/${k.id}/ubah`} className={buttonClass()}>Lanjutkan pengisian</Link> : null}
+        {editable ? <Link href={ubahUrl(k.id)} className={buttonClass()}>Lanjutkan pengisian</Link> : null}
         {editable && k.pendataanBerlanjut ? (
           <Button variant="secondary" onClick={() => tandaiPendataanSelesai(k.id, actor)}>Tandai pendataan selesai</Button>
         ) : null}
@@ -145,6 +165,15 @@ export function KejadianDetail({ id }: { id: string }) {
             Hapus draf
           </Button>
         ) : null}
+        <Button
+          variant="secondary" disabled={pdfBusy}
+          onClick={async () => {
+            setPdfBusy(true);
+            try { await downloadReport(k); } finally { setPdfBusy(false); }
+          }}
+        >
+          {pdfBusy ? "Menyusun PDF…" : "Unduh laporan PDF"}
+        </Button>
         <Link href="/kejadian" className={buttonClass("ghost")}>Kembali ke daftar</Link>
       </div>
     </div>

@@ -4,9 +4,9 @@
 
 Aplikasi web mobile-first (PWA) untuk petugas investigasi DPKP Kota Surabaya: mencatat, menilai, dan memvalidasi kerugian materiil akibat kebakaran secara terstandar dan dapat dipertanggungjawabkan.
 
-> Status: **Fase 3 selesai** (login dan 4 role, alur Draft → Diajukan → Divalidasi/Dikembalikan → Ditutup, validasi wajib sebelum tutup, audit trail, data referensi berversi). Data masih tersimpan lokal di IndexedDB; sinkron ke Supabase, PDF, dashboard, dan PWA dikerjakan di Fase 4. README lengkap menyusul di Fase 5.
+> Status: **Fase 4 selesai** (ekspor PDF per kejadian, dashboard rekap + ekspor CSV, dashboard kualitas data, PWA dan sinkronisasi offline-first). Fase 5: polish, halaman Metodologi dan kamus data in-app, README lengkap.
 
-Tanpa proyek Supabase, aplikasi berjalan dalam mode lokal dengan **akun demo** (bukan autentikasi sungguhan). Isi `.env.local` untuk memakai Supabase Auth; bagian itu belum diuji karena proyeknya belum ada.
+Tanpa proyek Supabase, aplikasi berjalan dalam **mode lokal**: data di IndexedDB perangkat dan akun demo (bukan autentikasi sungguhan). Setelah `.env.local` diisi dan login dengan akun sungguhan, sinkronisasi otomatis aktif. Bagian Supabase (login dan sinkron) **belum diuji terhadap proyek sungguhan**; alur sinkronnya diuji dengan server tiruan yang meniru aturan database.
 
 ## Menjalankan
 ```bash
@@ -16,6 +16,7 @@ npm run test       # unit test + test migration/RLS (PGlite, tanpa database ekst
 npm run lint
 npm run build
 npm run import:baseline   # membuat supabase/seed/baseline_statistik.sql dari data/*.csv
+node scripts/make-icons.mjs  # (opsional) membuat ulang ikon PWA
 ```
 Salin `.env.example` ke `.env.local` hanya setelah proyek Supabase tersedia. Jangan commit `.env.local`.
 
@@ -24,3 +25,13 @@ Salin `.env.example` ke `.env.local` hanya setelah proyek Supabase tersedia. Jan
 
 ## Dokumen
 - [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md)
+
+## Offline dan PWA
+- Semua halaman statis; id kejadian dibawa lewat `?id=`, sehingga halaman dapat disimpan service worker dan dibuka tanpa sinyal.
+- Service worker (`public/sw.js`) hanya aktif pada build produksi (`npm run build` lalu `npm run start`). Buka aplikasi sekali saat online agar halaman dan skripnya tersimpan.
+- Draf dan data contoh tidak dikirim ke server; kejadian dikirim saat diajukan. Perubahan di dua tempat tidak saling menimpa: ditandai konflik dan dipilih manual.
+- Data referensi (harga, depresiasi, aturan) belum disinkronkan; di Supabase diedit langsung di database.
+- Riwayat perubahan lokal tidak ikut terkirim; di server, riwayat dicatat oleh trigger database.
+
+## Data contoh
+Admin dapat memuat 10 kejadian dummy dari halaman Data referensi. Semuanya bertanda "Data contoh" dan tidak ikut disinkronkan.

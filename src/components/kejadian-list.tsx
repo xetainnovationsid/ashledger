@@ -7,6 +7,7 @@ import { can } from "@/lib/auth/permissions";
 import { reminderState } from "@/lib/calc/closure";
 import { useActor } from "@/lib/db/hooks";
 import { dapatDiubah, db } from "@/lib/db/local";
+import { lihatUrl, ubahUrl } from "@/lib/routes";
 import { jenisLabel, STATUS_LABEL } from "@/lib/labels";
 
 export function KejadianList() {
@@ -49,7 +50,7 @@ export function KejadianList() {
           return (
             <li key={k.id}>
               <Link
-                href={own && dapatDiubah(k.status) ? `/kejadian/${k.id}/ubah` : `/kejadian/${k.id}`}
+                href={own && dapatDiubah(k.status) ? ubahUrl(k.id) : lihatUrl(k.id)}
                 className="block min-h-12 rounded-lg border border-border bg-surface p-4 hover:bg-background"
               >
                 <div className="flex flex-wrap items-center gap-2">

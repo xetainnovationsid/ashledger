@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge, Card } from "@/components/ui";
 import { reminderState } from "@/lib/calc/closure";
 import { db, type KejadianLocal } from "@/lib/db/local";
+import { lihatUrl } from "@/lib/routes";
 import { jenisLabel, STATUS_LABEL } from "@/lib/labels";
 
 function Group({ title, rows, today }: { title: string; rows: KejadianLocal[]; today: string }) {
@@ -17,7 +18,7 @@ function Group({ title, rows, today }: { title: string; rows: KejadianLocal[]; t
           const due = reminderState({ pendataan_berlanjut: k.pendataanBerlanjut, tindak_lanjut_tanggal: k.tindakLanjutTanggal }, today) === "jatuh_tempo";
           return (
             <li key={k.id}>
-              <Link href={`/kejadian/${k.id}`} className="block min-h-12 rounded-lg border border-border bg-surface p-4 hover:bg-background">
+              <Link href={lihatUrl(k.id)} className="block min-h-12 rounded-lg border border-border bg-surface p-4 hover:bg-background">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{jenisLabel(k.jenisObjek)}</span>
                   <Badge tone="info">{STATUS_LABEL[k.status]}</Badge>

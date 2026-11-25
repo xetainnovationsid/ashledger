@@ -334,6 +334,24 @@ describe("status workflow and closing", () => {
   });
 });
 
+describe("sync support", () => {
+  it("stores client-only incident data in meta", async () => {
+    const id = await newIncident();
+    await as("petugas", () => q(`update kejadian set meta = $2 where id = $1`, [id, JSON.stringify({ taksirCepat: true })]));
+    const [k] = await q<{ meta: { taksirCepat: boolean } }>(`select meta from kejadian where id = $1`, [id]);
+    expect(k.meta.taksirCepat).toBe(true);
+  });
+
+  it("records the validator's readable name when a final value is set", async () => {
+    const id = await newIncident();
+    const cid = await newComponent(id);
+    await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+    await as("validator", () => q(`update komponen_kerugian set nilai_final = 50000000 where id = $1`, [cid]));
+    const [c] = await q<{ validator_nama: string }>(`select validator_nama from komponen_kerugian where id = $1`, [cid]);
+    expect(c.validator_nama).toBe("validator");
+  });
+});
+
 describe("audit trail", () => {
   it("records who, when, old and new values and the reference version", async () => {
     const id = await newIncident();

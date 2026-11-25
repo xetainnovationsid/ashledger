@@ -8,6 +8,7 @@ import { Badge, Button, buttonClass } from "@/components/ui";
 import { assessIncident, emptyComponent } from "@/lib/calc/assess";
 import { useActiveReference, useActor } from "@/lib/db/hooks";
 import { dapatDiubah, db, newId, saveKejadian, WorkflowError, type KejadianLocal } from "@/lib/db/local";
+import { lihatUrl } from "@/lib/routes";
 import { ajukan } from "@/lib/db/workflow";
 import { validateKejadianStep, type StepErrors } from "@/lib/schemas/kejadian";
 import { StepAset, suggestedCategories } from "./step-aset";
@@ -67,7 +68,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
     return (
       <div className="space-y-4">
         <p>Kejadian ini sudah diajukan dan tidak dapat diubah lagi oleh petugas.</p>
-        <Link href={`/kejadian/${k.id}`} className={buttonClass("secondary")}>Lihat hasil</Link>
+        <Link href={lihatUrl(k.id)} className={buttonClass("secondary")}>Lihat hasil</Link>
       </div>
     );
   }
@@ -115,7 +116,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
       await saveKejadian({ ...k, step }, actor, { refId: reference.versi.id });
       dirty.current = false;
       await ajukan(k.id, reference, actor);
-      router.push(`/kejadian/${k.id}`);
+      router.push(lihatUrl(k.id));
     } catch (e) {
       setSubmitError(e instanceof WorkflowError ? e.message : "Pengajuan belum berhasil. Data Anda tetap tersimpan di perangkat.");
       setSubmitting(false);

@@ -43,6 +43,12 @@ export interface KejadianLocal extends KejadianStep {
   /** Frozen result at submission time, with the reference version used. */
   snapshot: { dibuatPada: string; refVersiId: string; refLabel: string; komponen: SnapshotKomponen[] } | null;
   ditutupPada: string | null;
+  /** Sync bookkeeping, owned by the sync engine. "menunggu" = changed on this device since the last sync. */
+  syncState: "lokal" | "menunggu" | "tersinkron" | "konflik";
+  /** Server version stamp seen at the last successful sync. */
+  remoteStamp: string | null;
+  syncedAt: string | null;
+  syncError: string | null;
   step: number;
   createdAt: string;
   updatedAt: string;
@@ -55,6 +61,8 @@ export interface FotoLocal {
   keterangan: string;
   blob: Blob;
   createdAt: string;
+  /** True once uploaded to storage. */
+  synced?: boolean;
 }
 
 export interface AuditLocal {
@@ -77,6 +85,7 @@ export interface KomentarLocal {
   penulisNama: string;
   isi: string;
   waktu: string;
+  synced?: boolean;
 }
 
 export interface RefVersiLocal {
@@ -99,6 +108,32 @@ export interface Actor {
   nama: string;
 }
 
+/**
+ * Fills fields that records saved by earlier versions of the app do not have, so newer code can rely on them.
+ * Applied whenever a record is read from IndexedDB.
+ */
+export function normalizeKejadian(k: KejadianLocal): KejadianLocal {
+  return {
+    ...k,
+    catatanPengembalian: k.catatanPengembalian ?? null,
+    penilaiId: k.penilaiId ?? null,
+    dibuatOleh: k.dibuatOleh ?? null,
+    ditutupPada: k.ditutupPada ?? null,
+    syncState: k.syncState ?? "lokal",
+    remoteStamp: k.remoteStamp ?? null,
+    syncedAt: k.syncedAt ?? null,
+    syncError: k.syncError ?? null,
+    komponen: (k.komponen ?? []).map((c) => ({
+      ...c,
+      nilaiFinal: c.nilaiFinal ?? null,
+      alasanRevisi: c.alasanRevisi ?? "",
+      validatorId: c.validatorId ?? null,
+      validatorNama: c.validatorNama ?? null,
+      tanggalValidasi: c.tanggalValidasi ?? null,
+    })),
+  };
+}
+
 class AshledgerDb extends Dexie {
   kejadian!: EntityTable<KejadianLocal, "id">;
   foto!: EntityTable<FotoLocal, "id">;
@@ -107,7 +142,7 @@ class AshledgerDb extends Dexie {
   refVersi!: EntityTable<RefVersiLocal, "id">;
 
   constructor() {
-    super("ashledger");
+    super(dbName);
     this.version(1).stores({
       kejadian: "id, status, tanggal, updatedAt",
       foto: "id, kejadianId, komponenId",
@@ -119,9 +154,11 @@ class AshledgerDb extends Dexie {
       komentar: "id, kejadianId",
       refVersi: "id, aktif",
     });
+    this.kejadian.hook("reading", (obj) => (obj ? normalizeKejadian(obj) : obj));
   }
 }
 
+let dbName = "ashledger";
 let instance: AshledgerDb | null = null;
 export function db(): AshledgerDb {
   if (typeof indexedDB === "undefined") throw new Error("IndexedDB is only available in the browser");
@@ -129,9 +166,10 @@ export function db(): AshledgerDb {
 }
 
 /** Test helper: drop the cached connection so a fresh database can be opened. */
-export function resetDbForTests(): void {
+export function resetDbForTests(name = "ashledger"): void {
   instance?.close();
   instance = null;
+  dbName = name;
 }
 
 export const newId = () => crypto.randomUUID();
@@ -159,7 +197,8 @@ export function emptyKejadian(actor?: Actor): KejadianLocal {
     korbanLuka: 0, korbanMeninggal: 0, kolomTidakDiisi: {},
     nilaiAsetDiselamatkan: null, pendataanBerlanjut: false, tindakLanjutTanggal: null,
     isDummy: false, penilai: actor?.nama ?? "", penilaiId: actor?.userId ?? null, dibuatOleh: actor?.userId ?? null,
-    refVersiId: null, snapshot: null, ditutupPada: null, step: 0, createdAt: t, updatedAt: t,
+    refVersiId: null, snapshot: null, ditutupPada: null,
+    syncState: "lokal", remoteStamp: null, syncedAt: null, syncError: null, step: 0, createdAt: t, updatedAt: t,
   };
 }
 
@@ -169,7 +208,7 @@ export const dapatDiubah = (s: StatusLokal) => s === "draft" || s === "dikembali
 // ------------------------------------------------------------------ audit trail
 
 const COALESCE_MS = 60_000;
-const AUDIT_IGNORE = ["updatedAt", "step", "createdAt"];
+const AUDIT_IGNORE = ["updatedAt", "step", "createdAt", "syncState", "remoteStamp", "syncedAt", "syncError"];
 
 export async function writeAudit(e: Omit<AuditLocal, "id" | "waktu"> & { waktu?: string }): Promise<void> {
   await db().audit.add({ ...e, id: newId(), waktu: e.waktu ?? now() });
@@ -194,7 +233,15 @@ export async function saveKejadian(
     if (existing && existing.status !== k.status && !opts.transition) {
       throw new WorkflowError("gunakan_alur", "Status hanya dapat diubah melalui alur validasi.");
     }
-    const next = { ...k, updatedAt: now() };
+    // Sync fields belong to the engine: keep what is stored, and mark the record as changed on this device.
+    const next: KejadianLocal = {
+      ...k,
+      updatedAt: now(),
+      syncState: existing?.syncState === "konflik" || k.syncState === "konflik" ? "konflik" : "menunggu",
+      remoteStamp: existing?.remoteStamp ?? k.remoteStamp ?? null,
+      syncedAt: existing?.syncedAt ?? k.syncedAt ?? null,
+      syncError: existing?.syncError ?? k.syncError ?? null,
+    };
     await d.kejadian.put(next);
 
     const diff = diffKejadian((existing ?? null) as never, next as never, AUDIT_IGNORE);

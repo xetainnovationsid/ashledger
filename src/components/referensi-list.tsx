@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, Field, inputClass } from "@/components/ui";
 import { useActor } from "@/lib/db/hooks";
+import { referensiUrl } from "@/lib/routes";
 import { db, WorkflowError } from "@/lib/db/local";
 import { createVersionFrom } from "@/lib/db/reference-store";
 
@@ -39,7 +40,7 @@ export function ReferensiList() {
             setError(null);
             try {
               const id = await createVersionFrom((active as NonNullable<typeof active>).id, label, actor);
-              router.push(`/admin/referensi/${id}`);
+              router.push(referensiUrl(id));
             } catch (e) {
               setError(e instanceof WorkflowError ? e.message : "Versi belum dapat dibuat.");
             }
@@ -52,7 +53,7 @@ export function ReferensiList() {
       <ul className="space-y-3">
         {sorted.map((v) => (
           <li key={v.id}>
-            <Link href={`/admin/referensi/${v.id}`} className="block min-h-12 rounded-lg border border-border bg-surface p-4 hover:bg-background">
+            <Link href={referensiUrl(v.id)} className="block min-h-12 rounded-lg border border-border bg-surface p-4 hover:bg-background">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{v.label}</span>
                 {v.aktif ? <Badge tone="info">Aktif</Badge> : null}

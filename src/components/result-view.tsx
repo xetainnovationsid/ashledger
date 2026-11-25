@@ -25,7 +25,7 @@ export function RangeBlock({ range, large = false }: { range: Range; large?: boo
 export function ResultView({
   components, assessment, taksirCepat,
 }: { components: ComponentDraft[]; assessment: IncidentAssessment; taksirCepat: boolean }) {
-  const { total } = assessment;
+  const total = assessment.total && assessment.total.jumlahDitaksir > 0 ? assessment.total : null;
   return (
     <div className="space-y-4">
       <Card className="space-y-3">

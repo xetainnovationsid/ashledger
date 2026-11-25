@@ -47,6 +47,13 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 - Data referensi berversi: versi yang pernah diaktifkan terkunci. Setiap record mencatat versi yang dipakai, sehingga perubahan aturan tidak mengubah record lama.
 - Audit trail mencatat siapa, kapan, nilai lama dan baru, dan versi referensi. Pengeditan beruntun oleh orang yang sama dalam satu menit digabung agar simpan otomatis tidak membanjiri riwayat.
 
+## Dashboard (Fase 4)
+- Rekap memisahkan **nilai final tervalidasi** dari **taksiran awal (belum final)**; keduanya tidak dijumlahkan menjadi satu angka. Taksiran awal selalu ditampilkan sebagai rentang.
+- Nilai per kejadian = nilai final bila semua komponen yang ditaksir sudah final, selain itu nilai tengah taksiran. Nilai per m² = total nilai ÷ total luas pada kejadian yang memiliki keduanya.
+- Draf tidak dihitung. Ekspor CSV hanya memuat tingkat kecamatan (tanpa alamat dan koordinat) dan menetralkan sel yang diawali = + - @.
+- Dashboard kualitas data bersifat deskriptif: kelengkapan kolom, persentase komponen berbasis dan tervalidasi, angka bulat berulang, serta selisih nilai awal dan final. Tanpa skor atau peringkat.
+- Laporan PDF dibuat di perangkat (tanpa server) dan memuat ringkasan, rincian rumus, foto, rentang, basis, validator, dan metodologi singkat.
+
 ## Alur status
 Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup. Aturan ini ditegakkan di database (trigger), bukan hanya di antarmuka.
 

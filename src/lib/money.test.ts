@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { divRound, formatRupiah, mulBp, toCentiM2 } from "./money";
+import { divRound, formatRupiah, formatRupiahRingkas, mulBp, toCentiM2 } from "./money";
 
 describe("money", () => {
   it("formats rupiah without decimals", () => {
@@ -25,5 +25,11 @@ describe("money", () => {
   it("converts m2 to hundredths", () => {
     expect(toCentiM2(12.345)).toBe(1235);
     expect(() => toCentiM2(-1)).toThrow(RangeError);
+  });
+
+  it("abbreviates large amounts for charts", () => {
+    expect(formatRupiahRingkas(38_858_000_000)).toBe("Rp 38,9 miliar");
+    expect(formatRupiahRingkas(340_000_000)).toBe("Rp 340 juta");
+    expect(formatRupiahRingkas(950_000)).toBe("Rp 950.000");
   });
 });
