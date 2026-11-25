@@ -4,7 +4,9 @@
 
 Aplikasi web mobile-first (PWA) untuk petugas investigasi DPKP Kota Surabaya: mencatat, menilai, dan memvalidasi kerugian materiil akibat kebakaran secara terstandar dan dapat dipertanggungjawabkan.
 
-> Status: **Fase 1 selesai** (fondasi: skema database, RLS, modul kalkulasi, impor baseline). Wizard input, auth, PDF, dashboard, dan PWA dikerjakan di fase berikutnya. README lengkap menyusul di Fase 5.
+> Status: **Fase 3 selesai** (login dan 4 role, alur Draft → Diajukan → Divalidasi/Dikembalikan → Ditutup, validasi wajib sebelum tutup, audit trail, data referensi berversi). Data masih tersimpan lokal di IndexedDB; sinkron ke Supabase, PDF, dashboard, dan PWA dikerjakan di Fase 4. README lengkap menyusul di Fase 5.
+
+Tanpa proyek Supabase, aplikasi berjalan dalam mode lokal dengan **akun demo** (bukan autentikasi sungguhan). Isi `.env.local` untuk memakai Supabase Auth; bagian itu belum diuji karena proyeknya belum ada.
 
 ## Menjalankan
 ```bash

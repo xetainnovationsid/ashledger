@@ -31,6 +31,22 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 ## Basis penilaian (urutan keandalan bukan peringkat resmi)
 `verifikasi_lapangan`, `dokumen_pemilik`, `data_asuransi`, `penilai_independen`, `taksiran_cepat`, `keterangan_pemilik`. Taksir cepat dan keterangan pemilik wajib ditinjau validator sebelum final.
 
+## Penerapan di wizard (Fase 2)
+- Langkah: Kejadian → Aset terdampak → Tingkat kerusakan → Hasil dan basis. Draf tersimpan otomatis di perangkat.
+- `nilai_awal` = nilai tengah hasil hitung; `nilai_min` dan `nilai_max` = batas rentang. Nilai final hanya ditetapkan validator.
+- Aturan wajib/opsional dari `ref_aturan_taksiran` berlaku per jenis objek: jenis objek yang wajib ditaksir butuh minimal satu komponen ditaksir. Komponen yang dilewati selalu butuh alasan.
+- Penanda “terverifikasi” tidak dapat dipakai bila basisnya keterangan pemilik atau taksiran cepat, atau bila ada item yang hanya berdasar keterangan pemilik.
+- Taksir cepat mengunci basis menjadi “taksiran cepat” dan nilainya wajib ditinjau validator.
+- Saat diajukan, hasil dibekukan (snapshot) bersama versi referensi yang dipakai.
+
+## Validasi, penutupan, dan jejak audit (Fase 3)
+- Nilai final hanya ditetapkan validator; validator dan tanggal validasi diambil dari akun yang masuk, bukan dari formulir. Validator tidak boleh sama dengan penilai.
+- Jika nilai final berbeda dari nilai awal, alasan revisi wajib.
+- Record tidak dapat divalidasi sebelum setiap komponen yang ditaksir bernilai final, dan tidak dapat ditutup sebelum kolom wajib (jam, koordinat, luas, penyebab) terisi atau diberi alasan serta pendataan selesai. Record yang ditutup tidak dapat diubah.
+- Mengubah dasar penilaian (nilai awal, rentang, basis) setelah record dikembalikan membatalkan validasi sebelumnya.
+- Data referensi berversi: versi yang pernah diaktifkan terkunci. Setiap record mencatat versi yang dipakai, sehingga perubahan aturan tidak mengubah record lama.
+- Audit trail mencatat siapa, kapan, nilai lama dan baru, dan versi referensi. Pengeditan beruntun oleh orang yang sama dalam satu menit digabung agar simpan otomatis tidak membanjiri riwayat.
+
 ## Alur status
 Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup. Aturan ini ditegakkan di database (trigger), bukan hanya di antarmuka.
 

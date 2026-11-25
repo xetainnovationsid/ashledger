@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Bootstrap } from "@/components/bootstrap";
+import { UserMenu } from "@/components/user-menu";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -15,16 +17,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        <Bootstrap />
         <header className="border-b border-border bg-surface">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
             <Link href="/" className="text-lg font-semibold tracking-tight text-primary">
               Ashledger
             </Link>
-            <nav aria-label="Navigasi utama" className="flex gap-1 text-base">
-              <Link href="/kondisi-saat-ini" className="rounded-md px-3 py-2 hover:bg-background">
-                Kondisi Saat Ini
-              </Link>
-            </nav>
+            <UserMenu />
           </div>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>

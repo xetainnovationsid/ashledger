@@ -53,24 +53,24 @@ begin
   foreach kolom in array array['jam','lat','lng','luas_terdampak_m2','penyebab'] loop
     if to_jsonb(k)->>kolom is null
        and length(trim(coalesce(k.kolom_tidak_diisi->>kolom, ''))) = 0 then
-      masalah := masalah || ('kolom_wajib:' || kolom);
+      masalah := array_append(masalah, ('kolom_wajib:' || kolom)::text);
     end if;
   end loop;
 
   select count(*), count(*) filter (where keputusan = 'ditaksir')
     into n_komponen, n_ditaksir from komponen_kerugian where kejadian_id = p_id;
-  if n_komponen = 0 then masalah := masalah || 'tanpa_komponen_kerugian'; end if;
+  if n_komponen = 0 then masalah := array_append(masalah, 'tanpa_komponen_kerugian'::text); end if;
 
   select a.kewajiban into aturan from ref_aturan_taksiran a
    where a.versi_id = coalesce(k.ref_versi_id, active_ref_versi()) and a.jenis_objek = k.jenis_objek;
-  if aturan = 'wajib' and n_ditaksir = 0 then masalah := masalah || 'taksiran_wajib'; end if;
+  if aturan = 'wajib' and n_ditaksir = 0 then masalah := array_append(masalah, 'taksiran_wajib'::text); end if;
 
   for r in select id from komponen_kerugian
             where kejadian_id = p_id and keputusan = 'ditaksir' and nilai_final is null loop
-    masalah := masalah || ('nilai_final_belum_divalidasi:' || r.id);
+    masalah := array_append(masalah, ('nilai_final_belum_divalidasi:' || r.id)::text);
   end loop;
 
-  if p_tutup and k.pendataan_berlanjut then masalah := masalah || 'masih_dalam_pendataan'; end if;
+  if p_tutup and k.pendataan_berlanjut then masalah := array_append(masalah, 'masih_dalam_pendataan'::text); end if;
   return masalah;
 end $$;
 

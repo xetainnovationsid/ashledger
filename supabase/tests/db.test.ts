@@ -67,6 +67,20 @@ async function newIncident(over: Record<string, unknown> = {}) {
   return row.id;
 }
 
+/** An editable (unlocked, inactive) reference version with one price row, for tests that edit reference data. */
+async function newDraftVersion(label: string): Promise<string> {
+  const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ($1) returning id`, [label]);
+  await q(`insert into ref_harga_satuan (versi_id, kelas_bangunan, harga_per_m2) values ($1, 'Uji', 1000000)`, [v.id]);
+  await q(`insert into ref_depresiasi (versi_id, umur_min, umur_max, faktor_bp) values ($1, 0, null, 10000)`, [v.id]);
+  for (const t of ["ringan", "sedang", "berat", "hangus_total"]) {
+    await q(`insert into ref_kategori_kerusakan (versi_id, tingkat, persen_min_bp, persen_tengah_bp, persen_max_bp) values ($1, $2, 0, 5000, 10000)`, [v.id, t]);
+  }
+  for (const j of ["bangunan_perumahan","bangunan_industri","bangunan_umum_dagang","kendaraan_roda_kurang_4","kendaraan_roda_4","kendaraan_roda_lebih_4","non_bangunan_alang_alang","non_bangunan_sampah","non_bangunan_lain_lain"]) {
+    await q(`insert into ref_aturan_taksiran (versi_id, jenis_objek, kewajiban) values ($1, $2, 'opsional')`, [v.id, j]);
+  }
+  return v.id;
+}
+
 async function newComponent(kejadianId: string, over: Record<string, unknown> = {}) {
   const [row] = await q<{ id: string }>(
     `insert into komponen_kerugian (kejadian_id, kategori, deskripsi, basis_penilaian, nilai_awal, nilai_min, nilai_max, penilai)
@@ -137,8 +151,9 @@ describe("row level security", () => {
     await expect(as("validator", () => ins(U.validator))).rejects.toThrow(/row-level security/);
   });
 
-  it("restricts reference data writes to admins", async () => {
-    const upd = () => q(`update ref_harga_satuan set harga_per_m2 = harga_per_m2 + 1 returning id`);
+  it("restricts reference data writes to admins (on an editable version)", async () => {
+    const vid = await newDraftVersion("RLS uji");
+    const upd = () => q(`update ref_harga_satuan set harga_per_m2 = harga_per_m2 + 1 where versi_id = $1 returning id`, [vid]);
     expect(await as("petugas", upd)).toHaveLength(0);
     expect(await as("validator", upd)).toHaveLength(0);
     expect((await as("admin", upd)).length).toBeGreaterThan(0);
@@ -242,7 +257,7 @@ describe("status workflow and closing", () => {
 
     // Not validated yet: refuse.
     await expect(as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id])))
-      .rejects.toThrow(/nilai_final_belum_divalidasi/);
+      .rejects.toThrow(/validasi_ditolak: nilai_final_belum_divalidasi:/);
 
     await as("validator", () => q(`update komponen_kerugian set nilai_final = 40000000 where id = $1`, [cid]));
     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id]));
@@ -263,7 +278,7 @@ describe("status workflow and closing", () => {
     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
     await as("validator", () => q(`update komponen_kerugian set nilai_final = 50000000 where id = $1`, [cid]));
     await expect(as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id])))
-      .rejects.toThrow(/kolom_wajib:jam/);
+      .rejects.toThrow(/validasi_ditolak: .*kolom_wajib:jam/);
 
     // Recording the decision (not inventing data) makes the record eligible.
     await as("admin", () =>
@@ -280,7 +295,7 @@ describe("status workflow and closing", () => {
     await as("validator", () => q(`update komponen_kerugian set nilai_final = 50000000 where id = $1`, [cid]));
     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id]));
     await expect(as("validator", () => q(`update kejadian set status = 'ditutup' where id = $1`, [id])))
-      .rejects.toThrow(/masih_dalam_pendataan/);
+      .rejects.toThrow(/tutup_ditolak: masih_dalam_pendataan/);
     await as("validator", () => q(`update kejadian set pendataan_berlanjut = false where id = $1`, [id]));
     await as("validator", () => q(`update kejadian set status = 'ditutup' where id = $1`, [id]));
   });
@@ -315,7 +330,7 @@ describe("status workflow and closing", () => {
       [id]);
     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
     await expect(as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id])))
-      .rejects.toThrow(/taksiran_wajib/);
+      .rejects.toThrow(/validasi_ditolak: taksiran_wajib/);
   });
 });
 
@@ -336,14 +351,45 @@ describe("audit trail", () => {
   });
 
   it("logs reference-data edits and skips no-op updates", async () => {
-    const [h] = await q<{ id: string; harga_per_m2: string }>(`select id, harga_per_m2::text from ref_harga_satuan limit 1`);
+    const vid = await newDraftVersion("Audit uji");
+    const [h] = await q<{ id: string }>(`select id from ref_harga_satuan where versi_id = $1 limit 1`, [vid]);
     const before = (await q(`select 1 from audit_log where record_id = $1`, [h.id])).length;
     await as("admin", () => q(`update ref_harga_satuan set harga_per_m2 = harga_per_m2 where id = $1`, [h.id]));
     expect((await q(`select 1 from audit_log where record_id = $1`, [h.id])).length).toBe(before);
     await as("admin", () => q(`update ref_harga_satuan set harga_per_m2 = 123456 where id = $1`, [h.id]));
-    const [log] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown>; user_id: string }>(
-      `select nilai_lama, nilai_baru, user_id from audit_log where record_id = $1 order by id desc limit 1`, [h.id]);
+    const [log] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown>; user_id: string; ref_versi_id: string }>(
+      `select nilai_lama, nilai_baru, user_id, ref_versi_id from audit_log where record_id = $1 order by id desc limit 1`, [h.id]);
     expect(log.nilai_baru).toEqual({ harga_per_m2: 123456 });
     expect(log.user_id).toBe(U.admin);
+    expect(log.ref_versi_id).toBe(vid);
+  });
+});
+
+describe("reference versioning", () => {
+  it("locks the seeded active version against edits and deletion", async () => {
+    const [v] = await q<{ id: string; terkunci: boolean }>(`select id, terkunci from ref_versi where aktif`);
+    expect(v.terkunci).toBe(true);
+    await expect(q(`update ref_harga_satuan set harga_per_m2 = 1 where versi_id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+    await expect(q(`delete from ref_aturan_taksiran where versi_id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+    await expect(q(`update ref_versi set label = 'x' where id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+    await expect(q(`delete from ref_versi where id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+  });
+
+  it("only lets admins activate a complete version, and locks it", async () => {
+    const vid = await newDraftVersion("Aktivasi uji");
+    await expect(as("validator", () => q(`select aktifkan_versi($1)`, [vid]))).rejects.toThrow(/peran_tidak_diizinkan|permission denied/);
+    await as("admin", () => q(`select aktifkan_versi($1)`, [vid]));
+    const rows = await q<{ id: string; aktif: boolean; terkunci: boolean }>(`select id, aktif, terkunci from ref_versi where aktif`);
+    expect(rows).toEqual([{ id: vid, aktif: true, terkunci: true }]);
+    await expect(q(`update ref_harga_satuan set harga_per_m2 = 5 where versi_id = $1`, [vid])).rejects.toThrow(/versi_terkunci/);
+    // new records pick up the newly active version; older ones keep theirs
+    const id = await newIncident();
+    const [k] = await q<{ ref_versi_id: string }>(`select ref_versi_id from kejadian where id = $1`, [id]);
+    expect(k.ref_versi_id).toBe(vid);
+  });
+
+  it("refuses to activate an incomplete version", async () => {
+    const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ('Kosong') returning id`);
+    await expect(as("admin", () => q(`select aktifkan_versi($1)`, [v.id]))).rejects.toThrow(/versi_tidak_lengkap: harga_satuan_kosong, depresiasi_kosong, kategori_kerusakan_tidak_lengkap, aturan_taksiran_tidak_lengkap/);
   });
 });

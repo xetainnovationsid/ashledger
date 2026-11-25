@@ -7,11 +7,14 @@ declare
   v uuid;
   v_sumber constant text := 'Contoh ilustrasi, bukan tarif/standar resmi. Perlu divalidasi DPKP.';
 begin
+  -- Seed once. Created inactive so its rows can be inserted; activation (last step) locks the version.
+  if exists (select 1 from ref_versi where label = 'Draf awal (placeholder)') then
+    return;
+  end if;
   insert into ref_versi (label, sumber, catatan, status, aktif)
   values ('Draf awal (placeholder)', v_sumber,
-          'Nilai contoh untuk uji coba aplikasi. Ganti dengan data yang divalidasi DPKP.', 'perlu_divalidasi', true)
-  on conflict (label) do nothing;
-  select id into v from ref_versi where label = 'Draf awal (placeholder)';
+          'Nilai contoh untuk uji coba aplikasi. Ganti dengan data yang divalidasi DPKP.', 'perlu_divalidasi', false)
+  returning id into v;
 
   insert into ref_harga_satuan (versi_id, kelas_bangunan, harga_per_m2, sumber) values
     (v, 'Hunian sederhana', 2000000, v_sumber),
@@ -46,4 +49,6 @@ begin
     (v, 'non_bangunan_sampah', 'opsional', ''),
     (v, 'non_bangunan_lain_lain', 'opsional', '')
   on conflict (versi_id, jenis_objek) do nothing;
+
+  update ref_versi set aktif = true where id = v and not exists (select 1 from ref_versi where aktif);
 end $$;

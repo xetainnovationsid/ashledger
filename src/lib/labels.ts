@@ -26,3 +26,33 @@ export const BULAN_LABEL = [
 
 export const formatNumber = (n: number, digits = 0) =>
   n.toLocaleString("id-ID", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+
+/** Labels for the enum values used in forms (no column prefix). */
+export const jenisLabel = (v: string) => JENIS_OBJEK_LABEL[`objek_${v}`] ?? v;
+export const penyebabLabel = (v: string) => (v === "lainnya" ? "Lainnya" : (PENYEBAB_LABEL[`penyebab_${v}`] ?? v));
+
+export const BASIS_LABEL: Record<string, string> = {
+  verifikasi_lapangan: "Verifikasi lapangan",
+  dokumen_pemilik: "Dokumen pemilik (nota, kuitansi)",
+  data_asuransi: "Data asuransi",
+  penilai_independen: "Penilai independen",
+  taksiran_cepat: "Taksiran cepat",
+  keterangan_pemilik: "Keterangan pemilik",
+};
+
+export const BASIS_HINT: Record<string, string> = {
+  verifikasi_lapangan: "Petugas atau ahli memeriksa langsung kondisi dan ukuran di lokasi.",
+  dokumen_pemilik: "Nilai didukung nota, kuitansi, atau dokumen kepemilikan yang dapat dilampirkan.",
+  data_asuransi: "Nilai mengacu pada polis atau laporan klaim asuransi.",
+  penilai_independen: "Nilai berasal dari laporan penilai aset yang bukan petugas DPKP.",
+  taksiran_cepat: "Perkiraan cepat di lokasi. Wajib ditinjau validator sebelum final.",
+  keterangan_pemilik: "Nilai berdasarkan penyampaian pemilik tanpa dokumen pendukung.",
+};
+
+export const STATUS_LABEL: Record<string, string> = {
+  draft: "Draf",
+  diajukan: "Diajukan",
+  divalidasi: "Divalidasi",
+  dikembalikan: "Dikembalikan",
+  ditutup: "Ditutup",
+};
