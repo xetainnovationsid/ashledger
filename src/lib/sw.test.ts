@@ -78,8 +78,8 @@ describe("service worker (public/sw.js)", () => {
   it("precaches the app shell and the scripts and styles named in the pages", async () => {
     const sw = boot({ online: () => true });
     await sw.run("install");
-    const shell = await sw.caches.open("ashledger-v1-shell");
-    const assets = await sw.caches.open("ashledger-v1-assets");
+    const shell = await sw.caches.open("ashledger-v2-shell");
+    const assets = await sw.caches.open("ashledger-v2-assets");
     expect(await shell.keys()).toEqual(expect.arrayContaining(["http://localhost/", "http://localhost/kejadian", "http://localhost/offline"]));
     expect(await assets.keys()).toEqual(expect.arrayContaining([
       "http://localhost/_next/static/chunks/app.js", "http://localhost/_next/static/chunks/list.js", "http://localhost/_next/static/css/a.css",
@@ -112,7 +112,7 @@ describe("service worker (public/sw.js)", () => {
     pages["/kejadian"] = "v2";
     const res = await sw.run("fetch", { request: { url: "http://localhost/kejadian", method: "GET", mode: "navigate" } });
     expect(await (res as Response).text()).toBe("v2");
-    const cached = await (await sw.caches.open("ashledger-v1-shell")).match("/kejadian");
+    const cached = await (await sw.caches.open("ashledger-v2-shell")).match("/kejadian");
     expect(await cached?.text()).toBe("v2");
   });
 
@@ -139,15 +139,15 @@ describe("service worker (public/sw.js)", () => {
 
   it("removes caches from older versions when activated", async () => {
     const sw = boot({ online: () => true });
-    await sw.caches.open("ashledger-v0-shell");
     await sw.caches.open("ashledger-v1-shell");
+    await sw.caches.open("ashledger-v2-shell");
     await sw.run("activate");
-    expect(await sw.caches.keys()).toEqual(["ashledger-v1-shell"]);
+    expect(await sw.caches.keys()).toEqual(["ashledger-v2-shell"]);
   });
 
   it("keeps working when some pages fail to precache", async () => {
     const sw = boot({ online: () => true, pages: { "/": "home" } }); // everything else 404s
     await expect(sw.run("install")).resolves.toBeUndefined();
-    expect(await (await sw.caches.open("ashledger-v1-shell")).keys()).toEqual(["http://localhost/"]);
+    expect(await (await sw.caches.open("ashledger-v2-shell")).keys()).toEqual(["http://localhost/"]);
   });
 });

@@ -4,13 +4,14 @@
  * - Data never goes through this file: records live in IndexedDB on the device.
  * - Bump VERSION when this file's strategy changes; old caches are removed on activate.
  */
-const VERSION = "ashledger-v1";
+const VERSION = "ashledger-v2";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 
 const ROUTES = [
   "/", "/masuk", "/kejadian", "/kejadian/baru", "/kejadian/lihat", "/kejadian/ubah", "/validasi", "/audit",
-  "/dashboard", "/kualitas-data", "/admin/referensi", "/admin/referensi/ubah", "/kondisi-saat-ini", "/offline",
+  "/dashboard", "/kualitas-data", "/admin/referensi", "/admin/referensi/ubah", "/kondisi-saat-ini", "/metodologi", "/panduan",
+  "/kamus-data", "/offline",
 ];
 
 const ASSET_RE = /\/_next\/static\/[^"'\s)\\]+/g;

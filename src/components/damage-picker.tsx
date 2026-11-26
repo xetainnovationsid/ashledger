@@ -12,7 +12,7 @@ export const TINGKAT_LABEL: Record<TingkatKerusakan, string> = {
 };
 
 /** Simple pictograms of a building at each damage level. Decorative; the text label carries the meaning. */
-function Pictogram({ tingkat }: { tingkat: TingkatKerusakan }) {
+export function Pictogram({ tingkat }: { tingkat: TingkatKerusakan }) {
   const stroke = "currentColor";
   return (
     <svg viewBox="0 0 64 48" className="h-14 w-20" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round">

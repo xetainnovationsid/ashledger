@@ -2,36 +2,165 @@
 
 *Assessing loss with accuracy and care.*
 
-Aplikasi web mobile-first (PWA) untuk petugas investigasi DPKP Kota Surabaya: mencatat, menilai, dan memvalidasi kerugian materiil akibat kebakaran secara terstandar dan dapat dipertanggungjawabkan.
+Aplikasi web mobile-first (PWA) untuk petugas investigasi **DPKP Kota Surabaya**: mencatat, menilai, dan memvalidasi
+kerugian materiil akibat kebakaran secara terstandar, objektif, dan dapat dipertanggungjawabkan.
 
-> Status: **Fase 4 selesai** (ekspor PDF per kejadian, dashboard rekap + ekspor CSV, dashboard kualitas data, PWA dan sinkronisasi offline-first). Fase 5: polish, halaman Metodologi dan kamus data in-app, README lengkap.
+## Masalah yang ditangani
 
-Tanpa proyek Supabase, aplikasi berjalan dalam **mode lokal**: data di IndexedDB perangkat dan akun demo (bukan autentikasi sungguhan). Setelah `.env.local` diisi dan login dengan akun sungguhan, sinkronisasi otomatis aktif. Bagian Supabase (login dan sinkron) **belum diuji terhadap proyek sungguhan**; alur sinkronnya diuji dengan server tiruan yang meniru aturan database.
+DPKP belum punya metode baku menaksir kerugian. Kerugian hanya tercatat sebagai satu angka taksiran tanpa dasar (kosong
+pada 73% record 2022, banyak angka bulat berulang). **Akar masalahnya: basis penilaian dan validator tidak dicatat.**
+Ashledger menjawabnya dengan:
+
+- setiap nilai memuat **basis penilaian, nilai awal, nilai final, penilai, validator, tanggal validasi**;
+- hasil selalu berupa **rentang** (minimum, tengah, maksimum) dengan rumus yang terbuka;
+- kekosongan adalah **keputusan tercatat** ("tidak ditaksir" + alasan), bukan data hilang;
+- record **tidak dapat ditutup** sebelum kolom wajib terisi dan nilai final divalidasi orang selain penilai;
+- setiap perubahan masuk **audit trail** (siapa, kapan, nilai lama dan baru, versi referensi);
+- angka referensi (harga satuan, depresiasi, rentang kerusakan) **bisa diedit admin, berversi, dan berlabel "perlu divalidasi DPKP"**.
+
+Nada aplikasi netral dan tenang: tanpa gamifikasi, tanpa istilah dramatis.
+
+## Fitur
+
+| Area | Isi |
+|---|---|
+| Input | Wizard 4 langkah (Kejadian → Aset terdampak → Tingkat kerusakan → Hasil dan basis), checklist kerusakan bergambar, tooltip dan contoh pengisian, taksir cepat, inventaris terpandu usaha kecil, foto bukti |
+| Penilaian | Bangunan (luas × harga satuan × kerusakan × depresiasi), isi bangunan/kendaraan/mesin/stok (item × nilai pasar × % rusak), hasil rentang dengan rincian rumus |
+| Alur | Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup; status "Dalam pendataan" dengan pengingat tindak lanjut |
+| Peran | Petugas Investigasi, Validator, Pimpinan, Admin (akses dijaga RLS di database) |
+| Admin | Data referensi berversi (terkunci setelah aktif), aturan kapan taksiran wajib/opsional/tidak ditaksir |
+| Keluaran | Laporan PDF per kejadian, rekap (per bulan, kecamatan, jenis objek, penyebab, per kejadian dan per m², aset diselamatkan) dengan ekspor CSV, dashboard kualitas data |
+| Offline | Simpan lokal (IndexedDB), PWA, sinkronisasi otomatis saat tersambung, deteksi konflik |
+| Informasi | Halaman Kondisi Saat Ini (statistik 2025–2026 dihitung dari CSV), Metodologi, Panduan petugas, Kamus data |
+
+## Tech stack
+
+Next.js 16 (App Router) + TypeScript + Tailwind 4, Supabase (Postgres, Auth, Storage, RLS), Zod, `@react-pdf/renderer`,
+Recharts, Dexie (IndexedDB), service worker, Vitest. Komponen UI ditulis sendiri dengan pola shadcn
+(class-variance-authority + tailwind-merge); CLI shadcn tidak dipakai.
 
 ## Menjalankan
+
+Prasyarat: Node.js 24 dan npm.
+
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run test       # unit test + test migration/RLS (PGlite, tanpa database eksternal)
+npm run test       # seluruh tes (kalkulasi, database/RLS di PGlite, sinkronisasi, PDF, service worker)
 npm run lint
-npm run build
-npm run import:baseline   # membuat supabase/seed/baseline_statistik.sql dari data/*.csv
-node scripts/make-icons.mjs  # (opsional) membuat ulang ikon PWA
+npm run build      # build produksi (service worker hanya aktif pada build produksi)
+npm run start
 ```
-Salin `.env.example` ke `.env.local` hanya setelah proyek Supabase tersedia. Jangan commit `.env.local`.
 
-## Database
-`supabase/migrations/` berisi SQL Postgres murni yang kompatibel Supabase, berurutan dan bisa diulang. Untuk memindahkannya ke proyek Supabase baru: jalankan berkas-berkas itu berurutan (SQL Editor atau `supabase db push`), lalu `supabase/seed/baseline_statistik.sql`. Data referensi awal adalah **placeholder ilustrasi** berstatus “perlu divalidasi DPKP”.
+Perintah lain:
+
+```bash
+npm run import:baseline   # membuat supabase/seed/baseline_statistik.sql dari data/*.csv
+npm run docs:kamus        # membuat ulang docs/kamus-data.md dari kamus di aplikasi
+node scripts/make-icons.mjs   # membuat ulang ikon PWA
+```
+
+### Mode lokal (tanpa Supabase)
+
+Tanpa `.env.local`, aplikasi berjalan **sepenuhnya di perangkat**: data di IndexedDB dan masuk dengan **akun demo**
+(Petugas, Validator, Pimpinan, Admin). Akun demo hanya untuk mencoba alur; bukan autentikasi sungguhan. Admin dapat
+memuat **10 kejadian contoh (dummy)** dari halaman Data referensi untuk melihat rekap dan dashboard; semuanya bertanda
+"Data contoh" dan tidak ikut disinkronkan.
+
+### Memindahkan ke Supabase
+
+Skema ditulis sebagai SQL Postgres murni yang kompatibel Supabase, jadi tinggal dijalankan di proyek baru.
+
+1. Buat proyek Supabase.
+2. Jalankan berkas `supabase/migrations/*.sql` **berurutan** (SQL Editor, atau `supabase link` lalu `supabase db push`).
+   Semuanya idempoten. Migration `…0400_storage.sql` membuat bucket privat `bukti` bila Storage tersedia.
+3. Muat statistik baseline: jalankan `supabase/seed/baseline_statistik.sql` (dihasilkan dari CSV oleh `npm run import:baseline`).
+4. Salin `.env.example` menjadi `.env.local` dan isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   `SUPABASE_SERVICE_ROLE_KEY` hanya untuk skrip server dan **jangan pernah** dimasukkan ke klien atau repo.
+5. Buat pengguna di Supabase Auth. Profil dibuat otomatis dengan peran `petugas`; naikkan peran lewat SQL:
+   `update profiles set role = 'admin' where id = '<id pengguna>';`
+6. Ganti data referensi placeholder: buat versi baru dari halaman Data referensi (atau SQL), isi angka yang divalidasi DPKP
+   beserta sumbernya, lalu aktifkan (`select aktifkan_versi('<id versi>')` atau tombol di aplikasi).
+
+> **Belum diuji terhadap Supabase sungguhan** karena proyeknya belum ada: login Supabase dan adapter sinkronisasi
+> (`src/lib/sync/supabase-remote.ts`). Skema, RLS, dan trigger diuji di Postgres in-memory (PGlite); mesin sinkronisasi
+> diuji dengan server tiruan yang meniru aturan database. Verifikasi bagian ini lebih dulu setelah proyek tersedia.
+
+## Struktur
+
+```
+src/app/            halaman dan route (semua statis; id kejadian lewat ?id=)
+src/components/     UI (wizard, dashboard, PDF, panel validasi, editor referensi, ...)
+src/lib/calc/       perhitungan murni tanpa UI/DB: bangunan, isi, rentang, aturan, status, penutupan, kualitas, dashboard
+src/lib/db/         penyimpanan lokal (Dexie), alur validasi, versi referensi, data contoh
+src/lib/sync/       pemeta data, mesin sinkron, adapter Supabase
+src/lib/pdf/        model dan dokumen laporan PDF
+src/lib/content/    kamus data
+supabase/migrations/  skema, trigger, RLS, storage, referensi placeholder, versioning, dukungan sinkron
+supabase/tests/     tes database (PGlite): RLS, alur status, penutupan, audit, kamus
+data/               CSV statistik kebakaran Surabaya (Jan 2025 – Okt 2026)
+docs/               metodologi dan kamus data
+public/sw.js        service worker
+```
+
+## Pengujian
+
+`npm run test` menjalankan, antara lain:
+
+- unit test seluruh modul kalkulasi (termasuk statistik baseline yang dihitung ulang dari CSV: 602 kejadian, Rp38,858 miliar, 51% non-bangunan, 56% penyebab dalam penyelidikan);
+- seluruh migration di Postgres in-memory dengan peran dan RLS: siapa boleh apa, alur status, validator ≠ penilai, penutupan ditolak bila kolom wajib kosong, audit trail, penguncian versi referensi;
+- kamus data dicocokkan dengan skema database;
+- alur validasi, audit, versi referensi, dan sinkronisasi dua perangkat (IndexedDB tiruan);
+- PDF terbentuk untuk semua kejadian contoh, logika service worker, dan kontras warna WCAG AA yang dibaca dari `globals.css`.
+
+Tidak ada tes otomatis untuk tampilan di perangkat sungguhan; antarmuka diperiksa manual di browser.
+
+## Daftar asumsi yang perlu divalidasi DPKP
+
+Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
+
+**Data referensi**
+1. Seluruh angka awal pada harga satuan, faktor depresiasi, dan rentang persentase kerusakan adalah **contoh ilustrasi**. Ganti dengan angka yang divalidasi dan sebutkan sumbernya.
+2. Rentang minimum dan maksimum hasil mengikuti rentang persentase tingkat kerusakan (bukan sebaran statistik); harga satuan dan depresiasi diperlakukan sebagai satu nilai.
+3. Kelas bangunan, jumlah tingkat kerusakan (empat), dan pita umur depresiasi hanyalah draf kerja.
+4. Aturan kapan taksiran wajib: bangunan dan kendaraan wajib; lahan, sampah, dan lain-lain opsional. Aturan "wajib" berarti minimal satu komponen untuk jenis objek itu harus ditaksir.
+
+**Alur dan validasi**
+5. Kolom wajib sebelum ditutup: jam, koordinat (lintang dan bujur), luas terdampak, penyebab. Kolom boleh kosong bila ada alasan tercatat.
+6. Validator tidak boleh sama dengan penilai, termasuk admin yang kebetulan menilai sendiri.
+7. Record yang ditutup tidak dapat dibuka kembali (belum ada mekanisme pembukaan).
+8. Mengubah dasar penilaian setelah dikembalikan membatalkan validasi sebelumnya.
+9. `nilai_awal` adalah nilai tengah hasil hitung; nilai final hanya ditetapkan validator.
+10. Taksir cepat dan keterangan pemilik tidak dapat ditandai "terverifikasi".
+11. Petugas hanya melihat kejadian yang ia buat; validator, pimpinan, dan admin melihat semua. Pimpinan hanya membaca.
+
+**Data dan laporan**
+12. Dashboard memisahkan nilai final dari taksiran awal dan tidak menjumlahkannya. Nilai per kejadian memakai nilai final bila ada, selain itu nilai tengah taksiran.
+13. Ekspor CSV hanya sampai tingkat kecamatan (tanpa alamat dan koordinat) untuk melindungi korban.
+14. Angka "bulat" pada kualitas data didefinisikan sebagai kelipatan Rp1.000.000 untuk nilai komponen dan Rp500.000 untuk taksiran bulanan baseline.
+15. Statistik baseline (Kondisi Saat Ini) dihitung dari CSV pada folder `data/`; data per kejadian pada demo seluruhnya dummy.
+16. Dasar pedoman: Permendagri 114/2018 hanya mencontohkan taksiran tanpa metode baku (temuan kajian). Aplikasi ini tidak mengklaim standar resmi apa pun.
+
+**Offline dan sinkronisasi**
+17. Draf hanya tersimpan di perangkat sampai diajukan (tidak dicadangkan ke server, tidak lintas perangkat).
+18. Perubahan di dua tempat tidak saling menimpa: ditandai konflik dan dipilih manual.
+19. Data referensi belum disinkronkan; setelah migrasi diubah langsung di database. Riwayat perubahan lokal tidak ikut terkirim, dan di server riwayat dicatat oleh trigger sesuai waktu sinkron.
+20. Foto yang sudah diunggah belum diunduh ke perangkat lain.
+
+## Batasan yang diketahui
+
+- Supabase Auth dan adapter sinkronisasi belum diuji terhadap proyek sungguhan (lihat di atas).
+- Service worker diuji logikanya dengan tiruan Cache API; belum dicoba pada browser sungguhan karena browser pratinjau yang dipakai tidak mendukungnya. Coba sekali pada build produksi: buka aplikasi saat online, lalu matikan jaringan.
+- Tata letak PDF belum diperiksa secara visual; isinya diuji dan PDF terbentuk valid.
+- Belum diuji pada perangkat Android/iOS fisik, termasuk pengambilan foto lewat kamera.
+- Akun demo bukan autentikasi; jangan dipakai di lingkungan produksi (otomatis tidak tersedia setelah Supabase dikonfigurasi).
+
+## Keamanan dan privasi
+
+- Tidak ada secret di repositori: gunakan `.env.local` (diabaikan git); `.env.example` hanya berisi nama variabel.
+- Akses data dijaga RLS dan trigger di database; pemeriksaan peran di klien hanya mengatur tampilan.
+- Data korban sensitif: ekspor dan laporan dirancang seminimal mungkin; foto disimpan di bucket privat.
 
 ## Dokumen
-- [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md)
 
-## Offline dan PWA
-- Semua halaman statis; id kejadian dibawa lewat `?id=`, sehingga halaman dapat disimpan service worker dan dibuka tanpa sinyal.
-- Service worker (`public/sw.js`) hanya aktif pada build produksi (`npm run build` lalu `npm run start`). Buka aplikasi sekali saat online agar halaman dan skripnya tersimpan.
-- Draf dan data contoh tidak dikirim ke server; kejadian dikirim saat diajukan. Perubahan di dua tempat tidak saling menimpa: ditandai konflik dan dipilih manual.
-- Data referensi (harga, depresiasi, aturan) belum disinkronkan; di Supabase diedit langsung di database.
-- Riwayat perubahan lokal tidak ikut terkirim; di server, riwayat dicatat oleh trigger database.
-
-## Data contoh
-Admin dapat memuat 10 kejadian dummy dari halaman Data referensi. Semuanya bertanda "Data contoh" dan tidak ikut disinkronkan.
+- [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md) (juga tersedia di aplikasi: `/metodologi`, `/kamus-data`, `/panduan`)

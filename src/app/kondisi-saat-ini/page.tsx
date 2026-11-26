@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { BaselineCharts } from "@/components/baseline-charts";
 import { detectRoundNumbers } from "@/lib/calc/quality";
+import { OBJEK_COLUMNS } from "@/lib/calc/baseline";
 import { getBaseline } from "@/lib/db/baseline";
 import { BULAN_LABEL, JENIS_OBJEK_LABEL, PENYEBAB_LABEL, formatNumber } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
@@ -88,6 +90,14 @@ export default async function KondisiSaatIniPage() {
           agregat, bukan penilaian atas petugas atau kejadian tertentu.
         </p>
       </section>
+
+      <BaselineCharts
+        data={rows.map((r) => ({
+          label: `${BULAN_LABEL[r.bulan].slice(0, 3)} ${String(r.tahun).slice(2)}`,
+          kejadian: OBJEK_COLUMNS.reduce((sum, c) => sum + r[c], 0),
+          taksiran: r.taksiran_kerugian,
+        }))}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <BreakdownTable title="Menurut jenis objek" data={s.perJenisObjek} labels={JENIS_OBJEK_LABEL} total={s.totalKejadian} />

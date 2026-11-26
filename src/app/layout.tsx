@@ -23,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        <a href="#isi" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-3 focus:shadow-md">
+          Lompat ke konten
+        </a>
         <Bootstrap />
         <PwaRegister />
         <OfflineBanner />
@@ -34,8 +37,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <UserMenu />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+        <main id="isi" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
         <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted">
+          <nav aria-label="Informasi" className="mb-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+            <Link href="/metodologi" className="underline underline-offset-2">Metodologi</Link>
+            <Link href="/panduan" className="underline underline-offset-2">Panduan petugas</Link>
+            <Link href="/kamus-data" className="underline underline-offset-2">Kamus data</Link>
+            <Link href="/kondisi-saat-ini" className="underline underline-offset-2">Kondisi saat ini</Link>
+          </nav>
           Assessing loss with accuracy and care.
         </footer>
       </body>
