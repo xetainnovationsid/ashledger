@@ -10,6 +10,8 @@ export interface BuildingInput {
   kerusakan: DamageRangeBp;
   /** Age depreciation factor (basis points) from the reference table. */
   depresiasiBp: number;
+  /** True when the middle damage value is the officer's own percentage rather than the band's default. */
+  kerusakanManual?: boolean;
 }
 
 function buildingValue(centiM2: number, harga: number, kerusakanBp: number, depBp: number): number {
@@ -20,6 +22,14 @@ function buildingValue(centiM2: number, harga: number, kerusakanBp: number, depB
 }
 
 const pct = (bp: number) => `${(bp / 100).toLocaleString("id-ID")}%`;
+
+/** Value of the building before the incident: area x unit price x depreciation (no damage factor). */
+export function buildingValueBefore(luasM2: number, hargaPerM2: number, depresiasiBp: number): number {
+  assertInt(hargaPerM2, "hargaPerM2");
+  assertInt(depresiasiBp, "depresiasiBp");
+  if (depresiasiBp > BP) throw new RangeError("depresiasiBp must be <= 10000");
+  return buildingValue(toCentiM2(luasM2), hargaPerM2, BP, depresiasiBp);
+}
 
 /** Building value = area x unit price x damage % x depreciation factor, as a range. */
 export function calcBuilding(input: BuildingInput): { nilai: Range; rincian: RincianLine[] } {
@@ -42,6 +52,6 @@ export function calcBuilding(input: BuildingInput): { nilai: Range; rincian: Rin
   };
   const rumus =
     `${luasM2} m² × ${formatRupiah(hargaPerM2)}/m² × kerusakan ` +
-    `${pct(kerusakan.min)} / ${pct(kerusakan.tengah)} / ${pct(kerusakan.max)} × depresiasi ${pct(depresiasiBp)}`;
+    `${pct(kerusakan.min)} / ${pct(kerusakan.tengah)}${input.kerusakanManual ? " (manual)" : ""} / ${pct(kerusakan.max)} × depresiasi ${pct(depresiasiBp)}`;
   return { nilai, rincian: [{ label: "Bangunan", rumus, nilai }] };
 }

@@ -61,3 +61,51 @@ describe("demo seed", () => {
     expect(r.perBulan.length).toBeGreaterThan(5);
   });
 });
+
+describe("demo seed: bands, manual values and notes", () => {
+  const data = buildDemoIncidents(REF, NOW);
+  const items = data.flatMap((k) => k.komponen.flatMap((c) => c.items));
+  const levels = new Set([...data.flatMap((k) => k.komponen.map((c) => c.tingkat)), ...items.map((i) => i.tingkat)]);
+
+  it("uses the damage bands (none of the old levels) and covers every band", () => {
+    for (const t of ["tidak_ada", "terdampak", "ringan", "berat", "hancur"]) expect(levels.has(t as never)).toBe(true);
+    expect(levels.has("sedang" as never)).toBe(false);
+    expect(levels.has("hangus_total" as never)).toBe(false);
+  });
+
+  it("includes officers' own percentages, all of them inside their band", () => {
+    const manual = [...data.flatMap((k) => k.komponen), ...items].filter((x) => x.persenManualBp !== null);
+    expect(manual.length).toBeGreaterThanOrEqual(3);
+    for (const x of manual) {
+      const band = REF.kerusakan.find((b) => b.tingkat === x.tingkat)!;
+      expect(x.persenManualBp!).toBeGreaterThanOrEqual(band.min);
+      expect(x.persenManualBp!).toBeLessThanOrEqual(band.max);
+    }
+  });
+
+  it("has a value before the incident taken from a document, and it is used instead of the computed figure", () => {
+    const k = data[3];
+    expect(k.komponen[0].nilaiSebelumManual).toBe(135_000_000);
+    expect(k.snapshot!.komponen[0]).toMatchObject({ nilaiSebelum: 135_000_000, nilaiSebelumManual: true });
+  });
+
+  it("freezes value before for every assessed component of a submitted incident", () => {
+    for (const k of data.filter((x) => x.status !== "draft")) {
+      for (const s of k.snapshot!.komponen.filter((c) => c.keputusan === "ditaksir")) expect(s.nilaiSebelum).toBeGreaterThan(0);
+    }
+  });
+
+  it("notes an indirect loss on one incident and no longer types in asset saved", () => {
+    expect(data.filter((k) => k.catatanTidakLangsung.trim() !== "")).toHaveLength(1);
+    expect(data.every((k) => k.nilaiAsetDiselamatkan === null)).toBe(true);
+  });
+
+  it("derives asset saved and the building/contents split in the recap", () => {
+    const r = rekap(data.map(toFacts));
+    expect(r.totalSebelum).toBeGreaterThan(r.totalFinal);
+    expect(r.asetDiselamatkan).toBeGreaterThan(0);
+    expect(r.perKelompok.bangunan).toBeGreaterThan(0);
+    expect(r.perKelompok.isi).toBeGreaterThan(0);
+    expect(r.perKelompok.lainnya).toBeGreaterThan(0);
+  });
+});

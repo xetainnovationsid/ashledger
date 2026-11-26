@@ -23,8 +23,9 @@ Satu baris per kejadian kebakaran (bukan agregat). Kolom wajib sebelum ditutup: 
 | `luas_terdampak_m2` | Luas bagian yang terdampak, bukan seluruh persil. | Angka (m²), 2 desimal | 80 |
 | `korban_luka` | Jumlah korban luka-luka pada kejadian ini. | Bilangan bulat ≥ 0 |  |
 | `korban_meninggal` | Jumlah korban meninggal dunia pada kejadian ini. | Bilangan bulat ≥ 0 |  |
-| `nilai_aset_diselamatkan` | Nilai aset yang berhasil diselamatkan; dicatat sebagai capaian penanganan. | Rupiah bulat |  |
+| `nilai_aset_diselamatkan` | Aset yang diselamatkan = nilai sebelum kejadian dikurangi kerugian, dijumlahkan per komponen (diturunkan, bukan isian). Disimpan sebagai salinan saat record diajukan; record lama dapat memuat angka yang dulu diisi manual. | Rupiah bulat |  |
 | `kolom_tidak_diisi` | Keputusan tercatat untuk kolom wajib yang kosong: pasangan nama kolom dan alasannya. Kekosongan bukan data hilang. | JSON | {"jam":"Saksi tidak dapat memastikan"} |
+| `catatan_kerugian_tidak_langsung` | Kerugian tidak langsung (mis. gangguan usaha, biaya tempat tinggal sementara). Hanya dicatat sebagai keterangan; tidak dihitung dalam angka kerugian atau total mana pun dan tidak ikut diekspor ke CSV. | Teks | Usaha berhenti beroperasi dua minggu |
 | `status` | Tahap alur: draft, diajukan, divalidasi, dikembalikan, ditutup. | draft, diajukan, divalidasi, dikembalikan, ditutup |  |
 | `catatan_pengembalian` | Komentar validator saat mengembalikan record. Wajib saat dikembalikan. | Teks |  |
 | `pendataan_berlanjut` | Menandai kerugian yang masih didata (status Dalam pendataan) sampai nilai final terisi. | Ya atau tidak |  |
@@ -53,6 +54,8 @@ Banyak komponen per kejadian. Setiap nilai wajib memiliki basis penilaian, nilai
 | `nilai_awal` | Taksiran awal penilai (nilai tengah hasil hitung). | Rupiah bulat |  |
 | `nilai_min` | Batas bawah rentang taksiran. | Rupiah bulat |  |
 | `nilai_max` | Batas atas rentang taksiran. | Rupiah bulat |  |
+| `nilai_sebelum_kejadian` | Nilai komponen sebelum kejadian: dihitung otomatis (bangunan: luas × harga × depresiasi; item: jumlah × nilai pasar) atau diisi petugas dari dokumen. Aset diselamatkan = nilai ini dikurangi kerugian. | Rupiah bulat |  |
+| `nilai_sebelum_manual` | Menandai bahwa nilai sebelum kejadian diisi petugas, bukan dihitung. | Ya atau tidak |  |
 | `nilai_final` | Nilai yang ditetapkan validator. Berbeda dari nilai awal hanya dengan alasan revisi. | Rupiah bulat |  |
 | `rincian` | Rumus transparan per komponen dan seluruh masukan penilai, agar nilai dapat ditelusuri dan dibangun ulang. | JSON |  |
 | `alasan_revisi` | Alasan nilai final berbeda dari nilai awal. | Teks |  |
@@ -156,16 +159,16 @@ Faktor pengali menurut rentang umur bangunan. Rentang harus berurutan tanpa cela
 
 ## Kategori kerusakan (`ref_kategori_kerusakan`)
 
-Rentang persentase untuk tiap tingkat kerusakan; menjadi dasar rentang hasil penilaian.
+Pita persentase kerusakan: Tidak ada kerusakan 0%, Terdampak 0–10%, Ringan 10–25%, Berat 25–50%, Hancur 50–100% (angka awal contoh, perlu divalidasi DPKP). Pita harus berurutan tanpa celah; batas pita menjadi minimum dan maksimum hasil.
 
 | Kolom | Arti | Nilai yang diterima | Contoh |
 |---|---|---|---|
 | `id` | Pengenal unik baris. | UUID |  |
 | `versi_id` | Versi referensi. | UUID → ref_versi |  |
-| `tingkat` | Tingkat kerusakan. | ringan, sedang, berat, hangus_total |  |
-| `persen_min_bp` | Batas bawah (basis poin). | 0 s.d. 10000 |  |
-| `persen_tengah_bp` | Nilai tengah (basis poin). | 0 s.d. 10000 |  |
-| `persen_max_bp` | Batas atas (basis poin). | 0 s.d. 10000 |  |
+| `tingkat` | Pita kerusakan. Versi referensi lama memakai sedang dan hangus_total. | tidak_ada, terdampak, ringan, berat, hancur (lama: sedang, hangus_total) |  |
+| `persen_min_bp` | Batas bawah pita (basis poin), inklusif. | 0 s.d. 10000 | 1000 = 10% |
+| `persen_tengah_bp` | Titik tengah pita (basis poin). Dipakai sebagai persentase bawaan; petugas boleh mengisi persentase sendiri di dalam pita. | 0 s.d. 10000 | 1750 = 17,5% |
+| `persen_max_bp` | Batas atas pita (basis poin), inklusif. | 0 s.d. 10000 | 2500 = 25% |
 | `deskripsi` | Penjelasan untuk petugas non-teknik sipil. | Teks |  |
 | `sumber` | Dokumen atau pihak yang menjadi dasar angka ini. Wajib diisi saat angka diberi status tervalidasi. | Teks |  |
 | `status` | Status validasi angka referensi. Semua angka awal berstatus perlu divalidasi DPKP. | perlu_divalidasi atau tervalidasi |  |

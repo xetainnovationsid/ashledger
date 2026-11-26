@@ -1,6 +1,6 @@
 # Metodologi penilaian (draf kerja)
 
-Dokumen ini menjelaskan rumus dan asumsi yang dipakai Ashledger. **Seluruh angka referensi (harga satuan, faktor depresiasi, rentang tingkat kerusakan) adalah contoh ilustrasi dan berstatus “perlu divalidasi DPKP”.** Ashledger tidak mengklaim standar atau tarif resmi apa pun. Angka dapat diubah admin, dan setiap perubahan tercatat bersama versi referensinya.
+Dokumen ini menjelaskan rumus dan asumsi yang dipakai Ashledger. **Seluruh angka referensi (harga satuan, faktor depresiasi, pita persentase kerusakan) adalah contoh ilustrasi dan berstatus “perlu divalidasi DPKP”.** Ashledger tidak mengklaim standar atau tarif resmi apa pun. Angka dapat diubah admin, dan setiap perubahan tercatat bersama versi referensinya.
 
 ## Prinsip
 1. Setiap nilai kerugian memuat: basis penilaian, nilai awal, nilai final, penilai, validator, tanggal validasi.
@@ -15,7 +15,7 @@ Semua uang dihitung sebagai bilangan bulat rupiah; pembulatan dilakukan satu kal
 **Bangunan**
 
 ```
-nilai = luas terdampak (m²) × harga satuan per m² × tingkat kerusakan (%) × faktor depresiasi umur
+nilai = luas terdampak (m²) × harga satuan per m² × persentase kerusakan × faktor depresiasi umur
 ```
 
 Tingkat kerusakan memberi rentang (min / tengah / maks) dari tabel `ref_kategori_kerusakan`; faktor depresiasi dan harga satuan dari tabel referensi aktif.
@@ -27,6 +27,30 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 ```
 
 **Total kejadian** = jumlah rentang tiap komponen yang ditaksir. Komponen “tidak ditaksir” tidak dihitung sebagai nol; ia ditampilkan terpisah beserta alasannya.
+
+## Pita kerusakan, nilai sebelum kejadian, dan pengelompokan
+**Pita persentase kerusakan** (data referensi, dapat diubah admin, berversi):
+
+| Tingkat | Min | Tengah (bawaan) | Maks |
+|---|---|---|---|
+| Tidak ada kerusakan | 0% | 0% | 0% |
+| Terdampak | 0% | 5% | 10% |
+| Ringan | 10% | 17,5% | 25% |
+| Berat | 25% | 37,5% | 50% |
+| Hancur | 50% | 75% | 100% |
+
+- Nilai tengah pita dipakai bila petugas tidak mengisi persentase sendiri.
+- Petugas boleh mengisi persentase manual **di dalam pita** yang dipilih (batas pita inklusif). Persentase itu menjadi nilai tengah; **batas bawah dan atas pita tetap menjadi minimum dan maksimum**, sehingga hasil tetap berupa rentang. Persentase di luar pita ditolak.
+- Versi referensi lama (empat tingkat: ringan, sedang, berat, hangus total) tetap tersimpan dan terkunci agar record lama tidak berubah; di versi baru, “sedang” dipetakan ke “berat” dan “hangus total” ke “hancur”.
+
+**Nilai sebelum kejadian dan aset diselamatkan**
+- `nilai sebelum kejadian` per komponen dihitung otomatis: bangunan = luas × harga satuan × faktor depresiasi; item = jumlah × nilai pasar. Petugas boleh menggantinya dengan angka dari dokumen atau penilai; penggantian ditandai “manual” dan tercatat di audit trail.
+- `aset diselamatkan = nilai sebelum kejadian − kerugian`, per komponen, tidak kurang dari nol. Tanpa nilai final, hasilnya rentang (kerugian terbesar memberi aset diselamatkan terkecil); dengan nilai final tervalidasi, dipakai nilai final. Aset diselamatkan tidak lagi diisi manual.
+- Kerugian yang lebih besar dari nilai sebelum kejadian ditolak saat pengajuan (periksa luas, jumlah, atau nilai).
+
+**Bangunan, isi, dan total**
+- Ringkasan dan PDF memisahkan **Bangunan** dan **Isi** (isi bangunan, mesin, stok), ditambah **Lainnya** (kendaraan, lahan, sampah), masing-masing dengan subtotal. **Total** berada di bawahnya dan menjumlahkan semua kelompok (kerugian, nilai sebelum kejadian, aset diselamatkan).
+- **Kerugian tidak langsung** (mis. gangguan usaha) **tidak dihitung**; hanya dicatat pada kolom catatan, ditampilkan di detail dan PDF dengan keterangan tidak termasuk total, dan tidak diekspor ke CSV.
 
 ## Basis penilaian (urutan keandalan bukan peringkat resmi)
 `verifikasi_lapangan`, `dokumen_pemilik`, `data_asuransi`, `penilai_independen`, `taksiran_cepat`, `keterangan_pemilik`. Taksir cepat dan keterangan pemilik wajib ditinjau validator sebelum final.

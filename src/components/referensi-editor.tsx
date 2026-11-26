@@ -145,11 +145,15 @@ function Editor({ initial }: { initial: RefVersiLocal }) {
         </Card>
 
         <Card className="space-y-4">
-          <h2 className="text-xl font-semibold">Kategori kerusakan</h2>
+          <h2 className="text-xl font-semibold">Pita persentase kerusakan</h2>
+          <p className="text-sm text-muted">
+            Pita harus berurutan dari 0% sampai 100% tanpa celah atau tumpang tindih. Nilai tengah dipakai sebagai persentase
+            bawaan; petugas boleh mengisi persentase sendiri di dalam pita. “Tidak ada kerusakan” selalu tepat 0%.
+          </p>
           {data.kerusakan.map((k, i) => (
             <div key={k.tingkat} className="space-y-3 rounded-lg border border-border p-3">
-              <h3 className="font-semibold">{TINGKAT_LABEL[k.tingkat]}</h3>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <h3 className="font-semibold">{TINGKAT_LABEL[k.tingkat]}{k.tingkat === "tidak_ada" ? " (tetap 0%)" : ""}</h3>
+              <div className={k.tingkat === "tidak_ada" ? "pointer-events-none grid gap-3 opacity-60 sm:grid-cols-3" : "grid gap-3 sm:grid-cols-3"} aria-disabled={k.tingkat === "tidak_ada"}>
                 <Field label="Minimum" htmlFor={`k${i}-min`}><NumberInput id={`k${i}-min`} value={bpToPercent(k.min)} onChange={(v) => setRow("kerusakan", i, { min: percentToBp(v ?? 0) })} suffix="%" /></Field>
                 <Field label="Tengah" htmlFor={`k${i}-t`}><NumberInput id={`k${i}-t`} value={bpToPercent(k.tengah)} onChange={(v) => setRow("kerusakan", i, { tengah: percentToBp(v ?? 0) })} suffix="%" /></Field>
                 <Field label="Maksimum" htmlFor={`k${i}-max`}><NumberInput id={`k${i}-max`} value={bpToPercent(k.max)} onChange={(v) => setRow("kerusakan", i, { max: percentToBp(v ?? 0) })} suffix="%" /></Field>

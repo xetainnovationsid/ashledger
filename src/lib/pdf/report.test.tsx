@@ -16,15 +16,52 @@ describe("report model", () => {
   it("summarises a closed, validated incident with range, basis, validator and methodology", () => {
     const m = buildReportModel(byNo(1), REF, [], [], NOW);
     expect(m.dataContoh).toBe(true);
-    expect(m.total?.min).toBeLessThan(m.total!.tengah);
-    expect(m.total!.tengah).toBeLessThan(m.total!.max);
-    expect(m.totalFinal).toMatch(/^Rp /);
+    expect(m.total!.kerugian.min).toBeLessThan(m.total!.kerugian.tengah);
+    expect(m.total!.kerugian.tengah).toBeLessThan(m.total!.kerugian.max);
+    expect(m.total!.final).toBeGreaterThan(0);
     expect(m.validasi).toMatchObject({ validator: "Validator Demo", status: "Ditutup" });
-    expect(m.komponen[0]).toMatchObject({ judul: "Bangunan", basis: "Verifikasi lapangan", verifikasi: "Terverifikasi" });
-    expect(m.komponen[0].final?.alasanRevisi).not.toBe("");
-    expect(m.komponen[0].rincian[0].rumus).toContain("×");
+    const bangunan = m.kelompok[0].komponen[0];
+    expect(bangunan).toMatchObject({ judul: "Bangunan", basis: "Verifikasi lapangan", verifikasi: "Terverifikasi" });
+    expect(bangunan.final?.alasanRevisi).not.toBe("");
+    expect(bangunan.rincian[0].rumus).toContain("×");
+    expect(bangunan.rincian[0].rumus).toContain("(manual)"); // the demo building uses its own percentage
     expect(m.metodologi.join(" ")).toContain("bukan tarif atau standar resmi");
     expect(m.referensi.status).toBe("Perlu divalidasi DPKP");
+  });
+
+  it("separates building from contents, with subtotals that add up to the total below", () => {
+    const m = buildReportModel(byNo(1), REF, [], [], NOW);
+    expect(m.kelompok.map((g) => g.label)).toEqual(["Bangunan", "Isi (isi bangunan, mesin, stok)"]);
+    expect(m.kelompok[0].komponen.map((c) => c.judul)).toEqual(["Bangunan"]);
+    expect(m.kelompok[1].komponen.map((c) => c.judul)).toEqual(["Isi bangunan"]);
+    const sum = (pick: (g: (typeof m.kelompok)[number]) => number) => m.kelompok.reduce((x, g) => x + pick(g), 0);
+    expect(m.total!.kerugian.tengah).toBe(sum((g) => g.kerugian.tengah));
+    expect(m.total!.kerugian.min).toBe(sum((g) => g.kerugian.min));
+    expect(m.total!.kerugian.max).toBe(sum((g) => g.kerugian.max));
+    expect(m.total!.sebelum).toBe(sum((g) => g.sebelum));
+    expect(m.total!.selamat.tengah).toBe(sum((g) => g.selamat.tengah));
+  });
+
+  it("shows value before the incident and asset saved per component, marking a manual value", () => {
+    const m = buildReportModel(byNo(4), REF, [], [], NOW); // minibus: value before taken from the insurance document
+    const kendaraan = m.kelompok[0].komponen[0];
+    expect(m.kelompok[0].label).toBe("Lainnya (kendaraan, lahan, sampah)");
+    expect(kendaraan.sebelum).toMatch(/135\.000\.000/);
+    expect(kendaraan.sebelumManual).toBe(true);
+    expect(kendaraan.selamat!.tengah).toBeLessThan(135_000_000);
+    const computed = buildReportModel(byNo(1), REF, [], [], NOW).kelompok[0].komponen[0];
+    expect(computed.sebelumManual).toBe(false);
+  });
+
+  it("carries the indirect-loss note without adding it to any figure", () => {
+    const withNote = buildReportModel(byNo(2), REF, [], [], NOW);
+    expect(withNote.catatanTidakLangsung).toMatch(/gangguan usaha/);
+    const k = { ...byNo(2), catatanTidakLangsung: "" };
+    const without = buildReportModel(k, REF, [], [], NOW);
+    expect(without.catatanTidakLangsung).toBe("");
+    expect(without.total).toEqual(withNote.total);
+    expect(without.kelompok.map((g) => g.kerugian)).toEqual(withNote.kelompok.map((g) => g.kerugian));
+    expect(withNote.metodologi.join(" ")).toMatch(/tidak langsung/);
   });
 
   it("states recorded decisions instead of leaving gaps", () => {
@@ -34,8 +71,12 @@ describe("report model", () => {
     const noTime = buildReportModel(byNo(3), REF, [], [], NOW);
     expect(noTime.ringkasan.find((r) => r.label === "Tanggal dan jam")?.nilai).toContain("Saksi tidak dapat memastikan");
     expect(noTime.ringkasan.find((r) => r.label === "Koordinat")?.nilai).toContain("Tidak ada sinyal GPS");
-    expect(noTime.totalFinal).toBeNull();
+    expect(noTime.total!.final).toBeNull();
     expect(noTime.validasi).toBeNull();
+  });
+
+  it("no longer reports a manually typed asset-saved figure in the summary rows", () => {
+    expect(buildReportModel(byNo(2), REF, [], [], NOW).ringkasan.map((r) => r.label)).not.toContain("Aset diselamatkan");
   });
 });
 

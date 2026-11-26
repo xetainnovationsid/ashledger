@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyComponent, type ComponentDraft } from "../calc/assess";
-import { PLACEHOLDER_REFERENCE as REF } from "../ref/placeholder";
+import { PLACEHOLDER_REFERENCE as REF, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
 import { createDraft, db, resetDbForTests, saveKejadian, WorkflowError, type KejadianLocal } from "./local";
 import {
   activateVersion, createVersionFrom, deleteVersion, ensureReferenceSeeded, getActiveVersion, saveVersion,
@@ -230,13 +230,42 @@ describe("workflow: submit, review, close", () => {
 describe("reference store", () => {
   const adminActor = { userId: admin.userId, nama: admin.nama, role: "admin" };
 
-  it("seeds the flagged placeholder once and exposes it as active", async () => {
+  it("seeds the flagged placeholders once; the damage-band version is the active one and the first stays locked", async () => {
     await ensureReferenceSeeded();
     await ensureReferenceSeeded();
-    expect(await db().refVersi.count()).toBe(1);
-    const v = (await getActiveVersion())!;
-    expect(v.aktif && v.terkunci).toBe(true);
-    expect(v.status).toBe("perlu_divalidasi");
+    const all = await db().refVersi.toArray();
+    expect(all).toHaveLength(2);
+    const active = (await getActiveVersion())!;
+    expect(active.id).toBe(REF.versi.id);
+    expect(active.aktif && active.terkunci).toBe(true);
+    expect(active.status).toBe("perlu_divalidasi");
+    expect(active.data.kerusakan.map((k) => k.tingkat)).toEqual(["tidak_ada", "terdampak", "ringan", "berat", "hancur"]);
+    const first = all.find((v) => v.id === PLACEHOLDER_REFERENCE_V0.versi.id)!;
+    expect(first).toMatchObject({ aktif: false, terkunci: true });
+    expect(first.data.kerusakan.map((k) => k.tingkat)).toContain("hangus_total");
+  });
+
+  it("upgrades an install that only has the first version, without touching an admin's own active version", async () => {
+    // An older install: only the first placeholder, active.
+    await db().refVersi.add({
+      id: PLACEHOLDER_REFERENCE_V0.versi.id, label: PLACEHOLDER_REFERENCE_V0.versi.label, sumber: "", catatan: "", status: "perlu_divalidasi",
+      aktif: true, terkunci: true, dibuatPada: "2026-11-25T00:00:00Z", dibuatOleh: null, data: structuredClone(PLACEHOLDER_REFERENCE_V0),
+    });
+    await ensureReferenceSeeded();
+    expect((await getActiveVersion())!.id).toBe(REF.versi.id);
+    expect((await db().refVersi.get(PLACEHOLDER_REFERENCE_V0.versi.id))!.aktif).toBe(false);
+  });
+
+  it("keeps a version the admin activated themselves", async () => {
+    const own = structuredClone(PLACEHOLDER_REFERENCE_V0);
+    own.versi = { ...own.versi, id: "milik-admin", label: "Versi admin" };
+    await db().refVersi.add({
+      id: "milik-admin", label: "Versi admin", sumber: "", catatan: "", status: "tervalidasi",
+      aktif: true, terkunci: true, dibuatPada: "2026-11-25T00:00:00Z", dibuatOleh: null, data: own,
+    });
+    await ensureReferenceSeeded();
+    expect((await getActiveVersion())!.id).toBe("milik-admin");
+    expect((await db().refVersi.get(REF.versi.id))!.aktif).toBe(false);
   });
 
   it("only admins can create versions; labels must be unique", async () => {
@@ -305,5 +334,66 @@ describe("legacy records", () => {
     const n = normalizeKejadian(old);
     expect(n.komponen[0]).toMatchObject({ nilaiFinal: null, alasanRevisi: "", validatorId: null, tanggalValidasi: null });
     expect(n).toMatchObject({ syncState: "lokal", remoteStamp: null, dibuatOleh: null, catatanPengembalian: null });
+  });
+});
+
+describe("value before the incident and indirect losses at submission", () => {
+  it("freezes value before and manual percentages in the snapshot and caches the derived asset saved", async () => {
+    const id = await readyDraft({
+      catatanTidakLangsung: "Usaha berhenti beroperasi dua minggu.",
+      komponen: [building({ tingkat: "ringan", persenManualBp: 2000 })],
+    });
+    await ajukan(id, REF, petugas);
+    const k = await get(id);
+    const snap = k.snapshot!.komponen[0];
+    expect(snap).toMatchObject({ nilaiSebelum: 170_000_000, nilaiSebelumManual: false, nilaiAwal: 34_000_000, nilaiMin: 17_000_000, nilaiMax: 42_500_000 });
+    // Asset saved (middle) = value before - loss = 170 juta - 34 juta, cached on the incident.
+    expect(k.nilaiAsetDiselamatkan).toBe(136_000_000);
+    expect(k.komponen[0].persenManualBp).toBe(2000);
+    expect(k.catatanTidakLangsung).toBe("Usaha berhenti beroperasi dua minggu.");
+  });
+
+  it("records a manual value before in the snapshot and in the audit trail", async () => {
+    const id = await readyDraft();
+    const k = await get(id);
+    await saveKejadian({ ...k, komponen: [{ ...k.komponen[0], nilaiSebelumManual: 180_000_000 }] }, petugas);
+    expect((await audits(id)).at(-1)!.nilaiBaru).toHaveProperty(["komponen[b1].nilaiSebelumManual"], 180_000_000);
+    await ajukan(id, REF, petugas);
+    expect((await get(id)).snapshot!.komponen[0]).toMatchObject({ nilaiSebelum: 180_000_000, nilaiSebelumManual: true });
+  });
+
+  it("refuses to submit when the loss exceeds the value before the incident", async () => {
+    const id = await readyDraft({ komponen: [building({ nilaiSebelumManual: 50_000_000 })] });
+    expect(await code(ajukan(id, REF, petugas))).toBe("belum_lengkap");
+  });
+
+  it("refuses to submit a manual percentage outside the chosen band", async () => {
+    const id = await readyDraft({ komponen: [building({ tingkat: "ringan", persenManualBp: 4000 })] });
+    expect(await code(ajukan(id, REF, petugas))).toBe("belum_lengkap");
+  });
+
+  it("does not void a validation when only the value before changes (the loss is unchanged)", async () => {
+    const id = await readyDraft();
+    await ajukan(id, REF, petugas);
+    const awal = (await get(id)).snapshot!.komponen[0].nilaiAwal!;
+    await tetapkanNilaiFinal(id, "b1", awal, "", validator);
+    await kembalikan(id, "Mohon lampirkan dokumen", validator);
+    const k = await get(id);
+    await saveKejadian({ ...k, komponen: [{ ...k.komponen[0], nilaiSebelumManual: 175_000_000 }] }, petugas);
+    await ajukan(id, REF, petugas);
+    expect((await get(id)).komponen[0].nilaiFinal).toBe(awal);
+  });
+});
+
+describe("older saved records", () => {
+  it("get the new fields with safe defaults and keep working with an old damage level", async () => {
+    const { normalizeKejadian } = await import("./local");
+    const old = {
+      id: "x", komponen: [{ id: "c", kategori: "bangunan", tingkat: "sedang", items: [{ id: "i", nama: "a", tingkat: "hangus_total" }] }],
+    } as unknown as KejadianLocal;
+    const n = normalizeKejadian(old);
+    expect(n.catatanTidakLangsung).toBe("");
+    expect(n.komponen[0]).toMatchObject({ persenManualBp: null, nilaiSebelumManual: null, tingkat: "sedang" });
+    expect(n.komponen[0].items[0]).toMatchObject({ persenManualBp: null, tingkat: "hangus_total" });
   });
 });

@@ -5,6 +5,9 @@ const KURANG: Record<string, string> = {
   kelas_bangunan: "kelas bangunan",
   umur_bangunan: "perkiraan umur bangunan",
   tingkat_kerusakan: "tingkat kerusakan",
+  persen_manual: "persentase kerusakan (di luar pita yang dipilih)",
+  nilai_sebelum: "nilai sebelum kejadian",
+  nilai_sebelum_kurang_dari_kerugian: "nilai sebelum kejadian (lebih kecil dari kerugian)",
   alasan_tidak_ditaksir: "alasan tidak ditaksir",
   item: "minimal satu item",
 };
@@ -17,6 +20,7 @@ export function describeKurang(code: string): string {
   if (kind === "jumlah") return "jumlah item";
   if (kind === "nilai") return "nilai pasar item";
   if (kind === "tingkat") return "tingkat kerusakan item";
+  if (kind === "persen_manual") return "persentase kerusakan item (di luar pita yang dipilih)";
   return code;
 }
 

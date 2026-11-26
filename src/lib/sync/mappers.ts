@@ -20,6 +20,8 @@ export interface KejadianRow {
   korban_luka: number;
   korban_meninggal: number;
   nilai_aset_diselamatkan: number | null;
+  /** Indirect losses: a note only, never counted. */
+  catatan_kerugian_tidak_langsung: string;
   kolom_tidak_diisi: Record<string, string>;
   status: StatusLokal;
   catatan_pengembalian: string | null;
@@ -46,6 +48,9 @@ export interface KomponenRow {
   nilai_awal: number | null;
   nilai_min: number | null;
   nilai_max: number | null;
+  /** Value before the incident (computed or manual) at submission. */
+  nilai_sebelum_kejadian: number | null;
+  nilai_sebelum_manual: boolean;
   nilai_final: number | null;
   alasan_revisi: string | null;
   penilai: string | null;
@@ -80,6 +85,7 @@ export function toKejadianRow(k: KejadianLocal): KejadianRow {
     id: k.id, tanggal: k.tanggal, jam: k.jam, lat: k.lat, lng: k.lng, alamat: k.alamat, kecamatan: k.kecamatan,
     jenis_objek: k.jenisObjek, penyebab: k.penyebab, luas_terdampak_m2: k.luasTerdampakM2,
     korban_luka: k.korbanLuka, korban_meninggal: k.korbanMeninggal, nilai_aset_diselamatkan: k.nilaiAsetDiselamatkan,
+    catatan_kerugian_tidak_langsung: k.catatanTidakLangsung,
     kolom_tidak_diisi: kolomToSql(k.kolomTidakDiisi), status: k.status, catatan_pengembalian: k.catatanPengembalian,
     pendataan_berlanjut: k.pendataanBerlanjut, tindak_lanjut_tanggal: k.tindakLanjutTanggal, is_dummy: k.isDummy,
     dibuat_oleh: isUuid(k.dibuatOleh) ? k.dibuatOleh : null,
@@ -100,6 +106,8 @@ export function toKomponenRows(k: KejadianLocal): KomponenRow[] {
       alasan_tidak_ditaksir: ditaksir ? null : c.alasanTidakDitaksir.trim(),
       basis_penilaian: ditaksir ? c.basis : null,
       nilai_awal: ditaksir ? (s?.nilaiAwal ?? null) : null, nilai_min: ditaksir ? (s?.nilaiMin ?? null) : null, nilai_max: ditaksir ? (s?.nilaiMax ?? null) : null,
+      nilai_sebelum_kejadian: ditaksir ? (s?.nilaiSebelum ?? null) : null,
+      nilai_sebelum_manual: ditaksir && c.nilaiSebelumManual != null,
       nilai_final: null, alasan_revisi: null,
       penilai: ditaksir && isUuid(k.penilaiId) ? k.penilaiId : null,
       validator: null, validator_nama: null, tanggal_validasi: null,
@@ -128,7 +136,7 @@ export function fromBundle(b: RemoteBundle, base?: KejadianLocal | null): Kejadi
     alamat: r.alamat, kecamatan: r.kecamatan, jenisObjek: r.jenis_objek as KejadianLocal["jenisObjek"],
     penyebab: r.penyebab as KejadianLocal["penyebab"], luasTerdampakM2: r.luas_terdampak_m2 === null ? null : Number(r.luas_terdampak_m2),
     korbanLuka: r.korban_luka, korbanMeninggal: r.korban_meninggal, nilaiAsetDiselamatkan: r.nilai_aset_diselamatkan === null ? null : Number(r.nilai_aset_diselamatkan),
-    kolomTidakDiisi: kolomFromSql(r.kolom_tidak_diisi), status: r.status, catatanPengembalian: r.catatan_pengembalian,
+    kolomTidakDiisi: kolomFromSql(r.kolom_tidak_diisi), catatanTidakLangsung: r.catatan_kerugian_tidak_langsung ?? "", status: r.status, catatanPengembalian: r.catatan_pengembalian,
     pendataanBerlanjut: r.pendataan_berlanjut, tindakLanjutTanggal: r.tindak_lanjut_tanggal, isDummy: r.is_dummy,
     dibuatOleh: r.dibuat_oleh ?? start.dibuatOleh,
     taksirCepat: r.meta?.taksirCepat ?? false, penilai: r.meta?.penilai ?? start.penilai, penilaiId: r.meta?.penilaiId ?? start.penilaiId,

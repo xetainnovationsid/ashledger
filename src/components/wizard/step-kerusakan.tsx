@@ -17,15 +17,16 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
   }
 
   const setAllItems = (c: ComponentDraft, t: TingkatKerusakan) =>
-    patch(c.id, { items: c.items.map((i) => ({ ...i, tingkat: t })) });
+    patch(c.id, { items: c.items.map((i) => ({ ...i, tingkat: t, persenManualBp: null })) });
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 text-muted">
-        <p>Pilih gambaran yang paling mendekati kondisi di lapangan. Rentang persentase berasal dari tabel referensi.</p>
+        <p>Pilih pita kerusakan yang paling mendekati kondisi di lapangan. Rentang persentase berasal dari tabel referensi.</p>
         <Hint>
-          Jika ragu di antara dua tingkat, pilih yang lebih ringan dan tulis alasannya di catatan validator. Penilaian
-          bangunan akan ditinjau validator sebelum menjadi nilai final.
+          Nilai tengah pita dipakai bila Anda tidak mengisi persentase. Bila Anda dapat memperkirakan lebih tepat, isi
+          persentase sendiri di dalam pita itu; hasil tetap berupa rentang. Jika ragu di antara dua pita, pilih yang lebih
+          ringan dan tulis alasannya. Penilaian akan ditinjau validator sebelum menjadi nilai final.
         </Hint>
       </div>
 
@@ -33,7 +34,11 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
         <Card key={c.id} className="space-y-4">
           <h2 className="text-xl font-semibold">{KATEGORI_LABEL[c.kategori]}</h2>
           {c.kategori === "bangunan" ? (
-            <DamagePicker name={`tingkat-${c.id}`} reference={reference} value={c.tingkat} onChange={(t) => patch(c.id, { tingkat: t })} />
+            <DamagePicker
+              name={`tingkat-${c.id}`} reference={reference} value={c.tingkat} persenManualBp={c.persenManualBp}
+              onChange={(t) => patch(c.id, { tingkat: t, persenManualBp: null })}
+              onPersenChange={(bp) => patch(c.id, { persenManualBp: bp })}
+            />
           ) : c.items.length === 0 ? (
             <p className="text-muted">Belum ada item. Kembali ke langkah sebelumnya untuk menambah item.</p>
           ) : (
@@ -48,8 +53,9 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
                 <div key={it.id} className="space-y-2 rounded-lg border border-border p-3">
                   <p className="font-medium">{it.nama || "Item tanpa nama"} <span className="font-normal text-muted">· {it.jumlah} unit</span></p>
                   <DamagePicker
-                    compact name={`tingkat-${it.id}`} reference={reference} value={it.tingkat}
-                    onChange={(t) => patch(c.id, { items: c.items.map((i) => (i.id === it.id ? { ...i, tingkat: t } : i)) })}
+                    compact name={`tingkat-${it.id}`} reference={reference} value={it.tingkat} persenManualBp={it.persenManualBp}
+                    onChange={(t) => patch(c.id, { items: c.items.map((i) => (i.id === it.id ? { ...i, tingkat: t, persenManualBp: null } : i)) })}
+                    onPersenChange={(bp) => patch(c.id, { items: c.items.map((i) => (i.id === it.id ? { ...i, persenManualBp: bp } : i)) })}
                   />
                 </div>
               ))}

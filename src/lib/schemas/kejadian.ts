@@ -28,6 +28,8 @@ export const kejadianStepSchema = z.object({
   korbanLuka: z.number().int("Isi bilangan bulat.").min(0),
   korbanMeninggal: z.number().int("Isi bilangan bulat.").min(0),
   kolomTidakDiisi: z.record(z.string(), z.string()),
+  /** Indirect losses (e.g. business interruption): noted only, never counted. */
+  catatanTidakLangsung: z.string().max(2000, "Catatan paling banyak 2000 karakter."),
 });
 export type KejadianStep = z.infer<typeof kejadianStepSchema>;
 

@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyComponent, type ComponentDraft } from "../calc/assess";
 import { buildDemoIncidents } from "../demo-seed";
-import { addFoto, createDraft, db, resetDbForTests, saveKejadian, type KejadianLocal } from "../db/local";
+import { addFoto, createDraft, db, emptyKejadian, resetDbForTests, saveKejadian, type KejadianLocal } from "../db/local";
 import { ensureReferenceSeeded } from "../db/reference-store";
 import { ajukan, kembalikan, tetapkanNilaiFinal, tutup, validasi, type ActorR } from "../db/workflow";
 import { PLACEHOLDER_REFERENCE as REF } from "../ref/placeholder";
@@ -294,3 +294,44 @@ describe("sync engine", () => {
     expect(((await db().kejadian.get(id)) as KejadianLocal).status).toBe("ditutup");
   });
 });
+
+describe("mappers: damage bands, value before, indirect note", () => {
+  it("carries manual percentage, value before and the indirect-loss note to the rows and back", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    const k0 = (await db().kejadian.get(id)) as KejadianLocal;
+    await saveKejadian({
+      ...k0, jam: "19:30", lat: -7.25, lng: 112.75, luasTerdampakM2: 100, penyebab: "listrik", catatanTidakLangsung: "Gangguan usaha dua minggu",
+      komponen: [{ ...building(), tingkat: "ringan", persenManualBp: 2000, nilaiSebelumManual: 180_000_000 }],
+    }, PET);
+    await ajukan(id, REF, PET);
+    const k = (await db().kejadian.get(id)) as KejadianLocal;
+
+    const row = toKejadianRow(k);
+    const comp = toKomponenRows(k)[0];
+    expect(row.catatan_kerugian_tidak_langsung).toBe("Gangguan usaha dua minggu");
+    expect(comp).toMatchObject({ nilai_sebelum_kejadian: 180_000_000, nilai_sebelum_manual: true, nilai_final: null });
+    expect(comp.rincian.draft).toMatchObject({ tingkat: "ringan", persenManualBp: 2000, nilaiSebelumManual: 180_000_000 });
+
+    const back = fromBundle({ row, komponen: [comp], stamp: "9" }, null);
+    expect(back.catatanTidakLangsung).toBe("Gangguan usaha dua minggu");
+    expect(back.komponen[0]).toMatchObject({ tingkat: "ringan", persenManualBp: 2000, nilaiSebelumManual: 180_000_000 });
+  });
+
+  it("reports a computed value before as not manual, and sends no value before for an unassessed component", async () => {
+    await useDevice("dev-a");
+    const id = await submittedRecord();
+    const k = (await db().kejadian.get(id)) as KejadianLocal;
+    expect(toKomponenRows(k)[0]).toMatchObject({ nilai_sebelum_manual: false });
+    expect(toKomponenRows(k)[0].nilai_sebelum_kejadian).toBeGreaterThan(0);
+    const skipped = { ...k, komponen: [{ ...emptyComponent(crypto.randomUUID(), "lahan"), keputusan: "tidak_ditaksir" as const, alasanTidakDitaksir: "Tanpa nilai" }] };
+    expect(toKomponenRows(skipped)[0]).toMatchObject({ nilai_sebelum_kejadian: null, nilai_sebelum_manual: false });
+  });
+
+  it("a record without the new fields (pulled from an older server row) still loads", () => {
+    const base = fromBundle({ row: { ...toKejadianRow(emptyKejadianForTest()), catatan_kerugian_tidak_langsung: undefined as unknown as string }, komponen: [], stamp: "1" }, null);
+    expect(base.catatanTidakLangsung).toBe("");
+  });
+});
+
+const emptyKejadianForTest = () => emptyKejadian();

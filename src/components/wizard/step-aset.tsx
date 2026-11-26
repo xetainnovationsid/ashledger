@@ -32,7 +32,7 @@ const ITEM_EXAMPLE: Partial<Record<KategoriAset, string>> = {
 };
 
 function newItem(): ItemDraft {
-  return { id: newId(), nama: "", jumlah: 1, nilaiPasarSatuan: 0, tingkat: null, terverifikasi: false };
+  return { id: newId(), nama: "", jumlah: 1, nilaiPasarSatuan: 0, tingkat: null, persenManualBp: null, terverifikasi: false };
 }
 
 function ItemEditor({ c, onChange }: { c: ComponentDraft; onChange: (patch: Partial<ComponentDraft>) => void }) {

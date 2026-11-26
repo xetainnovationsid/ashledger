@@ -15,7 +15,7 @@ const must = <T>(res: { data: T; error: { message: string } | null }): T => {
 
 const KEJADIAN_FIELDS: (keyof KejadianRow)[] = [
   "tanggal", "jam", "lat", "lng", "alamat", "kecamatan", "jenis_objek", "penyebab", "luas_terdampak_m2", "korban_luka",
-  "korban_meninggal", "nilai_aset_diselamatkan", "kolom_tidak_diisi", "catatan_pengembalian", "pendataan_berlanjut",
+  "korban_meninggal", "nilai_aset_diselamatkan", "catatan_kerugian_tidak_langsung", "kolom_tidak_diisi", "catatan_pengembalian", "pendataan_berlanjut",
   "tindak_lanjut_tanggal", "is_dummy", "meta",
 ];
 
@@ -24,7 +24,7 @@ const pick = <T extends object>(o: T, keys: (keyof T)[]) => Object.fromEntries(k
 /** Columns an officer may write on a component. Final value, validator and date are set only by a reviewer. */
 const KOMPONEN_OFFICER_FIELDS: (keyof KomponenRow)[] = [
   "id", "kejadian_id", "kategori", "deskripsi", "keputusan", "alasan_tidak_ditaksir", "basis_penilaian", "nilai_awal",
-  "nilai_min", "nilai_max", "penilai", "sumber_pembanding", "nilai_pembanding", "status_verifikasi", "taksir_cepat", "rincian",
+  "nilai_min", "nilai_max", "nilai_sebelum_kejadian", "nilai_sebelum_manual", "penilai", "sumber_pembanding", "nilai_pembanding", "status_verifikasi", "taksir_cepat", "rincian",
 ];
 
 type DbRow = Record<string, unknown> & { updated_at?: string };

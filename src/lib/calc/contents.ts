@@ -9,6 +9,17 @@ export interface ContentItem {
   nilaiPasarSatuan: number;
   /** Damage ratio range; use equal min/tengah/max for a single known percentage. */
   kerusakan: DamageRangeBp;
+  /** True when the middle value is the officer's own percentage rather than the band's default. */
+  manual?: boolean;
+}
+
+/** Value of the items before the incident: sum of count x market value (no damage factor). */
+export function contentsValueBefore(items: Pick<ContentItem, "jumlah" | "nilaiPasarSatuan">[]): number {
+  return items.reduce((sum, it) => {
+    assertInt(it.jumlah, "jumlah");
+    assertInt(it.nilaiPasarSatuan, "nilaiPasarSatuan");
+    return sum + it.jumlah * it.nilaiPasarSatuan;
+  }, 0);
 }
 
 function itemValue(jumlah: number, nilai: number, bp: number): number {
@@ -39,7 +50,7 @@ export function calcContents(items: ContentItem[]): { nilai: Range; rincian: Rin
     total.max += nilai.max;
     rincian.push({
       label: it.nama,
-      rumus: `${it.jumlah} × ${formatRupiah(it.nilaiPasarSatuan)} × kerusakan ${min / 100}% / ${tengah / 100}% / ${max / 100}%`,
+      rumus: `${it.jumlah} × ${formatRupiah(it.nilaiPasarSatuan)} × kerusakan ${min / 100}% / ${tengah / 100}%${it.manual ? " (manual)" : ""} / ${max / 100}%`,
       nilai,
     });
   }

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { rekap, rekapCsv, type Bucket } from "@/lib/calc/dashboard";
+import { KELOMPOK_LABEL, KELOMPOK_ORDER } from "@/lib/calc/summary";
 import { db } from "@/lib/db/local";
 import { toFacts } from "@/lib/facts";
 import { BULAN_LABEL, formatNumber, jenisLabel, penyebabLabel } from "@/lib/labels";
@@ -129,8 +130,32 @@ export function RekapDashboard() {
             />
             <Stat label="Rata-rata per kejadian" value={r.rataPerKejadian !== null ? formatRupiah(r.rataPerKejadian) : "-"} note="Nilai final bila ada, selain itu nilai tengah taksiran" />
             <Stat label="Nilai per m²" value={r.nilaiPerM2 !== null ? formatRupiah(r.nilaiPerM2) : "-"} note={`${formatNumber(r.totalLuasM2, 0)} m² terdampak tercatat`} />
-            <Stat label="Aset diselamatkan" value={formatRupiah(r.asetDiselamatkan)} note={`${r.korbanLuka} korban luka, ${r.korbanMeninggal} meninggal dunia`} />
+            <Stat label="Nilai sebelum kejadian" value={formatRupiah(r.totalSebelum)} note="Dihitung dari komponen yang ditaksir" />
+            <Stat
+              label="Aset diselamatkan"
+              value={formatRupiah(r.asetDiselamatkan)}
+              note="Nilai sebelum kejadian dikurangi kerugian, per komponen"
+            />
+            <Stat label="Korban" value={`${r.korbanLuka} luka, ${r.korbanMeninggal} meninggal`} note="Korban luka-luka dan meninggal dunia" />
           </dl>
+
+          <Card className="space-y-3">
+            <h2 className="text-lg font-semibold">Kerugian menurut kelompok</h2>
+            <p className="text-sm text-muted">
+              Nilai final bila sudah divalidasi, selain itu nilai tengah taksiran. Kerugian tidak langsung tidak dihitung.
+            </p>
+            <dl className="grid gap-3 sm:grid-cols-3">
+              {KELOMPOK_ORDER.map((kunci) => (
+                <div key={kunci}>
+                  <dt className="text-sm text-muted">{KELOMPOK_LABEL[kunci]}</dt>
+                  <dd className="text-xl font-semibold tabular-nums">{formatRupiah(r.perKelompok[kunci])}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="tabular-nums">
+              Total: <span className="font-semibold">{formatRupiah(r.perKelompok.bangunan + r.perKelompok.isi + r.perKelompok.lainnya)}</span>
+            </p>
+          </Card>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <BucketChart title="Per bulan" data={r.perBulan} label={bulanLabel} />

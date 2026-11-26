@@ -93,13 +93,12 @@ export function KejadianDetail({ id }: { id: string }) {
           {row("Penyebab", k.penyebab ? penyebabLabel(k.penyebab) : `Belum ditentukan${k.kolomTidakDiisi.penyebab ? `: ${k.kolomTidakDiisi.penyebab}` : ""}`)}
           {row("Luas terdampak", k.luasTerdampakM2 !== null ? `${formatNumber(k.luasTerdampakM2, 2)} m²` : "Tidak diisi")}
           {row("Korban", `${k.korbanLuka} luka, ${k.korbanMeninggal} meninggal`)}
-          {row("Aset diselamatkan", k.nilaiAsetDiselamatkan !== null ? formatRupiah(k.nilaiAsetDiselamatkan) : "-")}
           {row("Penilai", k.penilai || "-")}
           {k.ditutupPada ? row("Ditutup", new Date(k.ditutupPada).toLocaleString("id-ID")) : null}
         </dl>
       </Card>
 
-      <ResultView components={k.komponen} assessment={assessment} taksirCepat={k.taksirCepat} />
+      <ResultView components={k.komponen} assessment={assessment} taksirCepat={k.taksirCepat} catatanTidakLangsung={k.catatanTidakLangsung} />
 
       {finals.length > 0 ? (
         <Card className="space-y-3">

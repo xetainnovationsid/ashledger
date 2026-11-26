@@ -23,7 +23,9 @@ export function toFacts(k: KejadianLocal): IncidentFacts {
     komponen: k.komponen.map((c) => {
       const s = k.snapshot?.komponen.find((x) => x.id === c.id);
       return {
+        kategori: c.kategori,
         keputusan: c.keputusan,
+        nilaiSebelum: c.keputusan === "ditaksir" ? (s?.nilaiSebelum ?? null) : null,
         nilaiAwal: s?.nilaiAwal ?? null,
         nilaiMin: s?.nilaiMin ?? null,
         nilaiMax: s?.nilaiMax ?? null,

@@ -25,7 +25,7 @@ Nada aplikasi netral dan tenang: tanpa gamifikasi, tanpa istilah dramatis.
 | Area | Isi |
 |---|---|
 | Input | Wizard 4 langkah (Kejadian → Aset terdampak → Tingkat kerusakan → Hasil dan basis), checklist kerusakan bergambar, tooltip dan contoh pengisian, taksir cepat, inventaris terpandu usaha kecil, foto bukti |
-| Penilaian | Bangunan (luas × harga satuan × kerusakan × depresiasi), isi bangunan/kendaraan/mesin/stok (item × nilai pasar × % rusak), hasil rentang dengan rincian rumus |
+| Penilaian | Bangunan (luas × harga satuan × kerusakan × depresiasi), isi bangunan/kendaraan/mesin/stok (item × nilai pasar × % rusak), kerusakan sebagai pita persentase (tidak ada, terdampak, ringan, berat, hancur) dengan persentase manual di dalam pita, nilai sebelum kejadian dan aset diselamatkan (diturunkan), bangunan dan isi terpisah dengan total, hasil rentang dengan rincian rumus |
 | Alur | Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup; status "Dalam pendataan" dengan pengingat tindak lanjut |
 | Peran | Petugas Investigasi, Validator, Pimpinan, Admin (akses dijaga RLS di database) |
 | Admin | Data referensi berversi (terkunci setelah aktif), aturan kapan taksiran wajib/opsional/tidak ditaksir |
@@ -82,7 +82,7 @@ Skema ditulis sebagai SQL Postgres murni yang kompatibel Supabase, jadi tinggal 
 6. Ganti data referensi placeholder: buat versi baru dari halaman Data referensi (atau SQL), isi angka yang divalidasi DPKP
    beserta sumbernya, lalu aktifkan (`select aktifkan_versi('<id versi>')` atau tombol di aplikasi).
 
-> **Belum diuji terhadap Supabase sungguhan** karena proyeknya belum ada: login Supabase dan adapter sinkronisasi
+> **Belum diuji terhadap Supabase sungguhan** (ikuti [checklist uji Supabase](docs/uji-supabase.md)) karena proyeknya belum ada: login Supabase dan adapter sinkronisasi
 > (`src/lib/sync/supabase-remote.ts`). Skema, RLS, dan trigger diuji di Postgres in-memory (PGlite); mesin sinkronisasi
 > diuji dengan server tiruan yang meniru aturan database. Verifikasi bagian ini lebih dulu setelah proyek tersedia.
 
@@ -134,6 +134,13 @@ Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 10. Taksir cepat dan keterangan pemilik tidak dapat ditandai "terverifikasi".
 11. Petugas hanya melihat kejadian yang ia buat; validator, pimpinan, dan admin melihat semua. Pimpinan hanya membaca.
 
+**Pita kerusakan, nilai sebelum kejadian, dan kelompok**
+21. Pita awal: tidak ada 0%, terdampak 0–10%, ringan 10–25%, berat 25–50%, hancur 50–100% (angka contoh; batas pita inklusif dan dapat diubah admin).
+22. Persentase manual menjadi nilai tengah; batas pita tetap menjadi minimum dan maksimum, sehingga hasil tetap berupa rentang.
+23. Aset diselamatkan = nilai sebelum kejadian − kerugian per komponen (tidak di bawah nol), tanpa isian manual. Nilai sebelum kejadian dihitung otomatis dan boleh diganti petugas dari dokumen (ditandai manual dan tercatat).
+24. Kelompok “isi” = isi bangunan + mesin + stok; kendaraan, lahan, dan sampah masuk “lainnya”. Kerugian yang lebih besar dari nilai sebelum kejadian ditolak saat pengajuan.
+25. Kerugian tidak langsung (gangguan usaha, dsb.) hanya dicatat dan tidak dihitung; tidak diekspor ke CSV.
+
 **Data dan laporan**
 12. Dashboard memisahkan nilai final dari taksiran awal dan tidak menjumlahkannya. Nilai per kejadian memakai nilai final bila ada, selain itu nilai tengah taksiran.
 13. Ekspor CSV hanya sampai tingkat kecamatan (tanpa alamat dan koordinat) untuk melindungi korban.
@@ -163,4 +170,4 @@ Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 
 ## Dokumen
 
-- [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md) (juga tersedia di aplikasi: `/metodologi`, `/kamus-data`, `/panduan`)
+- [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md) · [Checklist uji Supabase](docs/uji-supabase.md) (juga tersedia di aplikasi: `/metodologi`, `/kamus-data`, `/panduan`)

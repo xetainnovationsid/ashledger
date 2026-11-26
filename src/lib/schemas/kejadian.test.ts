@@ -4,7 +4,7 @@ import { fieldWajibBelumLengkap, validateKejadianStep } from "./kejadian";
 const valid = {
   tanggal: "2026-11-01", jam: "19:30", lat: -7.25, lng: 112.75, alamat: "Jl. Contoh", kecamatan: "Gubeng",
   jenisObjek: "bangunan_perumahan", penyebab: "listrik", luasTerdampakM2: 80, korbanLuka: 0, korbanMeninggal: 0,
-  kolomTidakDiisi: {},
+  kolomTidakDiisi: {}, catatanTidakLangsung: "",
 };
 
 describe("kejadian step schema", () => {

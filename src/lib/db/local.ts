@@ -19,6 +19,9 @@ export interface SnapshotKomponen {
   nilaiAwal: number | null;
   nilaiMin: number | null;
   nilaiMax: number | null;
+  /** Value before the incident (computed or manual) at submission. Null for unassessed components or older records. */
+  nilaiSebelum?: number | null;
+  nilaiSebelumManual?: boolean;
   rincian: { label: string; rumus: string; nilai: { min: number; tengah: number; max: number } }[];
   alasanTidakDitaksir: string | null;
 }
@@ -123,8 +126,12 @@ export function normalizeKejadian(k: KejadianLocal): KejadianLocal {
     remoteStamp: k.remoteStamp ?? null,
     syncedAt: k.syncedAt ?? null,
     syncError: k.syncError ?? null,
+    catatanTidakLangsung: k.catatanTidakLangsung ?? "",
     komponen: (k.komponen ?? []).map((c) => ({
       ...c,
+      persenManualBp: c.persenManualBp ?? null,
+      nilaiSebelumManual: c.nilaiSebelumManual ?? null,
+      items: (c.items ?? []).map((it) => ({ ...it, persenManualBp: it.persenManualBp ?? null })),
       nilaiFinal: c.nilaiFinal ?? null,
       alasanRevisi: c.alasanRevisi ?? "",
       validatorId: c.validatorId ?? null,
@@ -194,7 +201,7 @@ export function emptyKejadian(actor?: Actor): KejadianLocal {
     id: newId(), status: "draft", catatanPengembalian: null, taksirCepat: false, komponen: [],
     tanggal: today(), jam: null, lat: null, lng: null, alamat: "", kecamatan: "",
     jenisObjek: "bangunan_perumahan", penyebab: null, luasTerdampakM2: null,
-    korbanLuka: 0, korbanMeninggal: 0, kolomTidakDiisi: {},
+    korbanLuka: 0, korbanMeninggal: 0, kolomTidakDiisi: {}, catatanTidakLangsung: "",
     nilaiAsetDiselamatkan: null, pendataanBerlanjut: false, tindakLanjutTanggal: null,
     isDummy: false, penilai: actor?.nama ?? "", penilaiId: actor?.userId ?? null, dibuatOleh: actor?.userId ?? null,
     refVersiId: null, snapshot: null, ditutupPada: null,

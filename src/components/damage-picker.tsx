@@ -1,23 +1,45 @@
 "use client";
 
-import { TINGKAT_ORDER, type ReferenceData } from "@/lib/calc/reference";
+import { Button, cn } from "@/components/ui";
+import { NumberInput } from "@/components/wizard/number-input";
+import { bpToPercent, bandOf, percentToBp, resolveTingkat, TINGKAT_ORDER, type ReferenceData } from "@/lib/calc/reference";
 import type { TingkatKerusakan } from "@/lib/calc/types";
-import { cn } from "@/components/ui";
+import { validatePersenManual } from "@/lib/schemas/komponen";
 
 export const TINGKAT_LABEL: Record<TingkatKerusakan, string> = {
+  tidak_ada: "Tidak ada kerusakan",
+  terdampak: "Terdampak",
   ringan: "Ringan",
-  sedang: "Sedang",
   berat: "Berat",
-  hangus_total: "Hangus total",
+  hancur: "Hancur",
+  // Levels of older reference versions
+  sedang: "Sedang (versi lama)",
+  hangus_total: "Hangus total (versi lama)",
 };
 
 /** Simple pictograms of a building at each damage level. Decorative; the text label carries the meaning. */
 export function Pictogram({ tingkat }: { tingkat: TingkatKerusakan }) {
   const stroke = "currentColor";
+  const t = tingkat === "sedang" ? "berat" : tingkat === "hangus_total" ? "hancur" : tingkat;
   return (
     <svg viewBox="0 0 64 48" className="h-14 w-20" aria-hidden="true" fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round">
       <line x1="2" y1="44" x2="62" y2="44" />
-      {tingkat === "ringan" && (
+      {(t === "tidak_ada" || t === "terdampak") && (
+        <>
+          <rect x="14" y="22" width="36" height="22" />
+          <polygon points="10,22 32,6 54,22" />
+          <rect x="28" y="32" width="8" height="12" />
+          <rect x="18" y="27" width="6" height="6" />
+        </>
+      )}
+      {t === "terdampak" && (
+        <>
+          <path d="M20 4 q-3 -3 0 -6" strokeDasharray="2 2" />
+          <path d="M44 6 q3 -3 0 -6" strokeDasharray="2 2" />
+          <circle cx="42" cy="30" r="2.5" fill={stroke} opacity=".25" stroke="none" />
+        </>
+      )}
+      {t === "ringan" && (
         <>
           <rect x="14" y="22" width="36" height="22" />
           <polygon points="10,22 32,6 54,22" />
@@ -26,7 +48,7 @@ export function Pictogram({ tingkat }: { tingkat: TingkatKerusakan }) {
           <rect x="28" y="32" width="8" height="12" />
         </>
       )}
-      {tingkat === "sedang" && (
+      {t === "berat" && (
         <>
           <rect x="14" y="22" width="36" height="22" />
           <polygon points="10,22 32,6 32,22" />
@@ -35,16 +57,10 @@ export function Pictogram({ tingkat }: { tingkat: TingkatKerusakan }) {
           <rect x="30" y="32" width="8" height="12" />
         </>
       )}
-      {tingkat === "berat" && (
-        <>
-          <polyline points="14,44 14,24 22,30 26,20 32,28 36,22 42,32 50,26 50,44" />
-          <rect x="22" y="34" width="10" height="10" fill={stroke} opacity=".35" />
-          <line x1="14" y1="24" x2="10" y2="20" />
-        </>
-      )}
-      {tingkat === "hangus_total" && (
+      {t === "hancur" && (
         <>
           <polyline points="8,44 14,38 20,43 28,34 36,42 44,36 52,43 58,40" />
+          <polyline points="16,44 16,30 22,34 26,26" />
           <rect x="22" y="40" width="8" height="4" fill={stroke} opacity=".35" />
           <rect x="38" y="41" width="10" height="3" fill={stroke} opacity=".35" />
         </>
@@ -55,45 +71,83 @@ export function Pictogram({ tingkat }: { tingkat: TingkatKerusakan }) {
 
 const pct = (bp: number) => `${bp / 100}%`.replace(".", ",");
 
-/** Illustrated checklist for the damage level. The % range comes from the reference table, never hardcoded here. */
+/**
+ * Damage as percentage bands. The band's range and default middle come from the reference data, never from this file.
+ * The officer may type their own percentage inside the band; the result stays a range (band min to band max).
+ */
 export function DamagePicker({
-  value, onChange, reference, compact = false, name,
+  value, persenManualBp, onChange, onPersenChange, reference, compact = false, name,
 }: {
   value: TingkatKerusakan | null;
+  persenManualBp: number | null;
+  /** Choosing another band clears the manual percentage (it may not fit the new band). */
   onChange: (t: TingkatKerusakan) => void;
+  onPersenChange: (bp: number | null) => void;
   reference: ReferenceData;
   compact?: boolean;
   name: string;
 }) {
+  const current = value ? resolveTingkat(reference, value) : null;
+  const band = current ? reference.kerusakan.find((x) => x.tingkat === current) : undefined;
+  const fixed = band !== undefined && band.min === band.max; // "no damage" is exactly 0%
+  const error = current && !fixed ? validatePersenManual(bandOf(reference, current), persenManualBp) : null;
+  const inputId = `${name}-persen`;
+
   return (
-    <fieldset>
-      <legend className="sr-only">Tingkat kerusakan</legend>
-      <div className={cn("grid gap-2", compact ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-1 sm:grid-cols-2")}>
-        {TINGKAT_ORDER.map((t) => {
-          const k = reference.kerusakan.find((x) => x.tingkat === t);
-          const selected = value === t;
-          return (
-            <label
-              key={t}
-              className={cn(
-                "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-surface p-3",
-                selected ? "border-primary ring-2 ring-primary" : "border-border hover:bg-background",
-              )}
-            >
-              <input
-                type="radio" name={name} value={t} checked={selected}
-                onChange={() => onChange(t)} className="size-5 shrink-0 accent-[var(--primary)]"
+    <div className="space-y-3">
+      <fieldset>
+        <legend className="sr-only">Tingkat kerusakan</legend>
+        <div className={cn("grid gap-2", compact ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-1 sm:grid-cols-2")}>
+          {TINGKAT_ORDER.map((t) => {
+            const k = reference.kerusakan.find((x) => x.tingkat === t);
+            if (!k) return null;
+            const selected = current === t;
+            return (
+              <label
+                key={t}
+                className={cn(
+                  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-surface p-3",
+                  selected ? "border-primary ring-2 ring-primary" : "border-border hover:bg-background",
+                )}
+              >
+                <input
+                  type="radio" name={name} value={t} checked={selected}
+                  onChange={() => onChange(t)} className="size-5 shrink-0 accent-[var(--primary)]"
+                />
+                {compact ? null : <span className="text-muted"><Pictogram tingkat={t} /></span>}
+                <span className="min-w-0">
+                  <span className="block font-medium">{TINGKAT_LABEL[t]}</span>
+                  <span className="block text-sm text-muted">{k.min === k.max ? pct(k.min) : `${pct(k.min)} – ${pct(k.max)}`}</span>
+                  {!compact ? <span className="mt-0.5 block text-sm text-muted">{k.deskripsi}</span> : null}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {band && !fixed ? (
+        <div className="rounded-lg border border-border bg-background p-3">
+          <label htmlFor={inputId} className="block text-base font-medium">Persentase kerusakan (opsional)</label>
+          <p className="text-sm text-muted">
+            Dipakai {pct(band.tengah)} (nilai tengah pita) bila dikosongkan. Isi bila Anda dapat memperkirakan lebih tepat,
+            antara {pct(band.min)} dan {pct(band.max)}.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="w-40">
+              <NumberInput
+                id={inputId} value={persenManualBp === null ? null : bpToPercent(persenManualBp)} suffix="%"
+                placeholder={String(bpToPercent(band.tengah)).replace(".", ",")}
+                onChange={(v) => onPersenChange(v === null ? null : percentToBp(v))}
               />
-              {compact ? null : <span className="text-muted"><Pictogram tingkat={t} /></span>}
-              <span className="min-w-0">
-                <span className="block font-medium">{TINGKAT_LABEL[t]}</span>
-                {k ? <span className="block text-sm text-muted">{pct(k.min)} – {pct(k.max)}</span> : null}
-                {k && !compact ? <span className="mt-0.5 block text-sm text-muted">{k.deskripsi}</span> : null}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+            </div>
+            {persenManualBp !== null ? (
+              <Button variant="ghost" className="min-h-10 px-3" onClick={() => onPersenChange(null)}>Pakai nilai tengah</Button>
+            ) : null}
+          </div>
+          {error ? <p role="alert" className="mt-2 text-sm text-notice-fg">{error}</p> : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

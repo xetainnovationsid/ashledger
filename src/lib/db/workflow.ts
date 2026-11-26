@@ -8,6 +8,7 @@ import { checkClosure, describeMasalah, type ClosureResult } from "../calc/closu
 import { findRule } from "../calc/required-rules";
 import { rulesOf, type ReferenceData } from "../calc/reference";
 import { canTransition, type Role } from "../calc/status";
+import { summarize } from "../calc/summary";
 import { buildSnapshot } from "../snapshot";
 import {
   db, dapatDiubah, newId, saveKejadian, WorkflowError, type Actor, type KejadianLocal, type KomentarLocal,
@@ -90,7 +91,11 @@ export async function ajukan(id: string, ref: ReferenceData, actor: ActorR): Pro
       : c;
   });
   await saveKejadian(
-    { ...k, komponen, status: "diajukan", catatanPengembalian: null, refVersiId: ref.versi.id, snapshot },
+    {
+      ...k, komponen, status: "diajukan", catatanPengembalian: null, refVersiId: ref.versi.id, snapshot,
+      // Asset saved is derived (value before - loss); cached for server-side reports. Older records may hold a manual figure.
+      nilaiAsetDiselamatkan: summarize(komponen, a.perKomponen).total.selamat.tengah,
+    },
     actor, { refId: ref.versi.id, transition: true },
   );
 }

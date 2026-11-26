@@ -21,6 +21,8 @@ export function buildSnapshot(k: KejadianLocal, ref: ReferenceData, at: string):
         nilaiAwal: ditaksir ? r.nilai!.tengah : null,
         nilaiMin: ditaksir ? r.nilai!.min : null,
         nilaiMax: ditaksir ? r.nilai!.max : null,
+        nilaiSebelum: ditaksir ? (r.nilaiSebelum ?? null) : null,
+        nilaiSebelumManual: ditaksir ? (r.nilaiSebelumManual ?? false) : false,
         rincian: r?.rincian ?? [],
         alasanTidakDitaksir: c.keputusan === "tidak_ditaksir" ? c.alasanTidakDitaksir.trim() : null,
       };

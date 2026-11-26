@@ -21,6 +21,10 @@ export interface ComponentResult {
   /** Present when keputusan = ditaksir. */
   nilai?: Range;
   rincian?: RincianLine[];
+  /** Value before the incident (computed, or the officer's manual figure). Present when ditaksir. */
+  nilaiSebelum?: number;
+  /** True when nilaiSebelum was typed in rather than computed. */
+  nilaiSebelumManual?: boolean;
   /** Present when keputusan = tidak_ditaksir. */
   alasan?: string;
 }
@@ -32,5 +36,9 @@ export interface DamageRangeBp {
   max: number;
 }
 
-export type TingkatKerusakan = "ringan" | "sedang" | "berat" | "hangus_total";
+/** Damage bands (percentage ranges from the reference data). */
+export type TingkatPita = "tidak_ada" | "terdampak" | "ringan" | "berat" | "hancur";
+/** Levels used by reference versions created before the bands; kept so older records stay valid. */
+export type TingkatLegacy = "sedang" | "hangus_total";
+export type TingkatKerusakan = TingkatPita | TingkatLegacy;
 export type Kewajiban = "wajib" | "opsional" | "tidak_ditaksir";

@@ -1,8 +1,13 @@
 /** Aggregations for the recap and data-quality dashboards. Pure; inputs are plain facts, outputs are plain numbers. */
+import type { KategoriAset } from "./assess";
 import { detectRoundNumbers, fieldCompleteness, valuationQuality, type ValuationRow } from "./quality";
+import { groupOf, type KelompokKunci } from "./summary";
 
 export interface ComponentFacts {
+  kategori: KategoriAset;
   keputusan: "ditaksir" | "tidak_ditaksir";
+  /** Value before the incident, from the frozen snapshot. Null for older records and unassessed components. */
+  nilaiSebelum: number | null;
   /** From the frozen snapshot taken at submission. Null for unassessed components. */
   nilaiAwal: number | null;
   nilaiMin: number | null;
@@ -55,6 +60,35 @@ export function incidentValue(i: IncidentFacts): IncidentValue {
   };
 }
 
+/** Loss of one component as counted in the recap: the validated final value if there is one, otherwise the mid estimate. */
+const lossOf = (c: ComponentFacts): number | null => c.nilaiFinal ?? c.nilaiAwal;
+
+/** Loss of an incident split into building, contents and other. Indirect losses are never part of it. */
+export function incidentPerKelompok(i: IncidentFacts): Record<KelompokKunci, number> {
+  const out: Record<KelompokKunci, number> = { bangunan: 0, isi: 0, lainnya: 0 };
+  for (const c of i.komponen) {
+    const v = c.keputusan === "ditaksir" ? lossOf(c) : null;
+    if (v !== null) out[groupOf(c.kategori)] += v;
+  }
+  return out;
+}
+
+/** Sum of the values before the incident, or null when no component has one (older records). */
+export function incidentSebelum(i: IncidentFacts): number | null {
+  const parts = i.komponen.filter((c) => c.keputusan === "ditaksir" && c.nilaiSebelum !== null);
+  return parts.length > 0 ? parts.reduce((s, c) => s + (c.nilaiSebelum as number), 0) : null;
+}
+
+/**
+ * Asset saved = value before the incident - loss, per component and never below zero.
+ * Older records without a value before fall back to the figure that was typed in back then.
+ */
+export function incidentSelamat(i: IncidentFacts): number | null {
+  const parts = i.komponen.filter((c) => c.keputusan === "ditaksir" && c.nilaiSebelum !== null && lossOf(c) !== null);
+  if (parts.length === 0) return i.nilaiAsetDiselamatkan;
+  return parts.reduce((s, c) => s + Math.max(0, (c.nilaiSebelum as number) - (lossOf(c) as number)), 0);
+}
+
 export interface Bucket {
   kunci: string;
   jumlah: number;
@@ -74,7 +108,12 @@ export interface Rekap {
   /** Value per m² over incidents that have both a value and an area. Uses final or, if not final, the mid estimate. */
   nilaiPerM2: number | null;
   rataPerKejadian: number | null;
+  /** Total value before the incidents, over incidents that have one. */
+  totalSebelum: number;
+  /** Derived: value before - loss, summed. */
   asetDiselamatkan: number;
+  /** Loss split into building, contents and other (final if validated, otherwise the mid estimate). */
+  perKelompok: Record<KelompokKunci, number>;
   korbanLuka: number;
   korbanMeninggal: number;
   perBulan: Bucket[];
@@ -136,7 +175,15 @@ export function rekap(all: IncidentFacts[], filter: RekapFilter = {}): Rekap {
     totalLuasM2: items.reduce((s, i) => s + (i.luasM2 ?? 0), 0),
     nilaiPerM2: sumLuasPairs > 0 ? Math.round(sumNilaiPairs / sumLuasPairs) : null,
     rataPerKejadian: berNilai.length > 0 ? Math.round(sumNilai / berNilai.length) : null,
-    asetDiselamatkan: items.reduce((s, i) => s + (i.nilaiAsetDiselamatkan ?? 0), 0),
+    totalSebelum: items.reduce((s, i) => s + (incidentSebelum(i) ?? 0), 0),
+    asetDiselamatkan: items.reduce((s, i) => s + (incidentSelamat(i) ?? 0), 0),
+    perKelompok: items.reduce(
+      (acc, i) => {
+        const p = incidentPerKelompok(i);
+        return { bangunan: acc.bangunan + p.bangunan, isi: acc.isi + p.isi, lainnya: acc.lainnya + p.lainnya };
+      },
+      { bangunan: 0, isi: 0, lainnya: 0 },
+    ),
     korbanLuka: items.reduce((s, i) => s + i.korbanLuka, 0),
     korbanMeninggal: items.reduce((s, i) => s + i.korbanMeninggal, 0),
     perBulan: group((i) => i.tanggal.slice(0, 7)).sort((a, b) => a.kunci.localeCompare(b.kunci)),
@@ -168,16 +215,21 @@ export function rekapCsv(all: IncidentFacts[], filter: RekapFilter = {}): string
   const header = [
     "tanggal", "kecamatan", "jenis_objek", "penyebab", "luas_terdampak_m2", "status",
     "nilai_final_rp", "taksiran_awal_min_rp", "taksiran_awal_tengah_rp", "taksiran_awal_max_rp",
-    "aset_diselamatkan_rp", "korban_luka", "korban_meninggal",
+    "nilai_sebelum_rp", "kerugian_bangunan_rp", "kerugian_isi_rp", "kerugian_lainnya_rp", "aset_diselamatkan_rp",
+    "korban_luka", "korban_meninggal",
   ];
+  // Free-text notes (including indirect losses) are never exported: they may identify people.
   const rows = filterIncidents(all, filter)
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
     .map((i) => {
       const v = incidentValue(i);
+      const k = incidentPerKelompok(i);
+      const assessed = v.final !== null || v.awal !== null;
       return [
         i.tanggal, i.kecamatan, i.jenisObjek, i.penyebab ?? "", i.luasM2, i.status,
         v.final, v.awal?.min ?? null, v.awal?.tengah ?? null, v.awal?.max ?? null,
-        i.nilaiAsetDiselamatkan, i.korbanLuka, i.korbanMeninggal,
+        incidentSebelum(i), assessed ? k.bangunan : null, assessed ? k.isi : null, assessed ? k.lainnya : null,
+        incidentSelamat(i), i.korbanLuka, i.korbanMeninggal,
       ];
     });
   return toCsv(header, rows);

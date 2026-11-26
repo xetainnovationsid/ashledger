@@ -18,15 +18,15 @@ export function PanduanView() {
         <ol className="list-decimal space-y-2 pl-5">
           <li><strong>Catat kejadian</strong>: tanggal, jam, lokasi, jenis objek, penyebab, korban. Jika ada yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.</li>
           <li><strong>Tambahkan aset yang terdampak</strong>: bangunan, isi bangunan, kendaraan, mesin, stok. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.</li>
-          <li><strong>Pilih tingkat kerusakan</strong> dari gambar di bawah. Tidak perlu menghitung persen; aplikasi memakai rentang dari data referensi.</li>
-          <li><strong>Periksa hasil dan catat basisnya</strong>: dari mana nilai itu berasal, dan apakah ada bukti selain keterangan pemilik.</li>
+          <li><strong>Pilih pita kerusakan</strong> dari gambar di bawah. Tidak perlu menghitung persen: aplikasi memakai nilai tengah pita. Bila Anda dapat memperkirakan lebih tepat, isi persentase sendiri di dalam pita itu.</li>
+          <li><strong>Periksa hasil dan catat basisnya</strong>: dari mana nilai itu berasal, dan apakah ada bukti selain keterangan pemilik. Hasil memisahkan bangunan dan isi, dengan total di bawahnya, serta nilai sebelum kejadian dan aset yang diselamatkan.</li>
           <li><strong>Ajukan</strong> agar ditinjau validator. Nilai final baru ada setelah validator menetapkannya.</li>
         </ol>
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-xl font-semibold">Memilih tingkat kerusakan</h2>
-        <p className="text-muted">Jika ragu di antara dua tingkat, pilih yang lebih ringan dan tulis alasannya. Validator akan menilai ulang.</p>
+        <h2 className="text-xl font-semibold">Memilih pita kerusakan</h2>
+        <p className="text-muted">Jika ragu di antara dua pita, pilih yang lebih ringan dan tulis alasannya. Persentase manual harus berada di dalam pita yang dipilih; hasil tetap berupa rentang. Validator akan menilai ulang.</p>
         <ul className="grid gap-3 sm:grid-cols-2">
           {TINGKAT_ORDER.map((t) => {
             const k = reference.kerusakan.find((x) => x.tingkat === t);
@@ -58,6 +58,15 @@ export function PanduanView() {
           <li>Catat satu baris per jenis barang: nama, jumlah, dan <strong>nilai pasar per unit</strong> (harga barang sejenis dalam kondisi serupa sebelum kejadian, bukan harga baru).</li>
           <li>Contoh: “Lemari kayu · 2 unit · Rp1.500.000”.</li>
           <li><strong>Usaha kecil tanpa catatan</strong>: gunakan inventaris terpandu. Tanyakan barang dagangan, peralatan kerja, perabot, dan kendaraan usaha. Foto nota bila ada.</li>
+        </ul>
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="text-xl font-semibold">Nilai sebelum kejadian dan kerugian tidak langsung</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Nilai sebelum kejadian</strong> dihitung otomatis dari data yang Anda isi. Ganti hanya bila ada angka yang lebih tepat, misalnya dari nota, dokumen kepemilikan, atau laporan penilai; penggantian tercatat di riwayat.</li>
+          <li><strong>Aset diselamatkan</strong> tidak perlu diisi: aplikasi menghitungnya sebagai nilai sebelum kejadian dikurangi kerugian.</li>
+          <li><strong>Kerugian tidak langsung</strong> (misalnya gangguan usaha atau biaya tempat tinggal sementara) cukup ditulis di kolom catatan. Catatan ini tidak dihitung dalam angka mana pun.</li>
         </ul>
       </Card>
 

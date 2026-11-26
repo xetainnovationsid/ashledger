@@ -5,28 +5,39 @@
  */
 import { diffFields } from "../audit";
 import { validateReference, type ReferenceData } from "../calc/reference";
-import { PLACEHOLDER_REFERENCE } from "../ref/placeholder";
+import { PLACEHOLDER_REFERENCE, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
 import { db, newId, writeAudit, WorkflowError, type Actor, type RefVersiLocal } from "./local";
 
 const now = () => new Date().toISOString();
 
-/** Inserts the placeholder version on first use. Idempotent. */
+function placeholderRow(data: ReferenceData, catatan: string, aktif: boolean): RefVersiLocal {
+  return {
+    id: data.versi.id, label: data.versi.label, sumber: data.versi.sumber, catatan, status: "perlu_divalidasi",
+    aktif, terkunci: true, dibuatPada: now(), dibuatOleh: null, data: structuredClone(data),
+  };
+}
+
+/**
+ * Inserts the placeholder versions on first use. Idempotent.
+ *  - First version: four damage levels (kept so older records still resolve it).
+ *  - Second version: percentage damage bands, the one used for new assessments. It becomes the active version
+ *    unless an admin already activated a version of their own.
+ */
 export async function ensureReferenceSeeded(): Promise<void> {
   const d = db();
   await d.transaction("rw", d.refVersi, async () => {
-    if ((await d.refVersi.count()) > 0) return;
-    await d.refVersi.add({
-      id: PLACEHOLDER_REFERENCE.versi.id,
-      label: PLACEHOLDER_REFERENCE.versi.label,
-      sumber: PLACEHOLDER_REFERENCE.versi.sumber,
-      catatan: "Nilai contoh untuk uji coba aplikasi. Ganti dengan data yang divalidasi DPKP.",
-      status: "perlu_divalidasi",
-      aktif: true,
-      terkunci: true,
-      dibuatPada: now(),
-      dibuatOleh: null,
-      data: structuredClone(PLACEHOLDER_REFERENCE),
-    });
+    if ((await d.refVersi.count()) === 0) {
+      await d.refVersi.add(placeholderRow(PLACEHOLDER_REFERENCE_V0, "Nilai contoh pertama (empat tingkat kerusakan). Digantikan versi pita kerusakan.", true));
+    }
+    if (await d.refVersi.get(PLACEHOLDER_REFERENCE.versi.id)) return;
+    const active = await d.refVersi.filter((v) => v.aktif).first();
+    const takeOver = !active || active.id === PLACEHOLDER_REFERENCE_V0.versi.id;
+    if (takeOver && active) await d.refVersi.update(active.id, { aktif: false });
+    await d.refVersi.add(placeholderRow(
+      PLACEHOLDER_REFERENCE,
+      "Pita persentase kerusakan; nilai contoh untuk uji coba. Ganti dengan data yang divalidasi DPKP.",
+      takeOver,
+    ));
   });
 }
 

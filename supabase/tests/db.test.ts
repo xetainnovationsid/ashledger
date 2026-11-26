@@ -72,8 +72,11 @@ async function newDraftVersion(label: string): Promise<string> {
   const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ($1) returning id`, [label]);
   await q(`insert into ref_harga_satuan (versi_id, kelas_bangunan, harga_per_m2) values ($1, 'Uji', 1000000)`, [v.id]);
   await q(`insert into ref_depresiasi (versi_id, umur_min, umur_max, faktor_bp) values ($1, 0, null, 10000)`, [v.id]);
-  for (const t of ["ringan", "sedang", "berat", "hangus_total"]) {
-    await q(`insert into ref_kategori_kerusakan (versi_id, tingkat, persen_min_bp, persen_tengah_bp, persen_max_bp) values ($1, $2, 0, 5000, 10000)`, [v.id, t]);
+  const bands: [string, number, number, number][] = [
+    ["tidak_ada", 0, 0, 0], ["terdampak", 0, 500, 1000], ["ringan", 1000, 1750, 2500], ["berat", 2500, 3750, 5000], ["hancur", 5000, 7500, 10000],
+  ];
+  for (const [t, min, mid, max] of bands) {
+    await q(`insert into ref_kategori_kerusakan (versi_id, tingkat, persen_min_bp, persen_tengah_bp, persen_max_bp) values ($1, $2, $3, $4, $5)`, [v.id, t, min, mid, max]);
   }
   for (const j of ["bangunan_perumahan","bangunan_industri","bangunan_umum_dagang","kendaraan_roda_kurang_4","kendaraan_roda_4","kendaraan_roda_lebih_4","non_bangunan_alang_alang","non_bangunan_sampah","non_bangunan_lain_lain"]) {
     await q(`insert into ref_aturan_taksiran (versi_id, jenis_objek, kewajiban) values ($1, $2, 'opsional')`, [v.id, j]);
@@ -116,7 +119,8 @@ describe("migrations", () => {
   });
 
   it("ships reference data only as an active, flagged-for-validation placeholder", async () => {
-    const [v] = await q<{ aktif: boolean; status: string; sumber: string }>(`select aktif, status, sumber from ref_versi`);
+    const [v] = await q<{ aktif: boolean; status: string; sumber: string }>(`select aktif, status, sumber from ref_versi where aktif`);
+    expect(await q(`select 1 from ref_versi where status <> 'perlu_divalidasi'`)).toHaveLength(0);
     expect(v.aktif).toBe(true);
     expect(v.status).toBe("perlu_divalidasi");
     expect(v.sumber).toMatch(/bukan tarif\/standar resmi/);
@@ -408,6 +412,6 @@ describe("reference versioning", () => {
 
   it("refuses to activate an incomplete version", async () => {
     const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ('Kosong') returning id`);
-    await expect(as("admin", () => q(`select aktifkan_versi($1)`, [v.id]))).rejects.toThrow(/versi_tidak_lengkap: harga_satuan_kosong, depresiasi_kosong, kategori_kerusakan_tidak_lengkap, aturan_taksiran_tidak_lengkap/);
+    await expect(as("admin", () => q(`select aktifkan_versi($1)`, [v.id]))).rejects.toThrow(/versi_tidak_lengkap: harga_satuan_kosong, depresiasi_kosong, pita_kerusakan_tidak_lengkap, aturan_taksiran_tidak_lengkap/);
   });
 });

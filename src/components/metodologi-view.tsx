@@ -1,9 +1,11 @@
 "use client";
 
 import { Badge, Card } from "@/components/ui";
-import { calcBuilding } from "@/lib/calc/building";
-import { calcContents } from "@/lib/calc/contents";
+import { buildingValueBefore, calcBuilding } from "@/lib/calc/building";
+import { calcContents, contentsValueBefore } from "@/lib/calc/contents";
+import { addRanges } from "@/lib/calc/range";
 import { damageRange, depresiasiBpForAge, TINGKAT_ORDER, type ReferenceData } from "@/lib/calc/reference";
+import { selamatOf } from "@/lib/calc/summary";
 import { useActiveReference } from "@/lib/db/hooks";
 import { BASIS_HINT, BASIS_LABEL, jenisLabel } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
@@ -21,21 +23,43 @@ function Examples({ reference }: { reference: ReferenceData }) {
   const umur = 10;
   const dep = depresiasiBpForAge(reference, umur);
   if (!kelas || dep === undefined) return null;
-  const b = calcBuilding({ luasM2: 100, hargaPerM2: kelas.hargaPerM2, kerusakan: damageRange(reference, "sedang"), depresiasiBp: dep });
+  const luas = 100;
+  const bandRingan = damageRange(reference, "ringan");
+  const manualBp = Math.round((bandRingan.min + bandRingan.max) / 2 / 100) * 100 + 300; // an example figure inside the band
+  const b = calcBuilding({ luasM2: luas, hargaPerM2: kelas.hargaPerM2, kerusakan: damageRange(reference, "ringan"), depresiasiBp: dep });
+  const bm = calcBuilding({
+    luasM2: luas, hargaPerM2: kelas.hargaPerM2, kerusakan: damageRange(reference, "ringan", manualBp), depresiasiBp: dep, kerusakanManual: true,
+  });
   const c = calcContents([{ nama: "Lemari", jumlah: 2, nilaiPasarSatuan: 1_500_000, kerusakan: damageRange(reference, "berat") }]);
+  const sebelumBangunan = buildingValueBefore(luas, kelas.hargaPerM2, dep);
+  const sebelumIsi = contentsValueBefore([{ jumlah: 2, nilaiPasarSatuan: 1_500_000 }]);
+  const selamatBangunan = selamatOf(sebelumBangunan, b.nilai);
+  const selamatIsi = selamatOf(sebelumIsi, c.nilai);
+  const total = addRanges(b.nilai, c.nilai);
+  const fmt3 = (r: { min: number; tengah: number; max: number }) => `${formatRupiah(r.min)} / ${formatRupiah(r.tengah)} / ${formatRupiah(r.max)}`;
   return (
     <div className="space-y-3">
       <div className="rounded-lg bg-background p-3">
-        <p className="font-medium">Bangunan (masukan contoh: 100 m², kelas “{kelas.kelas}”, umur {umur} tahun, kerusakan sedang)</p>
+        <p className="font-medium">Bangunan (masukan contoh: {luas} m², kelas “{kelas.kelas}”, umur {umur} tahun, pita Ringan)</p>
         <p className="text-sm text-muted">{b.rincian[0].rumus}</p>
-        <p className="tabular-nums">= {formatRupiah(b.nilai.min)} / {formatRupiah(b.nilai.tengah)} / {formatRupiah(b.nilai.max)}</p>
+        <p className="tabular-nums">= {fmt3(b.nilai)}</p>
+        <p className="text-sm text-muted">Dengan persentase manual {pct(manualBp)} di dalam pita yang sama:</p>
+        <p className="text-sm text-muted">{bm.rincian[0].rumus}</p>
+        <p className="tabular-nums">= {fmt3(bm.nilai)} (minimum dan maksimum tetap batas pita)</p>
+        <p className="tabular-nums">Nilai sebelum kejadian = {formatRupiah(sebelumBangunan)}; aset diselamatkan = {fmt3(selamatBangunan)}</p>
       </div>
       <div className="rounded-lg bg-background p-3">
-        <p className="font-medium">Isi bangunan (masukan contoh: 2 lemari, Rp1.500.000 per unit, kerusakan berat)</p>
+        <p className="font-medium">Isi bangunan (masukan contoh: 2 lemari, Rp1.500.000 per unit, pita Berat)</p>
         <p className="text-sm text-muted">{c.rincian[0].rumus}</p>
-        <p className="tabular-nums">= {formatRupiah(c.nilai.min)} / {formatRupiah(c.nilai.tengah)} / {formatRupiah(c.nilai.max)}</p>
+        <p className="tabular-nums">= {fmt3(c.nilai)}</p>
+        <p className="tabular-nums">Nilai sebelum kejadian = {formatRupiah(sebelumIsi)}; aset diselamatkan = {fmt3(selamatIsi)}</p>
       </div>
-      <p className="text-sm text-muted">Urutan angka: minimum / nilai tengah / maksimum. Masukan di atas rekaan untuk contoh; harga dan persentase berasal dari versi referensi aktif.</p>
+      <div className="rounded-lg border border-primary p-3">
+        <p className="font-medium">Total (bangunan + isi, dengan persentase bawaan)</p>
+        <p className="tabular-nums">Kerugian = {fmt3(total)}</p>
+        <p className="tabular-nums">Nilai sebelum kejadian = {formatRupiah(sebelumBangunan + sebelumIsi)}</p>
+      </div>
+      <p className="text-sm text-muted">Urutan angka: minimum / nilai tengah / maksimum. Masukan di atas rekaan untuk contoh; harga, depresiasi, dan pita persentase berasal dari versi referensi aktif.</p>
     </div>
   );
 }
@@ -60,15 +84,40 @@ export function MetodologiView() {
         <p>Semua uang dihitung sebagai bilangan bulat rupiah dan pembulatan dilakukan satu kali, di akhir.</p>
         <div className="rounded-lg bg-background p-3">
           <p className="font-medium">Bangunan</p>
-          <p>nilai = luas terdampak (m²) × harga satuan per m² × tingkat kerusakan (%) × faktor depresiasi umur</p>
+          <p>kerugian = luas terdampak (m²) × harga satuan per m² × persentase kerusakan × faktor depresiasi umur</p>
         </div>
         <div className="rounded-lg bg-background p-3">
           <p className="font-medium">Isi bangunan, kendaraan, mesin, stok</p>
-          <p>nilai = jumlah item × nilai pasar per unit × persentase kerusakan, dijumlahkan semua item</p>
+          <p>kerugian = jumlah item × nilai pasar per unit × persentase kerusakan, dijumlahkan semua item</p>
         </div>
         <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Total kejadian</p>
-          <p>Jumlah rentang tiap komponen yang ditaksir. Komponen yang tidak ditaksir ditampilkan terpisah dengan alasannya dan tidak dihitung sebagai nol.</p>
+          <p className="font-medium">Persentase kerusakan: pita dan nilai manual</p>
+          <p>
+            Kerusakan dipilih sebagai pita persentase (tidak ada kerusakan, terdampak, ringan, berat, hancur). Nilai tengah
+            pita dipakai bila petugas tidak mengisi persentase sendiri. Bila petugas mengisi persentase di dalam pita,
+            persentase itu menjadi nilai tengah, sedangkan batas bawah dan batas atas pita tetap menjadi minimum dan maksimum,
+            sehingga hasil tetap berupa rentang. Persentase di luar pita ditolak.
+          </p>
+        </div>
+        <div className="rounded-lg bg-background p-3">
+          <p className="font-medium">Nilai sebelum kejadian dan aset diselamatkan</p>
+          <p>
+            nilai sebelum kejadian = luas × harga satuan × faktor depresiasi (bangunan), atau jumlah × nilai pasar (item);
+            petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.
+          </p>
+          <p>aset diselamatkan = nilai sebelum kejadian − kerugian, per komponen (tidak kurang dari nol). Kerugian terbesar memberi aset diselamatkan terkecil.</p>
+        </div>
+        <div className="rounded-lg bg-background p-3">
+          <p className="font-medium">Bangunan, isi, dan total</p>
+          <p>
+            Ringkasan memisahkan <strong>bangunan</strong> dan <strong>isi</strong> (isi bangunan, mesin, stok), ditambah kelompok lainnya
+            (kendaraan, lahan, sampah), masing-masing dengan subtotal. <strong>Total</strong> berada di bawahnya dan menjumlahkan semua kelompok.
+            Komponen yang tidak ditaksir ditampilkan terpisah dengan alasannya dan tidak dihitung sebagai nol.
+          </p>
+        </div>
+        <div className="rounded-lg bg-background p-3">
+          <p className="font-medium">Kerugian tidak langsung</p>
+          <p>Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan <strong>tidak dihitung</strong> dalam angka atau total mana pun.</p>
         </div>
         <h3 className="pt-2 font-semibold">Contoh perhitungan</h3>
         <Examples reference={reference} />
@@ -85,7 +134,7 @@ export function MetodologiView() {
           dan setiap angka berlabel sumber dan status “perlu divalidasi DPKP” sampai diverifikasi. {reference.versi.sumber}
         </p>
 
-        <h3 className="font-semibold">Tingkat kerusakan</h3>
+        <h3 className="font-semibold">Pita persentase kerusakan</h3>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-left">
             <thead className="text-sm text-muted"><tr><th className="py-1 font-medium">Tingkat</th><th className="py-1 font-medium">Minimum</th><th className="py-1 font-medium">Tengah</th><th className="py-1 font-medium">Maksimum</th><th className="py-1 font-medium">Penjelasan</th></tr></thead>
