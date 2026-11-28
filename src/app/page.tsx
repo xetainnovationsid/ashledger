@@ -1,44 +1,122 @@
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { HomeActions } from "@/components/home-actions";
+import {
+  BaselineChartSection,
+  EditorialDirectory,
+  HomeHero,
+  SystemStory,
+  ValuationSheet,
+  type BaselineMonthPoint,
+  type StoryChapter,
+} from "@/components/home-interactive";
+import { Reveal } from "@/components/motion";
+import { OBJEK_COLUMNS } from "@/lib/calc/baseline";
+import { detectRoundNumbers } from "@/lib/calc/quality";
+import { getBaseline } from "@/lib/db/baseline";
+import { BULAN_LABEL } from "@/lib/labels";
 
-const POINTS = [
-  { judul: "Dasar yang tercatat", isi: "Setiap nilai memuat basis penilaian, penilai, validator, dan tanggal validasi, sehingga dapat dipertanggungjawabkan.", href: "/metodologi", tautan: "Baca metodologi" },
-  { judul: "Hasil berupa rentang", isi: "Minimum, nilai tengah, dan maksimum dengan rumus yang terbuka, bukan satu angka tanpa dasar.", href: "/metodologi", tautan: "Lihat rumus" },
-  { judul: "Kosong bukan hilang", isi: "Bagian yang tidak dapat diisi atau tidak ditaksir dicatat sebagai keputusan beserta alasannya.", href: "/kamus-data", tautan: "Lihat kamus data" },
-  { judul: "Dapat dipakai di lapangan", isi: "Isian tersimpan di perangkat tanpa sinyal dan dikirim otomatis saat tersambung.", href: "/panduan", tautan: "Panduan petugas" },
+const CHAPTERS: StoryChapter[] = [
+  {
+    kode: "01",
+    labelPendek: "Lapangan",
+    judul: "Dapat dipakai di lokasi tanpa sinyal",
+    isi: "Isian dan foto tersimpan otomatis di perangkat melalui IndexedDB dan dikirim ke server begitu koneksi kembali.",
+    href: "/panduan",
+    tautan: "Buka panduan petugas",
+  },
+  {
+    kode: "02",
+    labelPendek: "Rentang",
+    judul: "Lima pita kerusakan dengan rumus terbuka",
+    isi: "Petugas memilih pita kerusakan sesuai kondisi lapangan; persentase manual tetap menjaga batas minimum dan maksimum pita.",
+    href: "/metodologi",
+    tautan: "Lihat rumus perhitungan",
+  },
+  {
+    kode: "03",
+    labelPendek: "Transparan",
+    judul: "Kosong dicatat, bukan dianggap nol",
+    isi: "Bagian yang tidak ditaksir wajib disertai alasan tertulis sehingga tidak pernah menyamar menjadi angka nol di rekap.",
+    href: "/kamus-data",
+    tautan: "Lihat kamus data",
+  },
+  {
+    kode: "04",
+    labelPendek: "Validasi",
+    judul: "Penilai berbeda dari validator",
+    isi: "Nilai final ditetapkan oleh validator berbeda sebelum arsip dikunci; aturan ini ditegakkan di trigger dan RLS database.",
+    href: "/metodologi",
+    tautan: "Pelajari alur validasi",
+  },
 ];
 
-export default function Home() {
+const ROUND_UNIT = 500_000;
+
+export default async function Home() {
+  const { rows, summary: s } = await getBaseline();
+  const round = detectRoundNumbers(rows.map((r) => r.taksiran_kerugian), { unit: ROUND_UNIT });
+
+  const months: BaselineMonthPoint[] = rows.map((r) => ({
+    key: `${r.tahun}-${r.bulan}`,
+    shortLabel: `${BULAN_LABEL[r.bulan].slice(0, 3)} ${String(r.tahun).slice(2)}`,
+    fullLabel: `${BULAN_LABEL[r.bulan]} ${r.tahun}`,
+    kejadian: OBJEK_COLUMNS.reduce((sum, c) => sum + r[c], 0),
+    luasBangunan: r.luas_bangunan,
+    taksiran: r.taksiran_kerugian,
+    bulat500rb: r.taksiran_kerugian > 0 && r.taksiran_kerugian % ROUND_UNIT === 0,
+  }));
+
   return (
-    <div className="space-y-10">
-      <section className="max-w-3xl space-y-4">
-        <p className="text-sm font-medium text-primary">DPKP Kota Surabaya</p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Penilaian dampak kebakaran</h1>
-        <p className="text-lg text-muted">
-          Ashledger membantu petugas investigasi mencatat, menilai, dan memvalidasi kerugian materiil secara terstandar,
-          objektif, dan dapat dipertanggungjawabkan. Penilaian yang terdokumentasi juga membantu pemilik terdampak untuk
-          klaim asuransi dan bantuan pemulihan.
-        </p>
-        <HomeActions />
-      </section>
+    <div className="space-y-16 sm:space-y-24">
+      <HomeHero
+        periodeAwal={s.periodeAwal}
+        periodeAkhir={s.periodeAkhir}
+        jumlahBulan={s.jumlahBulan}
+        totalKejadian={s.totalKejadian}
+        totalTaksiran={s.totalTaksiran}
+        jumlahBulat={round.jumlahBulat}
+        totalBulanRound={round.total}
+      />
 
-      <section aria-labelledby="prinsip" className="space-y-4">
-        <h2 id="prinsip" className="text-xl font-semibold">Cara kerja</h2>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {POINTS.map((p) => (
-            <li key={p.judul} className="rounded-lg border border-border bg-surface p-4">
-              <h3 className="font-semibold">{p.judul}</h3>
-              <p className="mt-1 text-muted">{p.isi}</p>
-              <Link href={p.href} className="mt-2 inline-block min-h-10 py-2 text-primary underline underline-offset-2">{p.tautan}</Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ValuationSheet />
 
-      <p className="max-w-3xl rounded-lg bg-notice-bg p-4 text-notice-fg">
-        Angka referensi (harga satuan, faktor depresiasi, rentang kerusakan) adalah contoh kerja yang berstatus “perlu
-        divalidasi DPKP”, bukan standar atau tarif resmi.
-      </p>
+      <SystemStory chapters={CHAPTERS} />
+
+      <BaselineChartSection
+        periodeAwal={s.periodeAwal}
+        periodeAkhir={s.periodeAkhir}
+        jumlahBulan={s.jumlahBulan}
+        persenNonBangunan={s.persenNonBangunan}
+        months={months}
+      />
+
+      <EditorialDirectory />
+
+      {/* Quiet archival status footnote */}
+      <Reveal>
+        <aside
+          aria-label="Status angka referensi"
+          className="flex flex-col gap-3 border border-notice-fg/30 border-l-2 border-l-[#facc15] bg-notice-bg px-6 py-5 text-notice-fg sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="max-w-3xl text-sm leading-relaxed sm:text-base">
+            <strong className="font-semibold">Status angka referensi:</strong> Harga satuan, faktor depresiasi, dan
+            rentang kerusakan yang ditampilkan merupakan contoh kerja yang berstatus “perlu divalidasi DPKP”, bukan
+            standar atau tarif resmi.
+          </p>
+          <Link
+            href="/metodologi"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1 self-start text-sm font-semibold text-notice-fg underline underline-offset-4 sm:self-center"
+          >
+            <span>Pelajari batasan</span>
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        </aside>
+      </Reveal>
     </div>
   );
 }
+
+
+
+
+

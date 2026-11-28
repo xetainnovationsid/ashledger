@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/motion";
 import { Badge, Card } from "@/components/ui";
 import { buildingValueBefore, calcBuilding } from "@/lib/calc/building";
 import { calcContents, contentsValueBefore } from "@/lib/calc/contents";
@@ -68,60 +69,64 @@ export function MetodologiView() {
   const reference = useActiveReference();
   return (
     <div className="space-y-6">
-      <Card className="space-y-2">
-        <h2 className="text-xl font-semibold">Prinsip</h2>
-        <ol className="list-decimal space-y-1 pl-5">
-          <li>Setiap nilai kerugian memuat basis penilaian, nilai awal, nilai final, penilai, validator, dan tanggal validasi.</li>
-          <li>Hasil selalu berupa rentang (minimum, nilai tengah, maksimum) dengan rincian rumus yang dapat ditelusuri.</li>
-          <li>Kekosongan adalah keputusan yang tercatat (“tidak ditaksir” beserta alasan), bukan data yang hilang.</li>
-          <li>Record tidak dapat ditutup sebelum kolom wajib terisi dan nilai final divalidasi oleh orang selain penilai.</li>
-          <li>Setiap perubahan tercatat: siapa, kapan, nilai lama dan baru, serta versi referensi yang berlaku.</li>
-        </ol>
-      </Card>
+      <Reveal>
+        <Card className="space-y-2.5">
+          <h2 className="text-xl font-semibold tracking-[-0.015em]">Prinsip</h2>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>Setiap nilai kerugian memuat basis penilaian, nilai awal, nilai final, penilai, validator, dan tanggal validasi.</li>
+            <li>Hasil selalu berupa rentang (minimum, nilai tengah, maksimum) dengan rincian rumus yang dapat ditelusuri.</li>
+            <li>Kekosongan adalah keputusan yang tercatat (“tidak ditaksir” beserta alasan), bukan data yang hilang.</li>
+            <li>Record tidak dapat ditutup sebelum kolom wajib terisi dan nilai final divalidasi oleh orang selain penilai.</li>
+            <li>Setiap perubahan tercatat: siapa, kapan, nilai lama dan baru, serta versi referensi yang berlaku.</li>
+          </ol>
+        </Card>
+      </Reveal>
 
-      <Card className="space-y-3">
-        <h2 className="text-xl font-semibold">Rumus</h2>
-        <p>Semua uang dihitung sebagai bilangan bulat rupiah dan pembulatan dilakukan satu kali, di akhir.</p>
-        <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Bangunan</p>
-          <p>kerugian = luas terdampak (m²) × harga satuan per m² × persentase kerusakan × faktor depresiasi umur</p>
-        </div>
-        <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Isi bangunan, kendaraan, mesin, stok</p>
-          <p>kerugian = jumlah item × nilai pasar per unit × persentase kerusakan, dijumlahkan semua item</p>
-        </div>
-        <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Persentase kerusakan: pita dan nilai manual</p>
-          <p>
-            Kerusakan dipilih sebagai pita persentase (tidak ada kerusakan, terdampak, ringan, berat, hancur). Nilai tengah
-            pita dipakai bila petugas tidak mengisi persentase sendiri. Bila petugas mengisi persentase di dalam pita,
-            persentase itu menjadi nilai tengah, sedangkan batas bawah dan batas atas pita tetap menjadi minimum dan maksimum,
-            sehingga hasil tetap berupa rentang. Persentase di luar pita ditolak.
-          </p>
-        </div>
-        <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Nilai sebelum kejadian dan aset diselamatkan</p>
-          <p>
-            nilai sebelum kejadian = luas × harga satuan × faktor depresiasi (bangunan), atau jumlah × nilai pasar (item);
-            petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.
-          </p>
-          <p>aset diselamatkan = nilai sebelum kejadian − kerugian, per komponen (tidak kurang dari nol). Kerugian terbesar memberi aset diselamatkan terkecil.</p>
-        </div>
-        <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Bangunan, isi, dan total</p>
-          <p>
-            Ringkasan memisahkan <strong>bangunan</strong> dan <strong>isi</strong> (isi bangunan, mesin, stok), ditambah kelompok lainnya
-            (kendaraan, lahan, sampah), masing-masing dengan subtotal. <strong>Total</strong> berada di bawahnya dan menjumlahkan semua kelompok.
-            Komponen yang tidak ditaksir ditampilkan terpisah dengan alasannya dan tidak dihitung sebagai nol.
-          </p>
-        </div>
-        <div className="rounded-lg bg-background p-3">
-          <p className="font-medium">Kerugian tidak langsung</p>
-          <p>Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan <strong>tidak dihitung</strong> dalam angka atau total mana pun.</p>
-        </div>
-        <h3 className="pt-2 font-semibold">Contoh perhitungan</h3>
-        <Examples reference={reference} />
-      </Card>
+      <Reveal>
+        <Card className="space-y-3">
+          <h2 className="text-xl font-semibold tracking-[-0.015em]">Rumus</h2>
+          <p>Semua uang dihitung sebagai bilangan bulat rupiah dan pembulatan dilakukan satu kali, di akhir.</p>
+          <div className="rounded-lg border border-border/70 bg-background/80 p-3.5">
+            <p className="font-medium">Bangunan</p>
+            <p className="mt-0.5 font-mono text-sm text-muted">kerugian = luas terdampak (m²) × harga satuan per m² × persentase kerusakan × faktor depresiasi umur</p>
+          </div>
+          <div className="rounded-lg border border-border/70 bg-background/80 p-3.5">
+            <p className="font-medium">Isi bangunan, kendaraan, mesin, stok</p>
+            <p className="mt-0.5 font-mono text-sm text-muted">kerugian = jumlah item × nilai pasar per unit × persentase kerusakan, dijumlahkan semua item</p>
+          </div>
+          <div className="rounded-lg bg-background p-3.5">
+            <p className="font-medium">Persentase kerusakan: pita dan nilai manual</p>
+            <p>
+              Kerusakan dipilih sebagai pita persentase (tidak ada kerusakan, terdampak, ringan, berat, hancur). Nilai tengah
+              pita dipakai bila petugas tidak mengisi persentase sendiri. Bila petugas mengisi persentase di dalam pita,
+              persentase itu menjadi nilai tengah, sedangkan batas bawah dan batas atas pita tetap menjadi minimum dan maksimum,
+              sehingga hasil tetap berupa rentang. Persentase di luar pita ditolak.
+            </p>
+          </div>
+          <div className="rounded-lg bg-background p-3.5">
+            <p className="font-medium">Nilai sebelum kejadian dan aset diselamatkan</p>
+            <p>
+              nilai sebelum kejadian = luas × harga satuan × faktor depresiasi (bangunan), atau jumlah × nilai pasar (item);
+              petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.
+            </p>
+            <p>aset diselamatkan = nilai sebelum kejadian − kerugian, per komponen (tidak kurang dari nol). Kerugian terbesar memberi aset diselamatkan terkecil.</p>
+          </div>
+          <div className="rounded-lg bg-background p-3.5">
+            <p className="font-medium">Bangunan, isi, dan total</p>
+            <p>
+              Ringkasan memisahkan <strong>bangunan</strong> dan <strong>isi</strong> (isi bangunan, mesin, stok), ditambah kelompok lainnya
+              (kendaraan, lahan, sampah), masing-masing dengan subtotal. <strong>Total</strong> berada di bawahnya dan menjumlahkan semua kelompok.
+              Komponen yang tidak ditaksir ditampilkan terpisah dengan alasannya dan tidak dihitung sebagai nol.
+            </p>
+          </div>
+          <div className="rounded-lg bg-background p-3.5">
+            <p className="font-medium">Kerugian tidak langsung</p>
+            <p>Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan <strong>tidak dihitung</strong> dalam angka atau total mana pun.</p>
+          </div>
+          <h3 className="pt-2 font-semibold">Contoh perhitungan</h3>
+          <Examples reference={reference} />
+        </Card>
+      </Reveal>
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">

@@ -106,8 +106,10 @@ export function DamagePicker({
               <label
                 key={t}
                 className={cn(
-                  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-surface p-3",
-                  selected ? "border-primary ring-2 ring-primary" : "border-border hover:bg-background",
+                  "flex min-h-12 cursor-pointer items-center gap-3 rounded-[3px] border bg-surface p-3 transition-colors duration-150",
+                  selected
+                    ? "border-primary bg-primary/12"
+                    : "border-border hover:border-foreground/35 hover:bg-[#11214e]",
                 )}
               >
                 <input

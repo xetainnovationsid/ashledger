@@ -3,6 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Reveal } from "@/components/motion";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { rekap, rekapCsv, type Bucket } from "@/lib/calc/dashboard";
 import { KELOMPOK_LABEL, KELOMPOK_ORDER } from "@/lib/calc/summary";
@@ -11,16 +12,16 @@ import { toFacts } from "@/lib/facts";
 import { BULAN_LABEL, formatNumber, jenisLabel, penyebabLabel } from "@/lib/labels";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/money";
 
-// Calm, colour-blind-safe pair with enough contrast on white: validated final vs initial estimate.
-const FINAL = "#2b5876";
-const AWAL = "#b08a3e";
+// Surabaya luminous cobalt & heraldic gold pair with WCAG graphic contrast on royal cobalt cards.
+const FINAL = "#7ca4ff";
+const AWAL = "#facc15";
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-      {note ? <p className="mt-1 text-sm text-muted">{note}</p> : null}
+    <div className="rounded-[3px] border border-border/85 bg-surface/95 p-5">
+      <dt className="text-xs font-medium text-muted">{label}</dt>
+      <dd className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
+      {note ? <p className="mt-1.5 text-xs leading-relaxed text-muted">{note}</p> : null}
     </div>
   );
 }
@@ -38,19 +39,22 @@ function BucketChart({ title, data, label, layout = "horizontal" }: {
           <div role="img" aria-label={`Grafik ${title}`} style={{ height: vertical ? Math.max(180, rows.length * 38) : 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} layout={layout} margin={{ left: vertical ? 24 : 0, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d9d6cf" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#254396" />
                 {vertical ? (
                   <>
-                    <XAxis type="number" tickFormatter={formatRupiahRingkas} tick={{ fontSize: 12 }} />
-                    <YAxis type="category" dataKey="nama" width={110} tick={{ fontSize: 12 }} />
+                    <XAxis type="number" tickFormatter={formatRupiahRingkas} tick={{ fontSize: 12, fill: "#b3c4eb" }} />
+                    <YAxis type="category" dataKey="nama" width={110} tick={{ fontSize: 12, fill: "#b3c4eb" }} />
                   </>
                 ) : (
                   <>
-                    <XAxis dataKey="nama" tick={{ fontSize: 12 }} />
-                    <YAxis tickFormatter={formatRupiahRingkas} width={90} tick={{ fontSize: 12 }} />
+                    <XAxis dataKey="nama" tick={{ fontSize: 12, fill: "#b3c4eb" }} />
+                    <YAxis tickFormatter={formatRupiahRingkas} width={90} tick={{ fontSize: 12, fill: "#b3c4eb" }} />
                   </>
                 )}
-                <Tooltip formatter={(v) => formatRupiah(Number(v))} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: "#0f266e", borderColor: "#254396", borderRadius: "2px", color: "#f4f6fc" }}
+                  formatter={(v) => formatRupiah(Number(v))}
+                />
                 <Legend />
                 <Bar dataKey="final" name="Nilai final tervalidasi" stackId="a" fill={FINAL} />
                 <Bar dataKey="belumFinal" name="Taksiran awal (belum final)" stackId="a" fill={AWAL} />
@@ -139,30 +143,34 @@ export function RekapDashboard() {
             <Stat label="Korban" value={`${r.korbanLuka} luka, ${r.korbanMeninggal} meninggal`} note="Korban luka-luka dan meninggal dunia" />
           </dl>
 
-          <Card className="space-y-3">
-            <h2 className="text-lg font-semibold">Kerugian menurut kelompok</h2>
-            <p className="text-sm text-muted">
-              Nilai final bila sudah divalidasi, selain itu nilai tengah taksiran. Kerugian tidak langsung tidak dihitung.
-            </p>
-            <dl className="grid gap-3 sm:grid-cols-3">
-              {KELOMPOK_ORDER.map((kunci) => (
-                <div key={kunci}>
-                  <dt className="text-sm text-muted">{KELOMPOK_LABEL[kunci]}</dt>
-                  <dd className="text-xl font-semibold tabular-nums">{formatRupiah(r.perKelompok[kunci])}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="tabular-nums">
-              Total: <span className="font-semibold">{formatRupiah(r.perKelompok.bangunan + r.perKelompok.isi + r.perKelompok.lainnya)}</span>
-            </p>
-          </Card>
+          <Reveal>
+            <Card className="space-y-3">
+              <h2 className="text-lg font-semibold tracking-[-0.01em]">Kerugian menurut kelompok</h2>
+              <p className="text-sm text-muted">
+                Nilai final bila sudah divalidasi, selain itu nilai tengah taksiran. Kerugian tidak langsung tidak dihitung.
+              </p>
+              <dl className="grid gap-3 divide-y divide-border/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {KELOMPOK_ORDER.map((kunci) => (
+                  <div key={kunci} className="pt-2 sm:px-3 sm:pt-0 sm:first:pl-0">
+                    <dt className="text-xs font-medium text-muted">{KELOMPOK_LABEL[kunci]}</dt>
+                    <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">{formatRupiah(r.perKelompok[kunci])}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="border-t border-border/70 pt-3 font-mono text-sm tabular-nums">
+                Total: <span className="font-semibold text-primary">{formatRupiah(r.perKelompok.bangunan + r.perKelompok.isi + r.perKelompok.lainnya)}</span>
+              </p>
+            </Card>
+          </Reveal>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <BucketChart title="Per bulan" data={r.perBulan} label={bulanLabel} />
-            <BucketChart title="Per kecamatan" data={r.perKecamatan.slice(0, 10)} label={(k) => k} layout="vertical" />
-            <BucketChart title="Per jenis objek" data={r.perJenisObjek} label={jenisLabel} layout="vertical" />
-            <BucketChart title="Per penyebab" data={r.perPenyebab} label={(k) => (k === "belum_ditentukan" ? "Belum ditentukan" : penyebabLabel(k))} layout="vertical" />
-          </div>
+          <Reveal>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <BucketChart title="Per bulan" data={r.perBulan} label={bulanLabel} />
+              <BucketChart title="Per kecamatan" data={r.perKecamatan.slice(0, 10)} label={(k) => k} layout="vertical" />
+              <BucketChart title="Per jenis objek" data={r.perJenisObjek} label={jenisLabel} layout="vertical" />
+              <BucketChart title="Per penyebab" data={r.perPenyebab} label={(k) => (k === "belum_ditentukan" ? "Belum ditentukan" : penyebabLabel(k))} layout="vertical" />
+            </div>
+          </Reveal>
         </>
       )}
     </div>

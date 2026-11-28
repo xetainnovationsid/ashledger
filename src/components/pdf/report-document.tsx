@@ -2,7 +2,7 @@ import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/render
 import { formatRupiah } from "@/lib/money";
 import type { ReportFigures, ReportModel } from "@/lib/pdf/report-model";
 
-const C = { ink: "#1f2933", muted: "#52606d", line: "#d9d6cf", primary: "#2b5876", notice: "#6b4700", noticeBg: "#fbf1dc" };
+const C = { ink: "#0f172a", muted: "#475569", line: "#d5deee", primary: "#1438d0", notice: "#6b4700", noticeBg: "#fef5d4" };
 
 const s = StyleSheet.create({
   page: { padding: 36, paddingBottom: 54, fontSize: 10, color: C.ink, fontFamily: "Helvetica", lineHeight: 1.4 },
@@ -11,7 +11,7 @@ const s = StyleSheet.create({
   sub: { fontSize: 9, color: C.muted, marginBottom: 10 },
   h3: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 10, marginBottom: 4, color: C.ink },
   cardStrong: { borderColor: C.primary, borderWidth: 1 },
-  cardSoft: { backgroundColor: "#f7f6f2" },
+  cardSoft: { backgroundColor: "#f4f7fc" },
   h2: { fontSize: 12, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 5, color: C.primary },
   notice: { backgroundColor: C.noticeBg, color: C.notice, padding: 6, marginBottom: 8, borderRadius: 3 },
   row: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: C.line, paddingVertical: 3 },

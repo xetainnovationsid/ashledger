@@ -35,10 +35,10 @@ describe("colour contrast (WCAG AA)", () => {
   }
 
   it("chart colours stand out from the card background (3:1 for graphics)", () => {
-    for (const c of ["#2b5876", "#b08a3e"]) expect(contrastRatio(c, token("surface"))).toBeGreaterThanOrEqual(3);
+    for (const c of ["#7ca4ff", "#facc15"]) expect(contrastRatio(c, token("surface"))).toBeGreaterThanOrEqual(3);
   });
 
   it("the two chart series differ from each other", () => {
-    expect(contrastRatio("#2b5876", "#b08a3e")).toBeGreaterThanOrEqual(1.5);
+    expect(contrastRatio("#7ca4ff", "#facc15")).toBeGreaterThanOrEqual(1.5);
   });
 });

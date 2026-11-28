@@ -1,6 +1,7 @@
 "use client";
 
 import { Pictogram, TINGKAT_LABEL } from "@/components/damage-picker";
+import { Reveal } from "@/components/motion";
 import { Badge, Card } from "@/components/ui";
 import { TINGKAT_ORDER } from "@/lib/calc/reference";
 import { useActiveReference } from "@/lib/db/hooks";
@@ -13,35 +14,39 @@ export function PanduanView() {
   const reference = useActiveReference();
   return (
     <div className="space-y-6">
-      <Card className="space-y-2">
-        <h2 className="text-xl font-semibold">Urutan kerja di lokasi</h2>
-        <ol className="list-decimal space-y-2 pl-5">
-          <li><strong>Catat kejadian</strong>: tanggal, jam, lokasi, jenis objek, penyebab, korban. Jika ada yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.</li>
-          <li><strong>Tambahkan aset yang terdampak</strong>: bangunan, isi bangunan, kendaraan, mesin, stok. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.</li>
-          <li><strong>Pilih pita kerusakan</strong> dari gambar di bawah. Tidak perlu menghitung persen: aplikasi memakai nilai tengah pita. Bila Anda dapat memperkirakan lebih tepat, isi persentase sendiri di dalam pita itu.</li>
-          <li><strong>Periksa hasil dan catat basisnya</strong>: dari mana nilai itu berasal, dan apakah ada bukti selain keterangan pemilik. Hasil memisahkan bangunan dan isi, dengan total di bawahnya, serta nilai sebelum kejadian dan aset yang diselamatkan.</li>
-          <li><strong>Ajukan</strong> agar ditinjau validator. Nilai final baru ada setelah validator menetapkannya.</li>
-        </ol>
-      </Card>
+      <Reveal>
+        <Card className="space-y-3">
+          <h2 className="text-xl font-semibold tracking-[-0.015em]">Urutan kerja di lokasi</h2>
+          <ol className="list-decimal space-y-2.5 pl-5">
+            <li><strong>Catat kejadian</strong>: tanggal, jam, lokasi, jenis objek, penyebab, korban. Jika ada yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.</li>
+            <li><strong>Tambahkan aset yang terdampak</strong>: bangunan, isi bangunan, kendaraan, mesin, stok. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.</li>
+            <li><strong>Pilih pita kerusakan</strong> dari gambar di bawah. Tidak perlu menghitung persen: aplikasi memakai nilai tengah pita. Bila Anda dapat memperkirakan lebih tepat, isi persentase sendiri di dalam pita itu.</li>
+            <li><strong>Periksa hasil dan catat basisnya</strong>: dari mana nilai itu berasal, dan apakah ada bukti selain keterangan pemilik. Hasil memisahkan bangunan dan isi, dengan total di bawahnya, serta nilai sebelum kejadian dan aset yang diselamatkan.</li>
+            <li><strong>Ajukan</strong> agar ditinjau validator. Nilai final baru ada setelah validator menetapkannya.</li>
+          </ol>
+        </Card>
+      </Reveal>
 
-      <Card className="space-y-4">
-        <h2 className="text-xl font-semibold">Memilih pita kerusakan</h2>
-        <p className="text-muted">Jika ragu di antara dua pita, pilih yang lebih ringan dan tulis alasannya. Persentase manual harus berada di dalam pita yang dipilih; hasil tetap berupa rentang. Validator akan menilai ulang.</p>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {TINGKAT_ORDER.map((t) => {
-            const k = reference.kerusakan.find((x) => x.tingkat === t);
-            return (
-              <li key={t} className="flex items-center gap-3 rounded-lg border border-border p-3">
-                <span className="text-muted"><Pictogram tingkat={t} /></span>
-                <span>
-                  <span className="block font-medium">{TINGKAT_LABEL[t]}{k ? <span className="ml-2 text-sm font-normal text-muted">{pct(k.min)} – {pct(k.max)}</span> : null}</span>
-                  <span className="block text-sm text-muted">{k?.deskripsi}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <Reveal>
+        <Card className="space-y-4">
+          <h2 className="text-xl font-semibold tracking-[-0.015em]">Memilih pita kerusakan</h2>
+          <p className="text-muted">Jika ragu di antara dua pita, pilih yang lebih ringan dan tulis alasannya. Persentase manual harus berada di dalam pita yang dipilih; hasil tetap berupa rentang. Validator akan menilai ulang.</p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {TINGKAT_ORDER.map((t) => {
+              const k = reference.kerusakan.find((x) => x.tingkat === t);
+              return (
+                <li key={t} className="flex items-center gap-3 rounded-xl border border-border/85 bg-background/50 p-3.5">
+                  <span className="text-primary"><Pictogram tingkat={t} /></span>
+                  <span>
+                    <span className="block font-medium">{TINGKAT_LABEL[t]}{k ? <span className="ml-2 font-mono text-xs font-normal text-muted">{pct(k.min)} – {pct(k.max)}</span> : null}</span>
+                    <span className="block text-sm text-muted">{k?.deskripsi}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </Reveal>
 
       <Card className="space-y-3">
         <h2 className="text-xl font-semibold">Mengisi data bangunan</h2>

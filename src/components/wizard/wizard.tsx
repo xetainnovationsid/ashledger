@@ -1,9 +1,11 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LEDGER_EASE } from "@/components/motion";
 import { Badge, Button, buttonClass } from "@/components/ui";
 import { assessIncident, emptyComponent } from "@/lib/calc/assess";
 import { useActiveReference, useActor } from "@/lib/db/hooks";
@@ -127,20 +129,39 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
 
   return (
     <div className="space-y-6">
-      <nav aria-label="Langkah" className="space-y-2">
-        <ol className="grid grid-cols-4 gap-2">
-          {STEPS.map((s, i) => (
-            <li key={s} className="min-w-0">
-              <button
-                type="button" onClick={() => (i <= step ? goTo(i) : undefined)} disabled={i > step}
-                aria-current={i === step ? "step" : undefined}
-                className={`w-full min-h-12 rounded-lg border px-1 text-center text-sm leading-tight sm:text-base ${i === step ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface"} disabled:opacity-60`}
-              >
-                <span className="block text-xs opacity-80">Langkah {i + 1}</span>
-                <span className="block truncate">{s}</span>
-              </button>
-            </li>
-          ))}
+      <nav aria-label="Langkah" className="space-y-2.5">
+        <ol className="grid grid-cols-2 border border-border bg-surface/95 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border">
+          {STEPS.map((s, i) => {
+            const active = i === step;
+            const done = i < step;
+            return (
+              <li key={s} className="min-w-0">
+                <button
+                  type="button" onClick={() => (i <= step ? goTo(i) : undefined)} disabled={i > step}
+                  aria-current={active ? "step" : undefined}
+                  className={`relative w-full min-h-14 overflow-hidden px-3.5 py-2.5 text-left text-sm leading-tight transition-colors ${
+                    active
+                      ? "text-primary-foreground"
+                      : done
+                        ? "bg-surface text-foreground hover:bg-[#11214e]"
+                        : "bg-surface/60 text-muted"
+                  } disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId="wizard-step-bg"
+                      transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                      className="absolute inset-0 bg-primary"
+                    />
+                  ) : null}
+                  <span className={`relative z-10 block font-mono text-[11px] ${active ? "opacity-85" : done ? "text-primary" : "opacity-75"}`}>
+                    0{i + 1}{done ? " · Selesai" : ""}
+                  </span>
+                  <span className="relative z-10 mt-0.5 block truncate font-medium">{s}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <Badge tone="neutral">Tersimpan otomatis di perangkat</Badge>
@@ -149,19 +170,30 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
         </p>
       </nav>
 
-      <h1 className="text-2xl font-semibold">{STEPS[step]}</h1>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={step}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.24, ease: LEDGER_EASE }}
+          className="space-y-6"
+        >
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{STEPS[step]}</h1>
 
-      {step === 0 && <StepKejadian {...props} />}
-      {step === 1 && <StepAset {...props} />}
-      {step === 2 && <StepKerusakan {...props} />}
-      {step === 3 && <StepHasil {...props} />}
+          {step === 0 && <StepKejadian {...props} />}
+          {step === 1 && <StepAset {...props} />}
+          {step === 2 && <StepKerusakan {...props} />}
+          {step === 3 && <StepHasil {...props} />}
+        </motion.div>
+      </AnimatePresence>
 
-      {submitError ? <p role="alert" className="rounded-lg bg-notice-bg p-3 text-notice-fg">{submitError}</p> : null}
+      {submitError ? <p role="alert" className="rounded-xl border border-notice-fg/20 bg-notice-bg p-3.5 text-notice-fg">{submitError}</p> : null}
       {step === 3 && extra.length > 0 ? (
         <ul className="list-disc space-y-1 pl-5 text-muted">{extra.map((m) => <li key={m}>{m}</li>)}</ul>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
         <Button variant="secondary" disabled={step === 0} onClick={() => goTo(step - 1)}>Kembali</Button>
         {step < STEPS.length - 1 ? (
           <Button onClick={next}>Lanjut</Button>

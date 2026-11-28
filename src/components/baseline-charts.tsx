@@ -19,11 +19,14 @@ function Chart({ title, data, dataKey, name, format }: {
       <div role="img" aria-label={`Grafik ${title}`} className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#d9d6cf" />
-            <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-            <YAxis tickFormatter={format} width={dataKey === "taksiran" ? 90 : 40} tick={{ fontSize: 12 }} />
-            <Tooltip formatter={(v) => (dataKey === "taksiran" ? formatRupiah(Number(v)) : String(v))} />
-            <Bar dataKey={dataKey} name={name} fill="#2b5876" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#254396" />
+            <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#b3c4eb" }} interval="preserveStartEnd" />
+            <YAxis tickFormatter={format} width={dataKey === "taksiran" ? 90 : 40} tick={{ fontSize: 12, fill: "#b3c4eb" }} />
+            <Tooltip
+              contentStyle={{ backgroundColor: "#0f266e", borderColor: "#254396", borderRadius: "2px", color: "#f4f6fc" }}
+              formatter={(v) => (dataKey === "taksiran" ? formatRupiah(Number(v)) : String(v))}
+            />
+            <Bar dataKey={dataKey} name={name} fill="#7ca4ff" />
           </BarChart>
         </ResponsiveContainer>
       </div>

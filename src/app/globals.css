@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
-/* Calm palette, high contrast. Reference-data warnings use a muted amber, never red. */
+/* True Surabaya royal cobalt & heraldic gold civic palette (WCAG AA high contrast across all pairs). */
 :root {
-  --background: #f7f6f2;
-  --surface: #ffffff;
-  --foreground: #1f2933;
-  --muted: #52606d;
-  --border: #d9d6cf;
-  --primary: #2b5876;
-  --primary-foreground: #ffffff;
-  --notice-bg: #fbf1dc;
-  --notice-fg: #6b4700;
+  color-scheme: dark;
+  --background: #091b54;
+  --surface: #0f266e;
+  --foreground: #f4f6fc;
+  --muted: #b3c4eb;
+  --border: #254396;
+  --primary: #7ca4ff;
+  --primary-foreground: #071440;
+  --notice-bg: #292007;
+  --notice-fg: #fde047;
 }
 
 @theme inline {
@@ -27,15 +28,115 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
-a:focus-visible, button:focus-visible {
-  outline: 3px solid var(--primary);
+/* Single uninterrupted, symmetrically centered 48px grid over pure Surabaya royal cobalt */
+.bg-page-grid {
+  background-image:
+    linear-gradient(to right, rgba(179, 196, 235, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(179, 196, 235, 0.11) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center 64px;
+}
+
+::selection {
+  background: rgba(250, 204, 21, 0.28);
+  color: var(--foreground);
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #facc15;
   outline-offset: 2px;
 }
+
+/* Precision architectural range slider */
+input[type="range"].ledger-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 28px;
+}
+
+input[type="range"].ledger-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--border);
+}
+
+input[type="range"].ledger-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 20px;
+  margin-top: -8.5px;
+  border-radius: 1px;
+  border: 1.5px solid #091b54;
+  background: #facc15;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+input[type="range"].ledger-slider:hover::-webkit-slider-thumb,
+input[type="range"].ledger-slider:active::-webkit-slider-thumb {
+  transform: scaleY(1.12);
+}
+
+input[type="range"].ledger-slider::-moz-range-track {
+  height: 3px;
+  background: var(--border);
+}
+
+input[type="range"].ledger-slider::-moz-range-thumb {
+  width: 14px;
+  height: 20px;
+  border-radius: 1px;
+  border: 1.5px solid #091b54;
+  background: #facc15;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes step-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  .animate-step-enter {
+    animation: step-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+
+
+
+
