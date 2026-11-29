@@ -11,12 +11,22 @@ import { useActiveReference } from "@/lib/db/hooks";
 import { BASIS_HINT, BASIS_LABEL, jenisLabel } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
 import { TINGKAT_LABEL } from "@/components/damage-picker";
+import { Formula } from "@/components/formula";
 
 const pct = (bp: number) => `${(bp / 100).toLocaleString("id-ID")}%`;
 
 function StatusBadge({ s }: { s: "perlu_divalidasi" | "tervalidasi" }) {
   return <Badge tone={s === "tervalidasi" ? "info" : "notice"}>{s === "tervalidasi" ? "Tervalidasi" : "Perlu divalidasi DPKP"}</Badge>;
 }
+
+type Range3 = { min: number; tengah: number; max: number };
+
+// LaTeX helpers for KaTeX. Numbers are wrapped in \text{} so they keep Indonesian separators and no math spacing.
+const idn = (n: number) => `\\text{${n.toLocaleString("id-ID")}}`;
+const rpTex = (n: number) => `\\text{Rp}\\,${idn(n)}`;
+const pctTex = (bp: number) => `\\text{${(bp / 100).toLocaleString("id-ID")}}\\%`;
+const rangePctTex = (r: Range3) => `${pctTex(r.min)} \\;/\\; ${pctTex(r.tengah)} \\;/\\; ${pctTex(r.max)}`;
+const rangeRpTex = (r: Range3) => `${rpTex(r.min)} \\;/\\; ${rpTex(r.tengah)} \\;/\\; ${rpTex(r.max)}`;
 
 /** Worked examples use invented inputs; every rate comes from the active reference data and the same calc modules the app uses. */
 function Examples({ reference }: { reference: ReferenceData }) {
@@ -25,40 +35,45 @@ function Examples({ reference }: { reference: ReferenceData }) {
   const dep = depresiasiBpForAge(reference, umur);
   if (!kelas || dep === undefined) return null;
   const luas = 100;
+  const jumlahLemari = 2;
+  const nilaiLemari = 1_500_000;
   const bandRingan = damageRange(reference, "ringan");
   const manualBp = Math.round((bandRingan.min + bandRingan.max) / 2 / 100) * 100 + 300; // an example figure inside the band
   const b = calcBuilding({ luasM2: luas, hargaPerM2: kelas.hargaPerM2, kerusakan: damageRange(reference, "ringan"), depresiasiBp: dep });
   const bm = calcBuilding({
     luasM2: luas, hargaPerM2: kelas.hargaPerM2, kerusakan: damageRange(reference, "ringan", manualBp), depresiasiBp: dep, kerusakanManual: true,
   });
-  const c = calcContents([{ nama: "Lemari", jumlah: 2, nilaiPasarSatuan: 1_500_000, kerusakan: damageRange(reference, "berat") }]);
+  const c = calcContents([{ nama: "Lemari", jumlah: jumlahLemari, nilaiPasarSatuan: nilaiLemari, kerusakan: damageRange(reference, "berat") }]);
   const sebelumBangunan = buildingValueBefore(luas, kelas.hargaPerM2, dep);
-  const sebelumIsi = contentsValueBefore([{ jumlah: 2, nilaiPasarSatuan: 1_500_000 }]);
+  const sebelumIsi = contentsValueBefore([{ jumlah: jumlahLemari, nilaiPasarSatuan: nilaiLemari }]);
   const selamatBangunan = selamatOf(sebelumBangunan, b.nilai);
   const selamatIsi = selamatOf(sebelumIsi, c.nilai);
   const total = addRanges(b.nilai, c.nilai);
-  const fmt3 = (r: { min: number; tengah: number; max: number }) => `${formatRupiah(r.min)} / ${formatRupiah(r.tengah)} / ${formatRupiah(r.max)}`;
+  const kerusakanRingan = damageRange(reference, "ringan");
+  const kerusakanManual = damageRange(reference, "ringan", manualBp);
+  const kerusakanBerat = damageRange(reference, "berat");
   return (
     <div className="space-y-3">
-      <div className="rounded-lg bg-background p-3">
+      <div className="space-y-1.5 rounded-lg bg-background p-3">
         <p className="font-medium">Bangunan (masukan contoh: {luas} m², kelas “{kelas.kelas}”, umur {umur} tahun, pita Ringan)</p>
-        <p className="text-sm text-muted">{b.rincian[0].rumus}</p>
-        <p className="tabular-nums">= {fmt3(b.nilai)}</p>
+        <Formula display tex={`${idn(luas)}\\,\\text{m}^2 \\times ${rpTex(kelas.hargaPerM2)}/\\text{m}^2 \\times \\text{kerusakan } ${rangePctTex(kerusakanRingan)} \\times \\text{depresiasi } ${pctTex(dep)}`} />
+        <Formula display tex={`= ${rangeRpTex(b.nilai)}`} />
         <p className="text-sm text-muted">Dengan persentase manual {pct(manualBp)} di dalam pita yang sama:</p>
-        <p className="text-sm text-muted">{bm.rincian[0].rumus}</p>
-        <p className="tabular-nums">= {fmt3(bm.nilai)} (minimum dan maksimum tetap batas pita)</p>
-        <p className="tabular-nums">Nilai sebelum kejadian = {formatRupiah(sebelumBangunan)}; aset diselamatkan = {fmt3(selamatBangunan)}</p>
+        <Formula display tex={`${idn(luas)}\\,\\text{m}^2 \\times ${rpTex(kelas.hargaPerM2)}/\\text{m}^2 \\times \\text{kerusakan } ${pctTex(kerusakanManual.min)} \\;/\\; ${pctTex(kerusakanManual.tengah)}\\ \\text{(manual)} \\;/\\; ${pctTex(kerusakanManual.max)} \\times \\text{depresiasi } ${pctTex(dep)}`} />
+        <Formula display tex={`= ${rangeRpTex(bm.nilai)}`} />
+        <p className="text-sm text-muted">Minimum dan maksimum tetap batas pita.</p>
+        <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumBangunan)} \\qquad \\text{aset diselamatkan} = ${rangeRpTex(selamatBangunan)}`} />
       </div>
-      <div className="rounded-lg bg-background p-3">
-        <p className="font-medium">Isi bangunan (masukan contoh: 2 lemari, Rp1.500.000 per unit, pita Berat)</p>
-        <p className="text-sm text-muted">{c.rincian[0].rumus}</p>
-        <p className="tabular-nums">= {fmt3(c.nilai)}</p>
-        <p className="tabular-nums">Nilai sebelum kejadian = {formatRupiah(sebelumIsi)}; aset diselamatkan = {fmt3(selamatIsi)}</p>
+      <div className="space-y-1.5 rounded-lg bg-background p-3">
+        <p className="font-medium">Isi bangunan (masukan contoh: {jumlahLemari} lemari, {formatRupiah(nilaiLemari)} per unit, pita Berat)</p>
+        <Formula display tex={`${idn(jumlahLemari)} \\times ${rpTex(nilaiLemari)} \\times \\text{kerusakan } ${rangePctTex(kerusakanBerat)}`} />
+        <Formula display tex={`= ${rangeRpTex(c.nilai)}`} />
+        <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumIsi)} \\qquad \\text{aset diselamatkan} = ${rangeRpTex(selamatIsi)}`} />
       </div>
-      <div className="rounded-lg border border-primary p-3">
+      <div className="space-y-1.5 rounded-lg border border-primary p-3">
         <p className="font-medium">Total (bangunan + isi, dengan persentase bawaan)</p>
-        <p className="tabular-nums">Kerugian = {fmt3(total)}</p>
-        <p className="tabular-nums">Nilai sebelum kejadian = {formatRupiah(sebelumBangunan + sebelumIsi)}</p>
+        <Formula display tex={`\\text{kerugian} = ${rangeRpTex(total)}`} />
+        <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumBangunan + sebelumIsi)}`} />
       </div>
       <p className="text-sm text-muted">Urutan angka: minimum / nilai tengah / maksimum. Masukan di atas rekaan untuk contoh; harga, depresiasi, dan pita persentase berasal dari versi referensi aktif.</p>
     </div>
@@ -88,11 +103,11 @@ export function MetodologiView() {
           <p>Semua uang dihitung sebagai bilangan bulat rupiah dan pembulatan dilakukan satu kali, di akhir.</p>
           <div className="rounded-lg border border-border/70 bg-background/80 p-3.5">
             <p className="font-medium">Bangunan</p>
-            <p className="mt-0.5 font-mono text-sm text-muted">kerugian = luas terdampak (m²) × harga satuan per m² × persentase kerusakan × faktor depresiasi umur</p>
+            <Formula display tex={"\\text{kerugian} = \\text{luas terdampak} \\times \\text{harga satuan per m}^2 \\times \\text{persentase kerusakan} \\times \\text{faktor depresiasi umur}"} />
           </div>
           <div className="rounded-lg border border-border/70 bg-background/80 p-3.5">
             <p className="font-medium">Isi bangunan, kendaraan, mesin, stok</p>
-            <p className="mt-0.5 font-mono text-sm text-muted">kerugian = jumlah item × nilai pasar per unit × persentase kerusakan, dijumlahkan semua item</p>
+            <Formula display tex={"\\text{kerugian} = \\sum \\big(\\text{jumlah item} \\times \\text{nilai pasar per unit} \\times \\text{persentase kerusakan}\\big)"} />
           </div>
           <div className="rounded-lg bg-background p-3.5">
             <p className="font-medium">Persentase kerusakan: pita dan nilai manual</p>
@@ -105,11 +120,12 @@ export function MetodologiView() {
           </div>
           <div className="rounded-lg bg-background p-3.5">
             <p className="font-medium">Nilai sebelum kejadian dan aset diselamatkan</p>
+            <Formula display tex={"\\text{nilai sebelum kejadian} = \\text{luas} \\times \\text{harga satuan} \\times \\text{faktor depresiasi} \\quad (\\text{item: jumlah} \\times \\text{nilai pasar})"} />
             <p>
-              nilai sebelum kejadian = luas × harga satuan × faktor depresiasi (bangunan), atau jumlah × nilai pasar (item);
-              petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.
+              Petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.
             </p>
-            <p>aset diselamatkan = nilai sebelum kejadian − kerugian, per komponen (tidak kurang dari nol). Kerugian terbesar memberi aset diselamatkan terkecil.</p>
+            <Formula display tex={"\\text{aset diselamatkan} = \\max\\big(0,\\ \\text{nilai sebelum kejadian} - \\text{kerugian}\\big)"} />
+            <p>Dihitung per komponen. Kerugian terbesar memberi aset diselamatkan terkecil.</p>
           </div>
           <div className="rounded-lg bg-background p-3.5">
             <p className="font-medium">Bangunan, isi, dan total</p>
