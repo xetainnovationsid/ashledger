@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "katex/dist/katex.min.css";
@@ -38,12 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="group inline-flex items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-8 items-center justify-center bg-[#facc15] text-[#071440] transition-colors duration-150 group-hover:bg-[#fde047]"
+                  className="inline-flex size-9 items-center justify-center bg-[#facc15] text-[#071440] transition-colors duration-150 group-hover:bg-[#fde047]"
                 >
-                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="5.5,19 12,5 18.5,19" />
-                    <line x1="8" y1="14.5" x2="16" y2="14.5" />
-                  </svg>
+                  <Image src="/logo-mark.png" alt="" width={26} height={26} className="size-6.5 object-contain" priority />
                 </span>
                 <span className="text-lg font-semibold tracking-[-0.025em] text-foreground">Ashledger</span>
               </Link>
