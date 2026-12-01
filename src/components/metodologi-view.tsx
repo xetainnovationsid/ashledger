@@ -147,7 +147,6 @@ export function MetodologiView() {
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-semibold">Data referensi yang sedang berlaku</h2>
-          <Badge tone="info">{reference.versi.label}</Badge>
           <StatusBadge s={reference.versi.status} />
         </div>
         <p className="rounded-lg bg-notice-bg p-3 text-notice-fg">
