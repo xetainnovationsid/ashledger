@@ -39,12 +39,9 @@ export async function signInWithPassword(
 }
 
 export async function signInWithGoogle(): Promise<void> {
-  const sb = supabaseBrowser();
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
-  });
-  if (error) throw new Error("Gagal memulai masuk dengan Google.");
+  // Full browser navigation required so /api/auth/google can 307-redirect to accounts.google.com.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/api/auth/google");
 }
 
 const pendingExchange = new Map<string, Promise<Session>>();
