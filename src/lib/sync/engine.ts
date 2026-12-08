@@ -89,7 +89,7 @@ async function settleSync(id: string, localRevision: number, result: DraftSyncRe
   });
 }
 
-/** Shared eligibility filter so the status badge and the sync runner always agree on which records can sync. */
+/** Shared eligibility filter so the status badge and the sync runner always agree on which records can be pushed. */
 export function isSyncEligible(k: KejadianLocal, userId?: string | null): boolean {
   return !k.isDummy && isUuid(k.id) && (k.status !== "draft" || (!!userId && k.dibuatOleh === userId));
 }

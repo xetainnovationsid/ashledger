@@ -123,7 +123,7 @@ describe("status machine", () => {
   it("blocks shortcuts and wrong roles", () => {
     expect(canTransition("draft", "ditutup", "admin")).toBe(false);
     expect(canTransition("diajukan", "divalidasi", "petugas")).toBe(false);
-    expect(canTransition("diajukan", "divalidasi", "pimpinan")).toBe(false);
+    expect(canTransition("diajukan", "divalidasi", "pimpinan")).toBe(true);
     expect(canTransition("ditutup", "draft", "admin")).toBe(false);
     expect(nextStatuses("ditutup", "admin")).toEqual([]);
     expect(nextStatuses("diajukan", "validator").sort()).toEqual(["dikembalikan", "divalidasi"]);

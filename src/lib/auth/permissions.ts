@@ -9,10 +9,10 @@ export type Action =
   | "dashboard.lihat";
 
 const MATRIX: Record<Action, Role[]> = {
-  "kejadian.buat": ["petugas", "admin"],
+  "kejadian.buat": ["petugas", "pimpinan", "admin"],
   "kejadian.lihat_semua": ["validator", "pimpinan", "admin"],
-  "validasi.tinjau": ["validator", "admin"],
-  "referensi.ubah": ["admin"],
+  "validasi.tinjau": ["validator", "pimpinan", "admin"],
+  "referensi.ubah": ["pimpinan", "admin"],
   "audit.lihat": ["validator", "pimpinan", "admin"],
   "dashboard.lihat": ["pimpinan", "validator", "admin"],
 };

@@ -163,7 +163,7 @@ describe("workflow: submit, review, close", () => {
     expect(await code(ajukan(id, REF, petugas))).toBe("belum_lengkap");
     const ok = await readyDraft();
     expect(await code(ajukan(ok, REF, { ...petugas, userId: "u-lain" }))).toBe("bukan_pemilik");
-    expect(await code(ajukan(ok, REF, pimpinan))).toBe("transisi_tidak_valid");
+    expect(await code(ajukan(ok, REF, validator))).toBe("transisi_tidak_valid");
     const noName = await readyDraft({ penilai: "" });
     expect(await code(ajukan(noName, REF, petugas))).toBe("penilai_wajib");
   });
