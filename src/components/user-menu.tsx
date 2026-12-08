@@ -39,11 +39,13 @@ function NavItem({
         !desktop && (active ? "bg-primary/10" : "hover:bg-background"),
       )}
     >
-      {desktop && active ? (
-        <motion.span
-          layoutId="desktop-nav-pill"
-          transition={{ type: "spring", stiffness: 380, damping: 32 }}
-          className="absolute inset-x-3 bottom-0 h-[2px] bg-primary"
+      {desktop ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-3 bottom-0 h-[2px] bg-primary transition-opacity duration-150",
+            active ? "opacity-100" : "opacity-0",
+          )}
         />
       ) : null}
       <span>{children}</span>

@@ -32,6 +32,10 @@ function aksiTone(aksi: string): "info" | "neutral" | "notice" {
   return "neutral";
 }
 
+function cleanVersionLabel(label: string): string {
+  return label.replace(/\s*\(placeholder\)/gi, "").trim();
+}
+
 function fmt(v: unknown): string {
   if (v === null || v === undefined || v === "") return "kosong";
   const s = typeof v === "string" ? v : JSON.stringify(v);
@@ -112,7 +116,7 @@ export function AuditTable({ recordIds, limit = 200 }: { recordIds?: string[]; l
               <Changes a={a} />
             </Td>
             <Td className="text-xs text-muted sm:text-sm">
-              {a.refVersiId ? (versions?.get(a.refVersiId) ?? a.refVersiId) : "—"}
+              {a.refVersiId ? cleanVersionLabel(versions?.get(a.refVersiId) ?? a.refVersiId) : "—"}
             </Td>
           </TableRow>
         ))}
