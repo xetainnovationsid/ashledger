@@ -14,7 +14,7 @@ import type { Kewajiban } from "@/lib/calc/types";
 import { useActor } from "@/lib/db/hooks";
 import { db, WorkflowError, type RefVersiLocal } from "@/lib/db/local";
 import { activateVersion, deleteVersion, saveVersion } from "@/lib/db/reference-store";
-import { jenisLabel } from "@/lib/labels";
+import { cleanVersionLabel, jenisLabel } from "@/lib/labels";
 
 const STATUS_OPTIONS: { value: StatusReferensi; label: string }[] = [
   { value: "perlu_divalidasi", label: "Perlu divalidasi DPKP" },
@@ -107,7 +107,7 @@ function Editor({ initial }: { initial: RefVersiLocal }) {
       <fieldset disabled={locked || busy} className="space-y-6 disabled:opacity-80">
         <Card className="space-y-4">
           <h2 className="text-xl font-semibold">Informasi versi</h2>
-          <Field label="Label versi" htmlFor="m-label"><input id="m-label" className={inputClass} value={meta.label} onChange={(e) => setMeta({ ...meta, label: e.target.value })} /></Field>
+          <Field label="Label versi" htmlFor="m-label"><input id="m-label" className={inputClass} value={locked ? cleanVersionLabel(meta.label) : meta.label} onChange={(e) => setMeta({ ...meta, label: e.target.value })} /></Field>
           <SourceFields id="m" sumber={meta.sumber} status={meta.status} onSumber={(v) => setMeta({ ...meta, sumber: v })} onStatus={(v) => setMeta({ ...meta, status: v })} />
           <Field label="Catatan" htmlFor="m-cat"><textarea id="m-cat" rows={2} className={inputClass + " py-2"} value={meta.catatan} onChange={(e) => setMeta({ ...meta, catatan: e.target.value })} /></Field>
         </Card>

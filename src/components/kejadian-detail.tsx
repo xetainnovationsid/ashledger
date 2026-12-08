@@ -17,7 +17,7 @@ import { tandaiPendataanSelesai } from "@/lib/db/workflow";
 import { downloadReport } from "@/lib/pdf/download";
 import { resolve } from "@/lib/sync/client";
 import { useSession } from "@/lib/auth/session";
-import { jenisLabel, penyebabLabel, STATUS_LABEL, formatNumber } from "@/lib/labels";
+import { cleanVersionLabel, jenisLabel, penyebabLabel, STATUS_LABEL, formatNumber } from "@/lib/labels";
 import { ubahUrl } from "@/lib/routes";
 import { formatRupiah } from "@/lib/money";
 
@@ -72,7 +72,7 @@ export function KejadianDetail({ id }: { id: string }) {
         ) : null}
         {k.snapshot ? (
           <p className="text-sm text-muted">
-            Diajukan {new Date(k.snapshot.dibuatPada).toLocaleString("id-ID")} · versi referensi “{k.snapshot.refLabel}”
+            Diajukan {new Date(k.snapshot.dibuatPada).toLocaleString("id-ID")} · versi referensi “{cleanVersionLabel(k.snapshot.refLabel)}”
             (perlu divalidasi DPKP)
           </p>
         ) : null}

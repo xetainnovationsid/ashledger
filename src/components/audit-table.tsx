@@ -12,6 +12,7 @@ import {
   Th,
 } from "@/components/ui";
 import { db, type AuditLocal } from "@/lib/db/local";
+import { cleanVersionLabel } from "@/lib/labels";
 
 const TABEL_LABEL: Record<string, string> = {
   kejadian: "Kejadian",
@@ -30,10 +31,6 @@ function aksiTone(aksi: string): "info" | "neutral" | "notice" {
   if (aksi === "INSERT") return "info";
   if (aksi === "DELETE") return "notice";
   return "neutral";
-}
-
-function cleanVersionLabel(label: string): string {
-  return label.replace(/\s*\(placeholder\)/gi, "").trim();
 }
 
 function fmt(v: unknown): string {

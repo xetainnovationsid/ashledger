@@ -1,4 +1,5 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { cleanVersionLabel } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
 import type { ReportFigures, ReportModel } from "@/lib/pdf/report-model";
 
@@ -76,7 +77,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
         <Text style={s.h2}>Perkiraan kerugian materiil</Text>
         <Text style={s.muted}>
           Bangunan dan isi dihitung terpisah, masing-masing dengan subtotal; total berada di bawahnya. Hasil berupa rentang
-          menurut data referensi “{m.referensi.label}”.
+          menurut data referensi “{cleanVersionLabel(m.referensi.label)}”.
         </Text>
 
         {m.kelompok.length === 0 ? <Text style={[s.muted, { marginTop: 6 }]}>Belum ada komponen yang dapat dihitung.</Text> : null}
@@ -168,7 +169,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
         <Text style={s.h2}>Metodologi singkat</Text>
         {m.metodologi.map((t, i) => <Text key={i} style={s.bullet}>- {t}</Text>)}
         <Text style={[s.notice, { marginTop: 6 }]}>
-          Data referensi: {m.referensi.label} · status {m.referensi.status}. {m.referensi.sumber}
+          Data referensi: {cleanVersionLabel(m.referensi.label)} · status {m.referensi.status}. {m.referensi.sumber}
         </Text>
 
         <View style={s.footer} fixed>

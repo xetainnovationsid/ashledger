@@ -56,3 +56,7 @@ export const STATUS_LABEL: Record<string, string> = {
   dikembalikan: "Dikembalikan",
   ditutup: "Ditutup",
 };
+
+/** Strip internal "(placeholder)" suffix when rendering reference version labels in the UI/PDF. */
+export const cleanVersionLabel = (label: string): string =>
+  label.replace(/\s*\(placeholder\)/gi, "").trim();

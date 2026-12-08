@@ -9,6 +9,7 @@ import { Alert, Badge, Button, Card, CardHeader, Field, inputClass } from "@/com
 import { useActor } from "@/lib/db/hooks";
 import { db, WorkflowError } from "@/lib/db/local";
 import { createVersionFrom } from "@/lib/db/reference-store";
+import { cleanVersionLabel } from "@/lib/labels";
 import { referensiUrl } from "@/lib/routes";
 
 export function ReferensiList() {
@@ -79,7 +80,7 @@ export function ReferensiList() {
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground">{v.label}</span>
+                    <span className="font-semibold text-foreground">{cleanVersionLabel(v.label)}</span>
                     {v.aktif ? <Badge tone="info">Aktif</Badge> : null}
                     {v.terkunci ? <Badge tone="neutral">Terkunci</Badge> : <Badge tone="notice">Draf</Badge>}
                     <Badge tone={v.status === "tervalidasi" ? "success" : "notice"}>
