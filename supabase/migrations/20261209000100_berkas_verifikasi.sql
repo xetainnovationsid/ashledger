@@ -9,7 +9,6 @@ CREATE TABLE IF NOT EXISTS berkas_verifikasi (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kejadian_id uuid NOT NULL REFERENCES kejadian(id) ON DELETE CASCADE,
   nomor_berkas text NOT NULL UNIQUE,
-  token text NOT NULL UNIQUE,
   snapshot_hash text NOT NULL,
   status text NOT NULL CHECK (status IN ('aktif', 'dibatalkan')),
   diterbitkan_oleh uuid NOT NULL REFERENCES profiles(id),
@@ -23,15 +22,11 @@ CREATE TABLE IF NOT EXISTS berkas_verifikasi (
 
 COMMENT ON TABLE berkas_verifikasi IS 'Published verified documents (berkas terverifikasi) for incidents with completed validation. Each document has a unique token for public QR verification.';
 COMMENT ON COLUMN berkas_verifikasi.nomor_berkas IS 'Human-readable document number format: DPKP-AL-YYYY-NNNN (auto-generated)';
-COMMENT ON COLUMN berkas_verifikasi.token IS 'Random unique token (64 hex chars) for QR code and public verification';
 COMMENT ON COLUMN berkas_verifikasi.snapshot_hash IS 'SHA-256 hash of snapshot at publication time for integrity verification';
 COMMENT ON COLUMN berkas_verifikasi.tampilkan_nilai IS 'Whether to show loss values in public verification (true only if persetujuan_korban_pada IS NOT NULL)';
 
 -- Index for kejadian_id lookups
 CREATE INDEX IF NOT EXISTS berkas_kejadian_idx ON berkas_verifikasi(kejadian_id);
-
--- Index for token lookups (public verification)
-CREATE INDEX IF NOT EXISTS berkas_token_idx ON berkas_verifikasi(token);
 
 -- Index for nomor_berkas lookups
 CREATE INDEX IF NOT EXISTS berkas_nomor_idx ON berkas_verifikasi(nomor_berkas);

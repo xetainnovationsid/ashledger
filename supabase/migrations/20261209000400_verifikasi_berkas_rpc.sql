@@ -2,6 +2,7 @@
 -- Can be called by anonymous users
 -- Returns ONLY whitelisted columns: nomor_berkas, status, diterbitkan_pada,
 -- tanggal_validasi, peran_validator, hash_cocok, and loss values (if tampilkan_nilai)
+DROP FUNCTION IF EXISTS public.verifikasi_berkas(text);
 CREATE OR REPLACE FUNCTION verifikasi_berkas(p_token text)
 RETURNS TABLE(
   nomor_berkas text,

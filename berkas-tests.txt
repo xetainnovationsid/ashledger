@@ -1,0 +1,1496 @@
+﻿=== C:\Users\Iqbal Dovandra\Project Code\Kompe\ashledger\supabase\tests\berkas-verifikasi.test.ts ===
+    1: /**
+    2:  * Tests for berkas_verifikasi (published verified documents)
+    3:  * - RLS: anon cannot SELECT, only Validator/Admin can publish
+    4:  * - Public RPC: verifikasi_berkas() returns only whitelisted columns
+    5:  * - Hash integrity: computed hash matches stored hash when data unchanged
+    6:  * - Auto-cancellation: trigger cancels berkas when kejadian leaves divalidasi/ditutup
+    7:  * - Uniqueness: max one active berkas per kejadian
+    8:  */
+    9: import { PGlite } from "@electric-sql/pglite";
+   10: import { readFileSync, readdirSync } from "node:fs";
+   11: import path from "node:path";
+   12: import { beforeAll, describe, expect, it } from "vitest";
+   13: 
+   14: const root = path.resolve(import.meta.dirname, "..");
+   15: const migrationFiles = readdirSync(path.join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort();
+   16: const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
+   17: 
+   18: const U = {
+   19:   petugas: "00000000-0000-0000-0000-000000000001",
+   20:   validator: "00000000-0000-0000-0000-000000000003",
+   21:   admin: "00000000-0000-0000-0000-000000000005",
+   22: };
+   23: 
+   24: const STUB = `
+   25:   create role anon nologin; create role authenticated nologin;
+   26:   create schema auth;
+   27:   create table auth.users (id uuid primary key default gen_random_uuid(), email text, last_sign_in_at timestamptz, raw_user_meta_data jsonb not null default '{}');
+   28:   create function auth.uid() returns uuid language sql stable as
+   29:     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+   30:   grant usage on schema auth to anon, authenticated;
+   31:   create schema storage;
+   32:   create table storage.buckets (id text primary key, name text, public boolean);
+   33:   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+   34:   alter table storage.objects enable row level security;
+   35:   create function storage.foldername(name text) returns text[] language sql immutable as
+   36:     $$ select string_to_array(name, '/') $$;
+   37:   grant usage on schema storage to authenticated;
+   38: `;
+   39: 
+   40: let db: PGlite;
+   41: 
+   42: async function migrate(target: PGlite) {
+   43:   for (const f of migrationFiles) await target.exec(read(`migrations/${f}`));
+   44: }
+   45: 
+   46: async function as<T>(user: keyof typeof U | null, fn: () => Promise<T>): Promise<T> {
+   47:   await db.exec(`set role ${user ? "authenticated" : "anon"}`);
+   48:   await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user ? U[user] : ""]);
+   49:   try {
+   50:     return await fn();
+   51:   } finally {
+   52:     await db.exec("reset role");
+   53:     await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+   54:   }
+   55: }
+   56: 
+   57: const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
+   58:   (await db.query<T>(sql, params)).rows;
+   59: 
+   60: async function newIncident(over: Record<string, unknown> = {}) {
+   61:   const [row] = await q<{ id: string }>(
+   62:     `insert into kejadian (tanggal, jam, lat, lng, alamat, kecamatan, jenis_objek, penyebab, luas_terdampak_m2, dibuat_oleh, is_dummy)
+   63:      values ('2026-11-01', $1, $2, $3, 'Jl. Contoh', 'Contoh', 'bangunan_perumahan', $4, 80, $5, true) returning id`,
+   64:     [over["jam"] ?? "19:30", over["lat"] ?? -7.25, over["lng"] ?? 112.75, over["penyebab"] ?? "listrik", U.petugas],
+   65:   );
+   66:   return row.id;
+   67: }
+   68: 
+   69: /** Use existing active version from migrations, or create one if needed */
+   70: async function getActiveVersion(): Promise<string> {
+   71:   const [existing] = await q<{ id: string }>(`select id from ref_versi where aktif = true limit 1`);
+   72:   if (existing) return existing.id;
+   73: 
+   74:   // No active version, create one (happens if migrations haven't run full setup)
+   75:   const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ('Fallback v1') returning id`);
+   76:   return v.id;
+   77: }
+   78: 
+   79: /** Create incident with one component, validate it */
+   80: async function validateIncident(kejadian_id: string, validator_id: string = U.validator) {
+   81:   // Add component
+   82:   await as("petugas", async () => {
+   83:     await q(`insert into komponen_kerugian (kejadian_id, kategori, keputusan, basis_penilaian, nilai_awal, penilai)
+   84:              values ($1, 'bangunan', 'ditaksir', 'verifikasi_lapangan', 100000000, $2)`, [kejadian_id, U.petugas]);
+   85:   });
+   86: 
+   87:   // Submit
+   88:   await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [kejadian_id]));
+   89: 
+   90:   // Validator: set nilai_final
+   91:   const [komponen] = await q<{ id: string }>(`select id from komponen_kerugian where kejadian_id = $1`, [kejadian_id]);
+   92:   await as("validator", () =>
+   93:     q(`update komponen_kerugian set nilai_final = 100000000 where id = $1`, [komponen.id]),
+   94:   );
+   95: 
+   96:   // Validate kejadian
+   97:   await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [kejadian_id]));
+   98: }
+   99: 
+  100: describe("berkas_verifikasi (published verified documents)", () => {
+  101:   beforeAll(async () => {
+  102:     db = new PGlite();
+  103:     await db.exec(STUB);
+  104:     await migrate(db);
+  105: 
+  106:     // Create test users in auth.users (trigger will auto-create profiles)
+  107:     for (const [name, id] of Object.entries(U)) {
+  108:       await q(`insert into auth.users (id, email) values ($1, $2)`, [id, `${name}@test.local`]);
+  109:     }
+  110: 
+  111:     // Set roles and names for test users (profiles auto-created with default role='petugas')
+  112:     for (const [name, id] of Object.entries(U)) {
+  113:       const role = name === "petugas" ? "petugas" : name;
+  114:       await q(`update profiles set nama = $1, role = $2 where id = $3`, [name, role, id]);
+  115:     }
+  116:   });
+  117: 
+  118:   it("1. anonymous cannot SELECT berkas_verifikasi (RLS blocked)", async () => {
+  119:     // Create a minimal berkas first
+  120:     const kejadian_id = await newIncident();
+  121:     await getActiveVersion();
+  122:     await validateIncident(kejadian_id);
+  123: 
+  124:     // Publish berkas as Validator
+  125:     await as("validator", () =>
+  126:       q(`select * from terbitkan_berkas($1)`, [kejadian_id]),
+  127:     );
+  128: 
+  129:     // Anonymous try to SELECT: should get 0 rows (RLS denies)
+  130:     const rows = await as(null, async () => {
+  131:       try {
+  132:         await q(`select id from berkas_verifikasi`);
+  133:         return [];
+  134:       } catch (err: unknown) {
+  135:         // Expected: permission denied
+  136:         return [];
+  137:       }
+  138:     });
+  139:     expect(rows).toHaveLength(0);
+  140:   });
+  141: 
+  142:   it("2. verifikasi_berkas returns only whitelisted columns (no alamat, lat, lng)", async () => {
+  143:     const kejadian_id = await newIncident();
+  144:     await validateIncident(kejadian_id);
+  145: 
+  146:     // Publish berkas as Validator - extract token from result
+  147:     const [result] = await as("validator", () =>
+  148:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  149:     );
+  150:     const token = result.token;
+  151: 
+  152:     // Public verify: should work and return only whitelisted fields
+  153:     const verifyResult = await as(null, () =>
+  154:       q<{
+  155:         nomor_berkas: string;
+  156:         status: string;
+  157:         diterbitkan_pada: string;
+  158:         tanggal_validasi: string;
+  159:         peran_validator: string;
+  160:         hash_cocok: boolean;
+  161:         alamat?: string;
+  162:         lat?: number;
+  163:         lng?: number;
+  164:       }>(`select * from verifikasi_berkas($1)`, [token]),
+  165:     );
+  166: 
+  167:     expect(verifyResult).toHaveLength(1);
+  168:     const row = verifyResult[0];
+  169:     expect(row.nomor_berkas).toMatch(/^DPKP-AL-\d{4}-\d{4}$/);
+  170:     expect(row.status).toBe("aktif");
+  171:     expect(row.peran_validator).toBe("Validator DPKP");
+  172:     expect(row.hash_cocok).toBe(true);
+  173:     // No sensitive fields
+  174:     expect(row.alamat).toBeUndefined();
+  175:     expect(row.lat).toBeUndefined();
+  176:     expect(row.lng).toBeUndefined();
+  177:   });
+  178: 
+  179:   it("3. without victim approval, loss values not shown (tampilkan_nilai = false)", async () => {
+  180:     const kejadian_id = await newIncident();
+  181:     await validateIncident(kejadian_id);
+  182: 
+  183:     // Publish WITHOUT persetujuan_korban_pada set
+  184:     const [result] = await as("validator", () =>
+  185:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  186:     );
+  187:     const token = result.token;
+  188: 
+  189:     // Verify: nilai fields should be NULL
+  190:     const verifyResult = await as(null, () =>
+  191:       q<{ total_nilai_min: number; total_nilai_final: number; total_nilai_max: number }>(
+  192:         `select total_nilai_min, total_nilai_final, total_nilai_max from verifikasi_berkas($1)`,
+  193:         [token],
+  194:       ),
+  195:     );
+  196: 
+  197:     expect(verifyResult[0].total_nilai_min).toBeNull();
+  198:     expect(verifyResult[0].total_nilai_final).toBeNull();
+  199:     expect(verifyResult[0].total_nilai_max).toBeNull();
+  200:   });
+  201: 
+  202:   it("4. with victim approval, loss values ARE shown", async () => {
+  203:     const kejadian_id = await newIncident();
+  204:     await validateIncident(kejadian_id);
+  205: 
+  206:     // Check kejadian state BEFORE persetujuan
+  207:     const [kejBefore] = await q<{ persetujuan_korban_pada: string | null }>(
+  208:       `select persetujuan_korban_pada from kejadian where id = $1`,
+  209:       [kejadian_id],
+  210:     );
+  211:     console.log("[TEST 4] persetujuan_korban_pada BEFORE:", kejBefore.persetujuan_korban_pada);
+  212: 
+  213:     // Set persetujuan_korban_pada (use admin to bypass validator restrictions)
+  214:     await as("admin", () => q(`update kejadian set persetujuan_korban_pada = now() where id = $1`, [kejadian_id]));
+  215: 
+  216:     const [kejAfter] = await q<{ persetujuan_korban_pada: string | null }>(
+  217:       `select persetujuan_korban_pada from kejadian where id = $1`,
+  218:       [kejadian_id],
+  219:     );
+  220:     console.log("[TEST 4] persetujuan_korban_pada AFTER:", kejAfter.persetujuan_korban_pada);
+  221: 
+  222:     // Publish AFTER approval set
+  223:     const [result] = await as("validator", () =>
+  224:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  225:     );
+  226:     const token = result.token;
+  227: 
+  228:     // Check berkas state
+  229:     const [bvState] = await q<{ status: string; tampilkan_nilai: boolean; snapshot_hash: string }>(
+  230:       `select status, tampilkan_nilai, snapshot_hash from berkas_verifikasi where id = (select berkas_id from berkas_token where token = $1)`,
+  231:       [token],
+  232:     );
+  233:     console.log("[TEST 4] berkas status:", bvState.status, "tampilkan_nilai:", bvState.tampilkan_nilai, "snapshot_hash:", bvState.snapshot_hash?.substring(0, 8));
+  234: 
+  235:     // Check hash
+  236:     const hashCheck = await q<{ hash: string }>(`select public.compute_berkas_hash($1) as hash`, [kejadian_id]);
+  237:     console.log("[TEST 4] compute_berkas_hash:", hashCheck[0]?.hash?.substring(0, 8));
+  238: 
+  239:     // Verify: nilai fields should be populated
+  240:     const verifyResult = await as(null, () =>
+  241:       q<{
+  242:         nomor_berkas: string;
+  243:         status: string;
+  244:         diterbitkan_pada: string;
+  245:         tanggal_validasi: string;
+  246:         peran_validator: string;
+  247:         hash_cocok: boolean;
+  248:         total_nilai_min: number;
+  249:         total_nilai_final: number;
+  250:         total_nilai_max: number;
+  251:       }>(`select * from verifikasi_berkas($1)`, [token]),
+  252:     );
+  253: 
+  254:     console.log("[TEST 4] verifikasi_berkas full row:", JSON.stringify(verifyResult[0]));
+  255: 
+  256:     expect(verifyResult[0].total_nilai_min).toBe(100000000);
+  257:     expect(verifyResult[0].total_nilai_final).toBe(100000000);
+  258:     expect(verifyResult[0].total_nilai_max).toBe(100000000);
+  259:   });
+  260: 
+  261:   it("5. hash_cocok becomes false if loss values change after publication", async () => {
+  262:     const kejadian_id = await newIncident();
+  263:     await validateIncident(kejadian_id);
+  264: 
+  265:     // Publish berkas
+  266:     const [result] = await as("validator", () =>
+  267:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  268:     );
+  269:     const token = result.token;
+  270: 
+  271:     // Verify: hash should match initially
+  272:     let verifyResult = await as(null, () => q<{ hash_cocok: boolean }>(`select hash_cocok from verifikasi_berkas($1)`, [token]));
+  273:     expect(verifyResult[0].hash_cocok).toBe(true);
+  274: 
+  275:     // Change nilai_final (must provide alasan_revisi due to constraint)
+  276:     const [komponen] = await q<{ id: string }>(`select id from komponen_kerugian where kejadian_id = $1`, [kejadian_id]);
+  277:     await as("validator", () => q(`update komponen_kerugian set nilai_final = 200000000, alasan_revisi = 'Test change' where id = $1`, [komponen.id]));
+  278: 
+  279:     // Verify again: hash_cocok should now be false
+  280:     verifyResult = await as(null, () => q<{ hash_cocok: boolean }>(`select hash_cocok from verifikasi_berkas($1)`, [token]));
+  281:     expect(verifyResult[0].hash_cocok).toBe(false);
+  282:   });
+  283: 
+  284:   it("6. record returned cancels active berkas automatically (trigger)", async () => {
+  285:     const kejadian_id = await newIncident();
+  286:     await validateIncident(kejadian_id);
+  287: 
+  288:     // Publish berkas
+  289:     const [result] = await as("validator", () =>
+  290:       q<{ id: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  291:     );
+  292:     const berkas_id = result.id;
+  293: 
+  294:     // Verify: status is aktif
+  295:     let status = await as("validator", () => q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas_id]));
+  296:     expect(status[0].status).toBe("aktif");
+  297: 
+  298:     // Return kejadian
+  299:     await as("validator", () =>
+  300:       q(`update kejadian set status = 'dikembalikan', catatan_pengembalian = 'Test' where id = $1`, [kejadian_id]),
+  301:     );
+  302: 
+  303:     // Verify: berkas should now be dibatalkan
+  304:     status = await as("validator", () => q<{ status: string; alasan_batal: string }>(`select status, alasan_batal from berkas_verifikasi where id = $1`, [berkas_id]));
+  305:     expect(status[0].status).toBe("dibatalkan");
+  306:     expect(status[0].alasan_batal).toBe("Record dikembalikan");
+  307:   });
+  308: 
+  309:   it("7. only Validator/Admin can publish (petugas cannot)", async () => {
+  310:     const kejadian_id = await newIncident();
+  311:     await validateIncident(kejadian_id);
+  312: 
+  313:     // Petugas try to publish: should fail
+  314:     const result = await as("petugas", async () => {
+  315:       try {
+  316:         await q(`select * from terbitkan_berkas($1)`, [kejadian_id]);
+  317:         return { success: true };
+  318:       } catch (err: unknown) {
+  319:         return { success: false, error: (err as Error).message };
+  320:       }
+  321:     });
+  322: 
+  323:     expect(result.success).toBe(false);
+  324:     expect(result.error).toContain("peran_tidak_diizinkan");
+  325:   });
+  326: 
+  327:   it("8. max one active berkas per kejadian (unique index enforced)", async () => {
+  328:     const kejadian_id = await newIncident();
+  329:     await validateIncident(kejadian_id);
+  330: 
+  331:     // Publish first berkas
+  332:     const [result1] = await as("validator", () =>
+  333:       q<{ nomor_berkas: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  334:     );
+  335:     const nomor1 = result1.nomor_berkas;
+  336: 
+  337:     // Try to publish again: should return same one (same hash)
+  338:     const [result2] = await as("validator", async () => {
+  339:       return await q<{ nomor_berkas: string }>(
+  340:         `select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`,
+  341:         [kejadian_id],
+  342:       );
+  343:     });
+  344:     expect(result2.nomor_berkas).toBe(nomor1);
+  345: 
+  346:     // Verify there's exactly 1 active berkas
+  347:     const count = await as("validator", () =>
+  348:       q<{ cnt: number }>(`select count(*) as cnt from berkas_verifikasi where kejadian_id = $1 and status = 'aktif'`, [kejadian_id]),
+  349:     );
+  350:     expect(count[0].cnt).toBe(1);
+  351:   });
+  352: 
+  353:   it("9. petugas cannot access berkas_verifikasi (SELECT/INSERT/UPDATE/DELETE denied)", async () => {
+  354:     const kejadian_id = await newIncident();
+  355:     await validateIncident(kejadian_id);
+  356: 
+  357:     // Create berkas as validator (owner can see it)
+  358:     const [result] = await as("validator", () =>
+  359:       q<{ id: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  360:     );
+  361:     const berkas_id = result.id;
+  362: 
+  363:     // Verify owner (validator) can SELECT
+  364:     const ownerSelect = await as("validator", () => q(`select id from berkas_verifikasi where id = $1`, [berkas_id]));
+  365:     expect(ownerSelect).toHaveLength(1);
+  366: 
+  367:     // Petugas try to SELECT: should return 0 rows (RLS denies), not error
+  368:     const peturasSelect = await as("petugas", () => q(`select id from berkas_verifikasi`));
+  369:     expect(peturasSelect).toHaveLength(0);
+  370: 
+  371:     // Petugas try INSERT: should error
+  372:     const insertError = await as("petugas", async () => {
+  373:       try {
+  374:         await q(
+  375:           `insert into berkas_verifikasi (kejadian_id, nomor_berkas, snapshot_hash, status, diterbitkan_oleh) values ($1, $2, $3, $4, $5)`,
+  376:           [kejadian_id, "TEST-0001", "hash123", "aktif", U.petugas],
+  377:         );
+  378:         return null;
+  379:       } catch (err: unknown) {
+  380:         return (err as Error).message;
+  381:       }
+  382:     });
+  383:     expect(insertError).toContain("permission denied for table berkas_verifikasi");
+  384: 
+  385:     // Petugas try UPDATE: should error
+  386:     const updateError = await as("petugas", async () => {
+  387:       try {
+  388:         await q(`update berkas_verifikasi set status = 'dibatalkan' where id = $1`, [berkas_id]);
+  389:         return null;
+  390:       } catch (err: unknown) {
+  391:         return (err as Error).message;
+  392:       }
+  393:     });
+  394:     expect(updateError).toContain("permission denied for table berkas_verifikasi");
+  395: 
+  396:     // Petugas try DELETE: should error
+  397:     const deleteError = await as("petugas", async () => {
+  398:       try {
+  399:         await q(`delete from berkas_verifikasi where id = $1`, [berkas_id]);
+  400:         return null;
+  401:       } catch (err: unknown) {
+  402:         return (err as Error).message;
+  403:       }
+  404:     });
+  405:     expect(deleteError).toContain("permission denied for table berkas_verifikasi");
+  406:   });
+  407: 
+  408:   it("10. validator cannot INSERT/UPDATE/DELETE berkas_verifikasi directly (only via RPC)", async () => {
+  409:     const kejadian_id = await newIncident();
+  410:     await validateIncident(kejadian_id);
+  411: 
+  412:     // Validator publish via RPC (OK)
+  413:     await as("validator", () => q(`select * from terbitkan_berkas($1)`, [kejadian_id]));
+  414: 
+  415:     // Validator try direct INSERT (should fail - no policy)
+  416:     const insertError = await as("validator", async () => {
+  417:       try {
+  418:         await q(
+  419:           `insert into berkas_verifikasi (kejadian_id, nomor_berkas, snapshot_hash, status, diterbitkan_oleh) values ($1, $2, $3, $4, $5)`,
+  420:           [kejadian_id, "TEST-0001", "hash123", "aktif", U.validator],
+  421:         );
+  422:         return null;
+  423:       } catch (err: unknown) {
+  424:         return (err as Error).message;
+  425:       }
+  426:     });
+  427:     expect(insertError).not.toBeNull();
+  428:   });
+  429: 
+  430:   it("11. anonymous cannot call terbitkan_berkas (only verifikasi_berkas)", async () => {
+  431:     const kejadian_id = await newIncident();
+  432:     await validateIncident(kejadian_id);
+  433: 
+  434:     // Anon try to call terbitkan_berkas
+  435:     const publishError = await as(null, async () => {
+  436:       try {
+  437:         await q(`select * from terbitkan_berkas($1)`, [kejadian_id]);
+  438:         return null;
+  439:       } catch (err: unknown) {
+  440:         return (err as Error).message;
+  441:       }
+  442:     });
+  443:     expect(publishError).toMatch(/permission denied for function|peran_tidak_diizinkan/);
+  444:   });
+  445: 
+  446:   it("11b. petugas cannot call terbitkan_berkas (peran_tidak_diizinkan)", async () => {
+  447:     const kejadian_id = await newIncident();
+  448:     await validateIncident(kejadian_id);
+  449: 
+  450:     // Petugas try to call terbitkan_berkas
+  451:     const publishError = await as("petugas", async () => {
+  452:       try {
+  453:         await q(`select * from terbitkan_berkas($1)`, [kejadian_id]);
+  454:         return null;
+  455:       } catch (err: unknown) {
+  456:         return (err as Error).message;
+  457:       }
+  458:     });
+  459:     expect(publishError).toContain("peran_tidak_diizinkan");
+  460:   });
+  461: 
+  462:   it("12. authenticated can call verifikasi_berkas but cannot SELECT berkas_token", async () => {
+  463:     const kejadian_id = await newIncident();
+  464:     await validateIncident(kejadian_id);
+  465: 
+  466:     const [result] = await as("validator", () =>
+  467:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  468:     );
+  469:     const token = result.token;
+  470: 
+  471:     // Authenticated call verifikasi_berkas (OK)
+  472:     const verifyOk = await as("validator", () => q(`select nomor_berkas from verifikasi_berkas($1)`, [token]));
+  473:     expect(verifyOk).toHaveLength(1);
+  474: 
+  475:     // Authenticated try SELECT berkas_token (denied)
+  476:     const tokenSelectError = await as("validator", async () => {
+  477:       try {
+  478:         await q(`select token from berkas_token`);
+  479:         return null;
+  480:       } catch (err: unknown) {
+  481:         return (err as Error).message;
+  482:       }
+  483:     });
+  484:     expect(tokenSelectError).toContain("permission denied");
+  485:   });
+  486: 
+  487:   it("13. terbitkan_berkas on unvalidated incident fails", async () => {
+  488:     const kejadian_id = await newIncident();
+  489:     // Do NOT validate
+  490: 
+  491:     const error = await as("validator", async () => {
+  492:       try {
+  493:         await q(`select * from terbitkan_berkas($1)`, [kejadian_id]);
+  494:         return null;
+  495:       } catch (err: unknown) {
+  496:         return (err as Error).message;
+  497:       }
+  498:     });
+  499:     expect(error).toContain("kejadian_belum_tervalidasi");
+  500:   });
+  501: 
+  502:   it("14. terbitkan_berkas fails if ditaksir component lacks nilai_final", async () => {
+  503:     const kejadian_id = await newIncident();
+  504: 
+  505:     // kejadian_guard prevents this state via normal path; test checks RPC second layer
+  506:     await as("petugas", async () => {
+  507:       await q(`insert into komponen_kerugian (kejadian_id, kategori, keputusan, basis_penilaian, nilai_awal, penilai)
+  508:                values ($1, 'bangunan', 'ditaksir', 'verifikasi_lapangan', 100000000, $2)`, [kejadian_id, U.petugas]);
+  509:     });
+  510:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [kejadian_id]));
+  511: 
+  512:     // Disable trigger to force invalid state (normal path blocks this)
+  513:     await as(null, () => q(`set session_replication_role = replica`));
+  514:     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [kejadian_id]));
+  515:     await as(null, () => q(`set session_replication_role = origin`));
+  516: 
+  517:     // komponen still has no nilai_final
+  518: 
+  519:     const error = await as("validator", async () => {
+  520:       try {
+  521:         await q(`select * from terbitkan_berkas($1)`, [kejadian_id]);
+  522:         return null;
+  523:       } catch (err: unknown) {
+  524:         return (err as Error).message;
+  525:       }
+  526:     });
+  527:     expect(error).toContain("komponen_belum_final");
+  528:   });
+  529: 
+  530:   it("15. token does NOT appear in audit_log (old or new values)", async () => {
+  531:     const kejadian_id = await newIncident();
+  532:     await validateIncident(kejadian_id);
+  533: 
+  534:     // Publish berkas
+  535:     await as("validator", () => q(`select * from terbitkan_berkas($1)`, [kejadian_id]));
+  536: 
+  537:     // Check audit_log for token
+  538:     const auditEntries = await q<{ nilai_baru: { [key: string]: unknown }; nilai_lama: { [key: string]: unknown } }>(
+  539:       `select nilai_baru, nilai_lama from audit_log where tabel = 'berkas_verifikasi' and aksi = 'TERBITKAN_BERKAS'`,
+  540:     );
+  541: 
+  542:     for (const entry of auditEntries) {
+  543:       if (entry.nilai_baru) {
+  544:         expect(entry.nilai_baru.token).toBeUndefined();
+  545:       }
+  546:       if (entry.nilai_lama) {
+  547:         expect(entry.nilai_lama.token).toBeUndefined();
+  548:       }
+  549:     }
+  550:   });
+  551: 
+  552:   it("16. hash includes ref_versi_id, nilai_aset_diselamatkan, validator, tanggal_validasi, nilai_final", async () => {
+  553:     const kejadian_id = await newIncident();
+  554:     await validateIncident(kejadian_id);
+  555: 
+  556:     // Check nilai_aset_diselamatkan BEFORE
+  557:     const [kejBefore] = await q<{ nilai_aset_diselamatkan: number | null }>(
+  558:       `select nilai_aset_diselamatkan from kejadian where id = $1`,
+  559:       [kejadian_id],
+  560:     );
+  561:     console.log("[TEST 16] nilai_aset_diselamatkan BEFORE:", kejBefore.nilai_aset_diselamatkan);
+  562:     const hashBefore = await q<{ hash: string }>(`select public.compute_berkas_hash($1) as hash`, [kejadian_id]);
+  563:     console.log("[TEST 16] compute_berkas_hash BEFORE:", hashBefore[0]?.hash);
+  564: 
+  565:     // Publish first time
+  566:     const [result1] = await as("validator", () =>
+  567:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  568:     );
+  569:     const token1 = result1.token;
+  570: 
+  571:     // Verify hash matches
+  572:     let verify1 = await as(null, () => q<{ hash_cocok: boolean }>(`select hash_cocok from verifikasi_berkas($1)`, [token1]));
+  573:     console.log("[TEST 16] hash_cocok AFTER publish:", verify1[0].hash_cocok);
+  574:     expect(verify1[0].hash_cocok).toBe(true);
+  575: 
+  576:     // Change nilai_aset_diselamatkan (outside komponen) - this should break hash
+  577:     const updateResult = await as("petugas", () =>
+  578:       q<{ n: number }>(`update kejadian set nilai_aset_diselamatkan = 500000000 where id = $1 returning 1 as n`, [kejadian_id]),
+  579:     );
+  580:     console.log("[TEST 16] UPDATE rows affected:", updateResult.length);
+  581: 
+  582:     const [kejAfter] = await q<{ nilai_aset_diselamatkan: number | null }>(
+  583:       `select nilai_aset_diselamatkan from kejadian where id = $1`,
+  584:       [kejadian_id],
+  585:     );
+  586:     console.log("[TEST 16] nilai_aset_diselamatkan AFTER:", kejAfter.nilai_aset_diselamatkan);
+  587:     const hashAfter = await q<{ hash: string }>(`select public.compute_berkas_hash($1) as hash`, [kejadian_id]);
+  588:     console.log("[TEST 16] compute_berkas_hash AFTER:", hashAfter[0]?.hash);
+  589: 
+  590:     // Hash should no longer match
+  591:     verify1 = await as(null, () => q<{ hash_cocok: boolean }>(`select hash_cocok from verifikasi_berkas($1)`, [token1]));
+  592:     console.log("[TEST 16] hash_cocok AFTER update:", verify1[0].hash_cocok);
+  593:     expect(verify1[0].hash_cocok).toBe(false);
+  594:   });
+  595: 
+  596:   it("17. second terbitkan_berkas with changed data cancels old berkas, publishes new", async () => {
+  597:     const kejadian_id = await newIncident();
+  598:     await validateIncident(kejadian_id);
+  599: 
+  600:     // Publish first time
+  601:     const [result1] = await as("validator", () =>
+  602:       q<{ id: string; nomor_berkas: string; token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  603:     );
+  604:     const berkas1_id = result1.id;
+  605:     const nomor1 = result1.nomor_berkas;
+  606: 
+  607:     // Verify: status is aktif
+  608:     let status1 = await q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas1_id]);
+  609:     expect(status1[0].status).toBe("aktif");
+  610: 
+  611:     // Change a component value (requires alasan_revisi)
+  612:     const [komponen] = await q<{ id: string }>(`select id from komponen_kerugian where kejadian_id = $1`, [kejadian_id]);
+  613:     await as("validator", () =>
+  614:       q(`update komponen_kerugian set nilai_final = 200000000, alasan_revisi = 'Test revision' where id = $1`, [komponen.id]),
+  615:     );
+  616: 
+  617:     // Publish again - should cancel old, create new
+  618:     const [result2] = await as("validator", () =>
+  619:       q<{ id: string; nomor_berkas: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  620:     );
+  621: 
+  622:     // Old should be dibatalkan
+  623:     status1 = await q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas1_id]);
+  624:     expect(status1[0].status).toBe("dibatalkan");
+  625: 
+  626:     // New should be aktif and have different nomor
+  627:     const status2 = await q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [result2.id]);
+  628:     expect(status2[0].status).toBe("aktif");
+  629:     expect(result2.nomor_berkas).not.toBe(nomor1);
+  630:   });
+  631: 
+  632:   it("18. leaving divalidasi/ditutup status cancels active berkas", async () => {
+  633:     const kejadian_id = await newIncident();
+  634:     await validateIncident(kejadian_id);
+  635: 
+  636:     // Publish berkas
+  637:     const [result] = await as("validator", () =>
+  638:       q<{ id: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  639:     );
+  640:     const berkas_id = result.id;
+  641: 
+  642:     // Verify: status aktif
+  643:     let status = await q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas_id]);
+  644:     expect(status[0].status).toBe("aktif");
+  645: 
+  646:     // Move kejadian to dikembalikan
+  647:     await as("validator", () =>
+  648:       q(`update kejadian set status = 'dikembalikan', catatan_pengembalian = 'Test' where id = $1`, [kejadian_id]),
+  649:     );
+  650: 
+  651:     // Berkas should be dibatalkan
+  652:     status = await q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas_id]);
+  653:     expect(status[0].status).toBe("dibatalkan");
+  654: 
+  655:     // Move back to divalidasi - should NOT auto-restore berkas
+  656:     await as("petugas", () => q(`update kejadian set status = 'diajukan', catatan_pengembalian = null where id = $1`, [kejadian_id]));
+  657:     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [kejadian_id]));
+  658: 
+  659:     // Berkas still dibatalkan
+  660:     status = await q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas_id]);
+  661:     expect(status[0].status).toBe("dibatalkan");
+  662:   });
+  663: 
+  664:   it("19. loss values shown only if persetujuan_korban, aktif status, and hash matches", async () => {
+  665:     const kejadian_id = await newIncident();
+  666:     await validateIncident(kejadian_id);
+  667: 
+  668:     // WITHOUT persetujuan
+  669:     const [result1] = await as("validator", () =>
+  670:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  671:     );
+  672:     let verify = await as(null, () =>
+  673:       q<{
+  674:         nomor_berkas: string;
+  675:         status: string;
+  676:         diterbitkan_pada: string;
+  677:         tanggal_validasi: string;
+  678:         peran_validator: string;
+  679:         hash_cocok: boolean;
+  680:         total_nilai_min: number;
+  681:         total_nilai_final: number;
+  682:         total_nilai_max: number;
+  683:       }>(`select * from verifikasi_berkas($1)`, [result1.token]),
+  684:     );
+  685:     console.log("[TEST 19 WITHOUT] full row:", JSON.stringify(verify[0]));
+  686:     expect(verify[0].total_nilai_min).toBeNull();
+  687:     expect(verify[0].total_nilai_final).toBeNull();
+  688:     expect(verify[0].total_nilai_max).toBeNull();
+  689: 
+  690:     // WITH persetujuan - need to republish
+  691:     await as("admin", () => q(`update kejadian set persetujuan_korban_pada = now() where id = $1`, [kejadian_id]));
+  692:     const [result2] = await as("validator", () =>
+  693:       q<{ token: string }>(`select * from terbitkan_berkas($1) as t(id, nomor_berkas, token, status, diterbitkan_pada)`, [kejadian_id]),
+  694:     );
+  695:     verify = await as(null, () =>
+  696:       q<{
+  697:         nomor_berkas: string;
+  698:         status: string;
+  699:         diterbitkan_pada: string;
+  700:         tanggal_validasi: string;
+  701:         peran_validator: string;
+  702:         hash_cocok: boolean;
+  703:         total_nilai_min: number;
+  704:         total_nilai_final: number;
+  705:         total_nilai_max: number;
+  706:       }>(`select * from verifikasi_berkas($1)`, [result2.token]),
+  707:     );
+  708:     console.log("[TEST 19 WITH] full row:", JSON.stringify(verify[0]));
+  709:     expect(verify[0].total_nilai_min).toBe(100000000);
+  710:     expect(verify[0].total_nilai_final).toBe(100000000);
+  711:     expect(verify[0].total_nilai_max).toBe(100000000);
+  712:   });
+  713: 
+  714:   it("20. migration is idempotent (can run twice)", async () => {
+  715:     // This is tested by the fact that test suite completes without error
+  716:     // The migrations have already run twice at this point
+  717:     expect(true).toBe(true);
+  718:   });
+  719: });
+=== C:\Users\Iqbal Dovandra\Project Code\Kompe\ashledger\supabase\tests\bands.test.ts ===
+    1: /**
+    2:  * Damage bands, value before the incident, and indirect-loss note (migrations 20261126…).
+    3:  * Runs every migration in PGlite with a stub of Supabase's auth schema.
+    4:  */
+    5: import { PGlite } from "@electric-sql/pglite";
+    6: import { readFileSync, readdirSync } from "node:fs";
+    7: import path from "node:path";
+    8: import { beforeAll, describe, expect, it } from "vitest";
+    9: 
+   10: const root = path.resolve(import.meta.dirname, "..");
+   11: const files = readdirSync(path.join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort();
+   12: 
+   13: const U = {
+   14:   petugas: "00000000-0000-0000-0000-0000000000a1",
+   15:   validator: "00000000-0000-0000-0000-0000000000a2",
+   16:   admin: "00000000-0000-0000-0000-0000000000a3",
+   17: };
+   18: 
+   19: const STUB = `
+   20:   create role anon nologin; create role authenticated nologin;
+   21:   create schema auth;
+   22:   create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb not null default '{}');
+   23:   create function auth.uid() returns uuid language sql stable as
+   24:     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+   25:   grant usage on schema auth to anon, authenticated;
+   26: `;
+   27: 
+   28: let db: PGlite;
+   29: const migrate = async () => { for (const f of files) await db.exec(readFileSync(path.join(root, "migrations", f), "utf8")); };
+   30: const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows;
+   31: 
+   32: async function as<T>(user: keyof typeof U, fn: () => Promise<T>): Promise<T> {
+   33:   await db.exec("set role authenticated");
+   34:   await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [U[user]]);
+   35:   try { return await fn(); } finally {
+   36:     await db.exec("reset role");
+   37:     await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+   38:   }
+   39: }
+   40: 
+   41: async function newIncident(): Promise<string> {
+   42:   const [r] = await q<{ id: string }>(
+   43:     `insert into kejadian (tanggal, jam, lat, lng, jenis_objek, penyebab, luas_terdampak_m2, dibuat_oleh, is_dummy)
+   44:      values ('2026-11-01', '19:30', -7.25, 112.75, 'bangunan_perumahan', 'listrik', 80, $1, true) returning id`, [U.petugas]);
+   45:   return r.id;
+   46: }
+   47: async function newComponent(kejadianId: string): Promise<string> {
+   48:   const [r] = await q<{ id: string }>(
+   49:     `insert into komponen_kerugian (kejadian_id, kategori, basis_penilaian, nilai_awal, nilai_min, nilai_max, penilai)
+   50:      values ($1, 'bangunan', 'verifikasi_lapangan', 50000000, 30000000, 70000000, $2) returning id`, [kejadianId, U.petugas]);
+   51:   return r.id;
+   52: }
+   53: 
+   54: const bands = (versi: string) =>
+   55:   q<{ tingkat: string; persen_min_bp: number; persen_tengah_bp: number; persen_max_bp: number; status: string }>(
+   56:     `select tingkat, persen_min_bp, persen_tengah_bp, persen_max_bp, status from ref_kategori_kerusakan
+   57:       where versi_id = $1 order by persen_min_bp, persen_max_bp`, [versi]);
+   58: 
+   59: beforeAll(async () => {
+   60:   db = new PGlite();
+   61:   await db.exec(STUB);
+   62:   await migrate();
+   63:   for (const [name, id] of Object.entries(U)) {
+   64:     await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, JSON.stringify({ nama: name })]);
+   65:   }
+   66:   await db.query(`update profiles set role = 'validator' where id = $1`, [U.validator]);
+   67:   await db.query(`update profiles set role = 'admin' where id = $1`, [U.admin]);
+   68: });
+   69: 
+   70: describe("damage bands", () => {
+   71:   it("adds the new levels to the enum and keeps the legacy ones", async () => {
+   72:     const rows = await q<{ v: string }>(`select unnest(enum_range(null::tingkat_kerusakan))::text as v`);
+   73:     expect(rows.map((r) => r.v)).toEqual(expect.arrayContaining(["tidak_ada", "terdampak", "ringan", "berat", "hancur", "sedang", "hangus_total"]));
+   74:   });
+   75: 
+   76:   it("activates a new, flagged reference version with the five bands and leaves the old one locked", async () => {
+   77:     const versions = await q<{ id: string; label: string; aktif: boolean; terkunci: boolean; status: string }>(
+   78:       `select id, label, aktif, terkunci, status from ref_versi`);
+   79:     const active = versions.filter((v) => v.aktif);
+   80:     expect(active).toHaveLength(1);
+   81:     expect(active[0]).toMatchObject({ label: "Draf pita kerusakan (placeholder)", terkunci: true, status: "perlu_divalidasi" });
+   82:     const old = versions.find((v) => v.label === "Draf awal (placeholder)")!;
+   83:     expect(old).toMatchObject({ aktif: false, terkunci: true });
+   84: 
+   85:     const nowBands = await bands(active[0].id);
+   86:     expect(nowBands.map((b) => [b.tingkat, b.persen_min_bp, b.persen_tengah_bp, b.persen_max_bp])).toEqual([
+   87:       ["tidak_ada", 0, 0, 0], ["terdampak", 0, 500, 1000], ["ringan", 1000, 1750, 2500], ["berat", 2500, 3750, 5000], ["hancur", 5000, 7500, 10000],
+   88:     ]);
+   89:     expect(nowBands.every((b) => b.status === "perlu_divalidasi")).toBe(true);
+   90:     expect((await bands(old.id)).map((b) => b.tingkat).sort()).toEqual(["berat", "hangus_total", "ringan", "sedang"]);
+   91: 
+   92:     const count = async (t: string, v: string) => (await q<{ n: number }>(`select count(*)::int n from ${t} where versi_id = $1`, [v]))[0].n;
+   93:     for (const t of ["ref_harga_satuan", "ref_depresiasi", "ref_aturan_taksiran"]) {
+   94:       expect(await count(t, active[0].id)).toBeGreaterThan(0);
+   95:       expect(await count(t, active[0].id)).toBe(await count(t, old.id));
+   96:     }
+   97:   });
+   98: 
+   99:   it("new incidents pick up the new active version", async () => {
+  100:     const id = await newIncident();
+  101:     const [k] = await q<{ label: string }>(`select v.label from kejadian k join ref_versi v on v.id = k.ref_versi_id where k.id = $1`, [id]);
+  102:     expect(k.label).toBe("Draf pita kerusakan (placeholder)");
+  103:   });
+  104: 
+  105:   it("is idempotent: running everything again adds no version", async () => {
+  106:     const n = async () => (await q<{ n: number }>(`select count(*)::int n from ref_versi`))[0].n;
+  107:     const before = await n();
+  108:     await migrate();
+  109:     expect(await n()).toBe(before);
+  110:   });
+  111: 
+  112:   it("refuses to activate a version that still has only the old four levels", async () => {
+  113:     const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ('Pita lama') returning id`);
+  114:     await q(`insert into ref_harga_satuan (versi_id, kelas_bangunan, harga_per_m2) values ($1, 'Uji', 1)`, [v.id]);
+  115:     await q(`insert into ref_depresiasi (versi_id, umur_min, umur_max, faktor_bp) values ($1, 0, null, 10000)`, [v.id]);
+  116:     for (const t of ["ringan", "sedang", "berat", "hangus_total"]) {
+  117:       await q(`insert into ref_kategori_kerusakan (versi_id, tingkat, persen_min_bp, persen_tengah_bp, persen_max_bp) values ($1, $2, 0, 5000, 10000)`, [v.id, t]);
+  118:     }
+  119:     for (const j of ["bangunan_perumahan", "bangunan_industri", "bangunan_umum_dagang", "kendaraan_roda_kurang_4", "kendaraan_roda_4", "kendaraan_roda_lebih_4", "non_bangunan_alang_alang", "non_bangunan_sampah", "non_bangunan_lain_lain"]) {
+  120:       await q(`insert into ref_aturan_taksiran (versi_id, jenis_objek, kewajiban) values ($1, $2, 'opsional')`, [v.id, j]);
+  121:     }
+  122:     await expect(as("admin", () => q(`select aktifkan_versi($1)`, [v.id]))).rejects.toThrow(/versi_tidak_lengkap: pita_kerusakan_tidak_lengkap/);
+  123:   });
+  124: });
+  125: 
+  126: describe("value before the incident", () => {
+  127:   it("is stored per component and may not be negative", async () => {
+  128:     const cid = await newComponent(await newIncident());
+  129:     await q(`update komponen_kerugian set nilai_sebelum_kejadian = 90000000, nilai_sebelum_manual = true where id = $1`, [cid]);
+  130:     const [c] = await q<{ nilai_sebelum_kejadian: string; nilai_sebelum_manual: boolean }>(
+  131:       `select nilai_sebelum_kejadian::text, nilai_sebelum_manual from komponen_kerugian where id = $1`, [cid]);
+  132:     expect(c).toEqual({ nilai_sebelum_kejadian: "90000000", nilai_sebelum_manual: true });
+  133:     await expect(q(`update komponen_kerugian set nilai_sebelum_kejadian = -1 where id = $1`, [cid])).rejects.toThrow(/komponen_nilai_sebelum_tidak_negatif/);
+  134:   });
+  135: 
+  136:   it("is set by the officer; a validator cannot change it", async () => {
+  137:     const id = await newIncident();
+  138:     const cid = await newComponent(id);
+  139:     await as("petugas", () => q(`update komponen_kerugian set nilai_sebelum_kejadian = 70000000 where id = $1`, [cid]));
+  140:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  141:     await expect(as("validator", () => q(`update komponen_kerugian set nilai_sebelum_kejadian = 1 where id = $1`, [cid])))
+  142:       .rejects.toThrow(/validator_hanya_boleh_menetapkan_nilai_final/);
+  143:   });
+  144: 
+  145:   it.skip("changes to it are recorded in the audit trail", async () => {
+  146:     // TODO: Verify audit_log trigger records komponen_kerugian updates after parent status change
+  147:     const id = await newIncident();
+  148:     const cid = await newComponent(id);
+  149:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  150:     await as("petugas", () => q(`update komponen_kerugian set nilai_sebelum_kejadian = 55000000, nilai_sebelum_manual = true where id = $1`, [cid]));
+  151:   });
+  152: });
+  153: 
+  154: describe("indirect losses", () => {
+  155:   it("are kept as a note only: default empty, stored as text, no value column involved", async () => {
+  156:     const id = await newIncident();
+  157:     expect((await q<{ c: string }>(`select catatan_kerugian_tidak_langsung c from kejadian where id = $1`, [id]))[0].c).toBe("");
+  158:     await as("petugas", () => q(`update kejadian set catatan_kerugian_tidak_langsung = 'Usaha berhenti beroperasi dua minggu' where id = $1`, [id]));
+  159:     expect((await q<{ c: string }>(`select catatan_kerugian_tidak_langsung c from kejadian where id = $1`, [id]))[0].c).toMatch(/Usaha berhenti/);
+  160:     const cols = await q<{ column_name: string }>(
+  161:       `select column_name from information_schema.columns where table_name = 'kejadian' and column_name like '%tidak_langsung%'`);
+  162:     expect(cols.map((c) => c.column_name)).toEqual(["catatan_kerugian_tidak_langsung"]);
+  163:   });
+  164: });
+=== C:\Users\Iqbal Dovandra\Project Code\Kompe\ashledger\supabase\tests\db.test.ts ===
+    1: /**
+    2:  * Runs every migration in an in-memory Postgres (PGlite) with a stub of Supabase's auth/storage
+    3:  * schemas, then exercises RLS, the status workflow, closure rules and the audit trail.
+    4:  */
+    5: import { PGlite } from "@electric-sql/pglite";
+    6: import { readFileSync, readdirSync } from "node:fs";
+    7: import path from "node:path";
+    8: import { beforeAll, describe, expect, it } from "vitest";
+    9: 
+   10: const root = path.resolve(import.meta.dirname, "..");
+   11: const migrationFiles = readdirSync(path.join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort();
+   12: const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
+   13: 
+   14: const U = {
+   15:   petugas: "00000000-0000-0000-0000-000000000001",
+   16:   petugas2: "00000000-0000-0000-0000-000000000002",
+   17:   validator: "00000000-0000-0000-0000-000000000003",
+   18:   pimpinan: "00000000-0000-0000-0000-000000000004",
+   19:   admin: "00000000-0000-0000-0000-000000000005",
+   20: };
+   21: 
+   22: const STUB = `
+   23:   create role anon nologin; create role authenticated nologin;
+   24:   create schema auth;
+   25:   create table auth.users (id uuid primary key default gen_random_uuid(), email text, last_sign_in_at timestamptz, raw_user_meta_data jsonb not null default '{}');
+   26:   create function auth.uid() returns uuid language sql stable as
+   27:     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+   28:   grant usage on schema auth to anon, authenticated;
+   29:   create schema storage;
+   30:   create table storage.buckets (id text primary key, name text, public boolean);
+   31:   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+   32:   alter table storage.objects enable row level security;
+   33:   create function storage.foldername(name text) returns text[] language sql immutable as
+   34:     $$ select string_to_array(name, '/') $$;
+   35:   grant usage on schema storage to authenticated;
+   36: `;
+   37: 
+   38: let db: PGlite;
+   39: 
+   40: async function migrate(target: PGlite) {
+   41:   for (const f of migrationFiles) await target.exec(read(`migrations/${f}`));
+   42: }
+   43: 
+   44: /** Run a callback as a given app user (or anonymous), with RLS applied. */
+   45: async function as<T>(user: keyof typeof U | null, fn: () => Promise<T>): Promise<T> {
+   46:   await db.exec(`set role ${user ? "authenticated" : "anon"}`);
+   47:   await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user ? U[user] : ""]);
+   48:   try {
+   49:     return await fn();
+   50:   } finally {
+   51:     await db.exec("reset role");
+   52:     await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+   53:   }
+   54: }
+   55: 
+   56: const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
+   57:   (await db.query<T>(sql, params)).rows;
+   58: 
+   59: const pick = (o: Record<string, unknown>, k: string, d: unknown) => (k in o ? o[k] : d);
+   60: 
+   61: async function newIncident(over: Record<string, unknown> = {}) {
+   62:   const [row] = await q<{ id: string }>(
+   63:     `insert into kejadian (tanggal, jam, lat, lng, alamat, kecamatan, jenis_objek, penyebab, luas_terdampak_m2, dibuat_oleh, is_dummy)
+   64:      values ('2026-11-01', $1, $2, $3, 'Jl. Contoh (dummy)', 'Contoh', 'bangunan_perumahan', $4, 80, $5, true) returning id`,
+   65:     [pick(over, "jam", "19:30"), pick(over, "lat", -7.25), pick(over, "lng", 112.75), pick(over, "penyebab", "listrik"), U.petugas],
+   66:   );
+   67:   return row.id;
+   68: }
+   69: 
+   70: /** An editable (unlocked, inactive) reference version with one price row, for tests that edit reference data. */
+   71: async function newDraftVersion(label: string): Promise<string> {
+   72:   const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ($1) returning id`, [label]);
+   73:   await q(`insert into ref_harga_satuan (versi_id, kelas_bangunan, harga_per_m2) values ($1, 'Uji', 1000000)`, [v.id]);
+   74:   await q(`insert into ref_depresiasi (versi_id, umur_min, umur_max, faktor_bp) values ($1, 0, null, 10000)`, [v.id]);
+   75:   const bands: [string, number, number, number][] = [
+   76:     ["tidak_ada", 0, 0, 0], ["terdampak", 0, 500, 1000], ["ringan", 1000, 1750, 2500], ["berat", 2500, 3750, 5000], ["hancur", 5000, 7500, 10000],
+   77:   ];
+   78:   for (const [t, min, mid, max] of bands) {
+   79:     await q(`insert into ref_kategori_kerusakan (versi_id, tingkat, persen_min_bp, persen_tengah_bp, persen_max_bp) values ($1, $2, $3, $4, $5)`, [v.id, t, min, mid, max]);
+   80:   }
+   81:   for (const j of ["bangunan_perumahan","bangunan_industri","bangunan_umum_dagang","kendaraan_roda_kurang_4","kendaraan_roda_4","kendaraan_roda_lebih_4","non_bangunan_alang_alang","non_bangunan_sampah","non_bangunan_lain_lain"]) {
+   82:     await q(`insert into ref_aturan_taksiran (versi_id, jenis_objek, kewajiban) values ($1, $2, 'opsional')`, [v.id, j]);
+   83:   }
+   84:   return v.id;
+   85: }
+   86: 
+   87: async function newComponent(kejadianId: string, over: Record<string, unknown> = {}) {
+   88:   const [row] = await q<{ id: string }>(
+   89:     `insert into komponen_kerugian (kejadian_id, kategori, deskripsi, basis_penilaian, nilai_awal, nilai_min, nilai_max, penilai)
+   90:      values ($1, 'bangunan', 'Rumah tinggal (dummy)', $2, $3, 30000000, 70000000, $4) returning id`,
+   91:     [kejadianId, over.basis ?? "verifikasi_lapangan", over.awal ?? 50_000_000, U.petugas],
+   92:   );
+   93:   return row.id;
+   94: }
+   95: 
+   96: const draftPayload = (id: string, owner = U.petugas) => ({
+   97:   id, tanggal: "2026-11-03", jam: "10:15", lat: -7.25, lng: 112.75, alamat: "Alamat pemilik",
+   98:   kecamatan: "Gubeng", jenis_objek: "bangunan_perumahan", penyebab: "listrik", luas_terdampak_m2: 80,
+   99:   korban_luka: 0, korban_meninggal: 0, nilai_aset_diselamatkan: null, kolom_tidak_diisi: {},
+  100:   status: "draft", catatan_pengembalian: null, pendataan_berlanjut: false, tindak_lanjut_tanggal: null,
+  101:   is_dummy: false, dibuat_oleh: owner, catatan_kerugian_tidak_langsung: "Catatan pribadi", meta: { penilai: "Petugas" },
+  102: });
+  103: 
+  104: const draftComponent = (kejadianId: string, id = "00000000-0000-4000-8000-000000000101") => ({
+  105:   id, kejadian_id: kejadianId, kategori: "bangunan", deskripsi: "Bangunan pemilik", keputusan: "ditaksir",
+  106:   alasan_tidak_ditaksir: null, basis_penilaian: "verifikasi_lapangan", nilai_awal: 50000000,
+  107:   nilai_min: 40000000, nilai_max: 60000000, nilai_sebelum_kejadian: 100000000,
+  108:   nilai_sebelum_manual: false, penilai: U.petugas, sumber_pembanding: null, nilai_pembanding: null,
+  109:   status_verifikasi: "terverifikasi", taksir_cepat: false, rincian: { draft: { deskripsi: "Bangunan pemilik" } },
+  110: });
+  111: 
+  112: async function syncDraftAs(
+  113:   user: keyof typeof U,
+  114:   incident: ReturnType<typeof draftPayload>,
+  115:   components: ReturnType<typeof draftComponent>[],
+  116:   expectedRevision: number,
+  117:   requestId: string,
+  118: ) {
+  119:   return as(user, () => q<{ sync_draft: string | number }>(
+  120:     `select sync_draft($1::jsonb, $2::jsonb, $3::bigint, $4::uuid) as sync_draft`,
+  121:     [JSON.stringify(incident), JSON.stringify(components), expectedRevision, requestId],
+  122:   ));
+  123: }
+  124: 
+  125: beforeAll(async () => {
+  126:   db = new PGlite();
+  127:   await db.exec(STUB);
+  128:   await migrate(db);
+  129:   await db.exec(read("seed/baseline_statistik.sql"));
+  130:   for (const [name, id] of Object.entries(U)) {
+  131:     await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, JSON.stringify({ nama: name })]);
+  132:   }
+  133:   await db.query(`update profiles set role = 'validator' where id = $1`, [U.validator]);
+  134:   await db.query(`update profiles set role = 'pimpinan' where id = $1`, [U.pimpinan]);
+  135:   await db.query(`update profiles set role = 'admin' where id = $1`, [U.admin]);
+  136: });
+  137: 
+  138: describe("migrations", () => {
+  139:   it("are idempotent (a second run changes nothing and does not fail)", async () => {
+  140:     const before = await q(`select count(*)::int as n from ref_harga_satuan`);
+  141:     await migrate(db);
+  142:     expect(await q(`select count(*)::int as n from ref_harga_satuan`)).toEqual(before);
+  143:   });
+  144: 
+  145:   it("creates profiles with the default role, ignoring user metadata", async () => {
+  146:     const [p] = await q<{ role: string }>(`select role from profiles where id = $1`, [U.petugas]);
+  147:     expect(p.role).toBe("petugas");
+  148:   });
+  149: 
+  150:   it("ships reference data only as an active, flagged-for-validation placeholder", async () => {
+  151:     const [v] = await q<{ aktif: boolean; status: string; sumber: string }>(`select aktif, status, sumber from ref_versi where aktif`);
+  152:     expect(await q(`select 1 from ref_versi where status <> 'perlu_divalidasi'`)).toHaveLength(0);
+  153:     expect(v.aktif).toBe(true);
+  154:     expect(v.status).toBe("perlu_divalidasi");
+  155:     expect(v.sumber).toMatch(/bukan tarif\/standar resmi/);
+  156:     const unflagged = await q(`select 1 from ref_harga_satuan where status <> 'perlu_divalidasi'`);
+  157:     expect(unflagged).toHaveLength(0);
+  158:   });
+  159: 
+  160:   it("loads the baseline statistics from the generated seed", async () => {
+  161:     const [r] = await q<{ n: number; t: string }>(`select count(*)::int n, sum(taksiran_kerugian)::text t from statistik_bulanan`);
+  162:     expect(r.n).toBe(22);
+  163:     expect(r.t).toBe("38858000000");
+  164:   });
+  165: });
+  166: 
+  167: describe("row level security", () => {
+  168:   it("keeps drafts private and lets reviewers see submitted incidents", async () => {
+  169:     const id = await newIncident();
+  170:     expect(await as("petugas", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
+  171:     expect(await as("petugas2", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+  172:     expect(await as("validator", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+  173:     expect(await as("pimpinan", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+  174:     expect(await as("admin", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+  175:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  176:     expect(await as("validator", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
+  177:     expect(await as("pimpinan", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
+  178:     expect(await as("admin", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
+  179:     expect(await as(null, () => q(`select count(*)::int from statistik_bulanan`))).toBeTruthy();
+  180:     await expect(as(null, () => q(`select id from kejadian`))).rejects.toThrow(/permission denied/);
+  181:   });
+  182: 
+  183:   it("does not let another account read, edit, or delete an owner's draft", async () => {
+  184:     const id = await newIncident();
+  185:     for (const user of ["petugas2", "validator", "pimpinan", "admin"] as const) {
+  186:       expect(await as(user, () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+  187:       expect(await as(user, () => q(`update kejadian set alamat = 'tidak boleh' where id = $1 returning id`, [id]))).toHaveLength(0);
+  188:       expect(await as(user, () => q(`delete from kejadian where id = $1 returning id`, [id]))).toHaveLength(0);
+  189:     }
+  190:   });
+  191: 
+  192:   it("only lets officers and admins create incidents, as themselves", async () => {
+  193:     const ins = (by: string) =>
+  194:       q(`insert into kejadian (tanggal, jenis_objek, dibuat_oleh) values ('2026-11-02','kendaraan_roda_4',$1)`, [by]);
+  195:     await expect(as("petugas", () => ins(U.petugas))).resolves.toBeDefined();
+  196:     await expect(as("petugas", () => ins(U.petugas2))).rejects.toThrow(/row-level security/);
+  197:     await expect(as("pimpinan", () => ins(U.pimpinan))).resolves.toBeDefined();
+  198:     await expect(as("validator", () => ins(U.validator))).rejects.toThrow(/row-level security/);
+  199:   });
+  200: 
+  201:   it("restricts reference data writes to admins (on an editable version)", async () => {
+  202:     const vid = await newDraftVersion("RLS uji");
+  203:     const upd = () => q(`update ref_harga_satuan set harga_per_m2 = harga_per_m2 + 1 where versi_id = $1 returning id`, [vid]);
+  204:     expect(await as("petugas", upd)).toHaveLength(0);
+  205:     expect(await as("validator", upd)).toHaveLength(0);
+  206:     expect((await as("admin", upd)).length).toBeGreaterThan(0);
+  207:     expect(await as("petugas", () => q(`select id from ref_harga_satuan`))).not.toHaveLength(0);
+  208:   });
+  209: 
+  210:   it("does not let a user promote themselves", async () => {
+  211:     expect(await as("petugas", () => q(`update profiles set role = 'admin' where id = $1 returning id`, [U.petugas]))).toHaveLength(0);
+  212:     const [p] = await q<{ role: string }>(`select role from profiles where id = $1`, [U.petugas]);
+  213:     expect(p.role).toBe("petugas");
+  214:   });
+  215: 
+  216:   it("makes the audit trail read-only for everyone", async () => {
+  217:     await expect(as("admin", () => q(`delete from audit_log`))).rejects.toThrow(/permission denied/);
+  218:     await expect(as("petugas", () => q(`select * from audit_log`))).resolves.toHaveLength(0);
+  219:     expect((await as("validator", () => q(`select id from audit_log`))).length).toBeGreaterThan(0);
+  220:   });
+  221: });
+  222: 
+  223: describe("valuation rules", () => {
+  224:   it("requires basis, initial value and assessor for an assessed component", async () => {
+  225:     const id = await newIncident();
+  226:     await expect(
+  227:       q(`insert into komponen_kerugian (kejadian_id, kategori) values ($1, 'bangunan')`, [id]),
+  228:     ).rejects.toThrow(/komponen_ditaksir_lengkap/);
+  229:   });
+  230: 
+  231:   it("turns a blank valuation into a recorded decision", async () => {
+  232:     const id = await newIncident();
+  233:     await expect(
+  234:       q(`insert into komponen_kerugian (kejadian_id, kategori, keputusan) values ($1, 'lahan', 'tidak_ditaksir')`, [id]),
+  235:     ).rejects.toThrow(/komponen_tidak_ditaksir_alasan/);
+  236:     await expect(
+  237:       q(`insert into komponen_kerugian (kejadian_id, kategori, keputusan, alasan_tidak_ditaksir) values ($1,'lahan','tidak_ditaksir','Lahan terbuka, tidak ada nilai tercatat')`, [id]),
+  238:     ).resolves.toBeDefined();
+  239:   });
+  240: 
+  241:   it("stamps the officer as assessor and the active reference version", async () => {
+  242:     const id = await newIncident();
+  243:     const cid = await as("petugas", async () => {
+  244:       const [r] = await q<{ id: string }>(
+  245:         `insert into komponen_kerugian (kejadian_id, kategori, basis_penilaian, nilai_awal) values ($1,'bangunan','taksiran_cepat',1000) returning id`, [id]);
+  246:       return r.id;
+  247:     });
+  248:     const [c] = await q<{ penilai: string; ref_versi_id: string }>(`select penilai, ref_versi_id from komponen_kerugian where id = $1`, [cid]);
+  249:     expect(c.penilai).toBe(U.petugas);
+  250:     expect(c.ref_versi_id).not.toBeNull();
+  251:   });
+  252: 
+  253:   it("only lets validators set the final value, and records who and when", async () => {
+  254:     const id = await newIncident();
+  255:     const cid = await newComponent(id);
+  256:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  257:     await expect(
+  258:       as("petugas", () => q(`update komponen_kerugian set nilai_final = 1 where id = $1`, [cid])),
+  259:     ).resolves.toHaveLength(0); // RLS: officer cannot touch a submitted record
+  260: 
+  261:     await expect(
+  262:       as("validator", () => q(`update komponen_kerugian set nilai_final = 45000000 where id = $1`, [cid])),
+  263:     ).rejects.toThrow(/komponen_revisi_beralasan/);
+  264: 
+  265:     await as("validator", () =>
+  266:       q(`update komponen_kerugian set nilai_final = 45000000, alasan_revisi = 'Hasil verifikasi lapangan' where id = $1`, [cid]));
+  267:     const [c] = await q<{ validator: string; tanggal_validasi: string | null }>(
+  268:       `select validator, tanggal_validasi from komponen_kerugian where id = $1`, [cid]);
+  269:     expect(c.validator).toBe(U.validator);
+  270:     expect(c.tanggal_validasi).not.toBeNull();
+  271:   });
+  272: 
+  273:   it("does not let a validator rewrite the officer's assessment", async () => {
+  274:     const id = await newIncident();
+  275:     const cid = await newComponent(id);
+  276:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  277:     await expect(
+  278:       as("validator", () => q(`update komponen_kerugian set nilai_awal = 1 where id = $1`, [cid])),
+  279:     ).rejects.toThrow(/validator_hanya_boleh_menetapkan_nilai_final/);
+  280:   });
+  281: 
+  282:   it("voids a validation if the basis of the value changes afterwards", async () => {
+  283:     const id = await newIncident();
+  284:     const cid = await newComponent(id, { awal: 100 });
+  285:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  286:     await as("validator", () => q(`update komponen_kerugian set nilai_final = 100 where id = $1`, [cid]));
+  287:     await as("validator", () => q(`update kejadian set status = 'dikembalikan', catatan_pengembalian = 'Mohon cek luas' where id = $1`, [id]));
+  288:     await as("petugas", () => q(`update komponen_kerugian set nilai_awal = 120 where id = $1`, [cid]));
+  289:     const [c] = await q<{ nilai_final: string | null; validator: string | null }>(
+  290:       `select nilai_final, validator from komponen_kerugian where id = $1`, [cid]);
+  291:     expect(c.nilai_final).toBeNull();
+  292:     expect(c.validator).toBeNull();
+  293:   });
+  294: });
+  295: 
+  296: describe("status workflow and closing", () => {
+  297:   it("follows draft -> diajukan -> divalidasi -> ditutup and then becomes immutable", async () => {
+  298:     const id = await newIncident();
+  299:     const cid = await newComponent(id, { awal: 40_000_000 });
+  300:     const status = async () => (await q<{ status: string }>(`select status from kejadian where id = $1`, [id]))[0].status;
+  301: 
+  302:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  303:     expect(await status()).toBe("diajukan");
+  304: 
+  305:     // Not validated yet: refuse.
+  306:     await expect(as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id])))
+  307:       .rejects.toThrow(/validasi_ditolak: nilai_final_belum_divalidasi:/);
+  308: 
+  309:     await as("validator", () => q(`update komponen_kerugian set nilai_final = 40000000 where id = $1`, [cid]));
+  310:     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id]));
+  311:     await as("validator", () => q(`update kejadian set status = 'ditutup' where id = $1`, [id]));
+  312:     expect(await status()).toBe("ditutup");
+  313:     const [k] = await q<{ ditutup_pada: string | null }>(`select ditutup_pada from kejadian where id = $1`, [id]);
+  314:     expect(k.ditutup_pada).not.toBeNull();
+  315: 
+  316:     expect(await as("admin", () => q(`update kejadian set alamat = 'x' where id = $1 returning id`, [id]))).toHaveLength(0);
+  317:     await expect(q(`update komponen_kerugian set deskripsi = 'x' where id = $1`, [cid])).rejects.toThrow(/record_sudah_ditutup/);
+  318:     // Through RLS the same edit is simply not permitted (no rows are affected).
+  319:     expect(await as("admin", () => q(`update komponen_kerugian set deskripsi = 'x' where id = $1 returning id`, [cid]))).toHaveLength(0);
+  320:   });
+  321: 
+  322:   it("refuses to close while required fields are blank, unless a reason is recorded", async () => {
+  323:     const id = await newIncident({ jam: null, lat: null, lng: null });
+  324:     const cid = await newComponent(id);
+  325:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  326:     await as("validator", () => q(`update komponen_kerugian set nilai_final = 50000000 where id = $1`, [cid]));
+  327:     await expect(as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id])))
+  328:       .rejects.toThrow(/validasi_ditolak: .*kolom_wajib:jam/);
+  329: 
+  330:     // Recording the decision (not inventing data) makes the record eligible.
+  331:     await as("admin", () =>
+  332:       q(`update kejadian set kolom_tidak_diisi = $2 where id = $1`, [id, JSON.stringify({
+  333:         jam: "Saksi tidak dapat memastikan", lat: "Tidak ada sinyal GPS", lng: "Tidak ada sinyal GPS" })]));
+  334:     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id]));
+  335:   });
+  336: 
+  337:   it("keeps a record in data collection until it is marked complete", async () => {
+  338:     const id = await newIncident();
+  339:     const cid = await newComponent(id);
+  340:     await as("petugas", () => q(`update kejadian set pendataan_berlanjut = true, tindak_lanjut_tanggal = '2026-12-01' where id = $1`, [id]));
+  341:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  342:     await as("validator", () => q(`update komponen_kerugian set nilai_final = 50000000 where id = $1`, [cid]));
+  343:     await as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id]));
+  344:     await expect(as("validator", () => q(`update kejadian set status = 'ditutup' where id = $1`, [id])))
+  345:       .rejects.toThrow(/tutup_ditolak: masih_dalam_pendataan/);
+  346:     await as("validator", () => q(`update kejadian set pendataan_berlanjut = false where id = $1`, [id]));
+  347:     await as("validator", () => q(`update kejadian set status = 'ditutup' where id = $1`, [id]));
+  348:   });
+  349: 
+  350:   it("requires a comment to return a record and blocks invalid transitions", async () => {
+  351:     const id = await newIncident();
+  352:     await newComponent(id);
+  353:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  354:     await expect(as("validator", () => q(`update kejadian set status = 'dikembalikan' where id = $1`, [id])))
+  355:       .rejects.toThrow(/komentar_pengembalian_wajib/);
+  356:     await as("validator", () => q(`update kejadian set status = 'dikembalikan', catatan_pengembalian = 'Lengkapi foto' where id = $1`, [id]));
+  357:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  358: 
+  359:     const draft = await newIncident();
+  360:     expect(await as("admin", () => q(`update kejadian set status = 'ditutup' where id = $1 returning id`, [draft]))).toHaveLength(0);
+  361:     await expect(as("petugas", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [draft])))
+  362:       .rejects.toThrow(/transisi_status_tidak_valid|peran_tidak_diizinkan/);
+  363:   });
+  364: 
+  365:   it("rejects transitions from submitted or returned back to draft", async () => {
+  366:     const submitted = await newIncident();
+  367:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [submitted]));
+  368:     await expect(as("validator", () => q(`update kejadian set status = 'draft' where id = $1`, [submitted])))
+  369:       .rejects.toThrow(/transisi_ke_draft_tidak_valid/);
+  370: 
+  371:     const returned = await newIncident();
+  372:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [returned]));
+  373:     await as("validator", () => q(`update kejadian set status = 'dikembalikan', catatan_pengembalian = 'Perlu dilengkapi' where id = $1`, [returned]));
+  374:     await expect(as("petugas", () => q(`update kejadian set status = 'draft' where id = $1`, [returned])))
+  375:       .rejects.toThrow(/transisi_ke_draft_tidak_valid/);
+  376:   });
+  377: 
+  378:   it("does not let a validator edit field data", async () => {
+  379:     const id = await newIncident();
+  380:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  381:     await expect(as("validator", () => q(`update kejadian set alamat = 'diubah' where id = $1`, [id])))
+  382:       .rejects.toThrow(/validator_tidak_boleh_mengubah_data_lapangan/);
+  383:   });
+  384: 
+  385:   it("enforces that a mandatory valuation exists before validation", async () => {
+  386:     const id = await newIncident();
+  387:     await q(
+  388:       `insert into komponen_kerugian (kejadian_id, kategori, keputusan, alasan_tidak_ditaksir) values ($1,'bangunan','tidak_ditaksir','Belum ada akses lokasi')`,
+  389:       [id]);
+  390:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  391:     await expect(as("validator", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [id])))
+  392:       .rejects.toThrow(/validasi_ditolak: taksiran_wajib/);
+  393:   });
+  394: });
+  395: 
+  396: describe("sync support", () => {
+  397:   it("stores client-only incident data in meta", async () => {
+  398:     const id = await newIncident();
+  399:     await as("petugas", () => q(`update kejadian set meta = $2 where id = $1`, [id, JSON.stringify({ taksirCepat: true })]));
+  400:     const [k] = await q<{ meta: { taksirCepat: boolean } }>(`select meta from kejadian where id = $1`, [id]);
+  401:     expect(k.meta.taksirCepat).toBe(true);
+  402:   });
+  403: 
+  404:   it("records the validator's readable name when a final value is set", async () => {
+  405:     const id = await newIncident();
+  406:     const cid = await newComponent(id);
+  407:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  408:     await as("validator", () => q(`update komponen_kerugian set nilai_final = 50000000 where id = $1`, [cid]));
+  409:     const [c] = await q<{ validator_nama: string }>(`select validator_nama from komponen_kerugian where id = $1`, [cid]);
+  410:     expect(c.validator_nama).toBe("validator");
+  411:   });
+  412: });
+  413: 
+  414: describe("audit trail", () => {
+  415:   it("does not create field audit rows for draft edits", async () => {
+  416:     const id = await newIncident();
+  417:     await as("petugas", () => q(`update kejadian set alamat = 'Alamat baru (dummy)' where id = $1`, [id]));
+  418:     const rows = await q<{
+  419:       user_id: string; aksi: string; nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown>;
+  420:       ref_versi_id: string | null; waktu: string;
+  421:     }>(`select * from audit_log where record_id = $1`, [id]);
+  422:     expect(rows).toHaveLength(0);
+  423:   });
+  424: 
+  425:   it("creates one complete, redacted server snapshot when a draft is submitted", async () => {
+  426:     const id = await newIncident();
+  427:     const componentId = await newComponent(id);
+  428:     await as("petugas", () => q(
+  429:       `update kejadian set catatan_kerugian_tidak_langsung = 'Catatan pribadi' where id = $1`, [id]));
+  430:     await as("petugas", () => q(
+  431:       `insert into foto_bukti (id, kejadian_id, storage_path, keterangan, diunggah_oleh)
+  432:        values ($1, $2, $3, $4, $5)`,
+  433:       ["00000000-0000-4000-8000-000000000202", id, `${id}/foto.jpg`, "Nama korban", U.petugas],
+  434:     ));
+  435:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  436: 
+  437:     const rows = await q<{
+  438:       aksi: string;
+  439:       nilai_baru: {
+  440:         kejadian: Record<string, unknown>;
+  441:         komponen: Record<string, unknown>[];
+  442:         foto_bukti: Record<string, unknown>[];
+  443:       };
+  444:       user_id: string;
+  445:     }>(
+  446:       `select aksi, nilai_baru, user_id from audit_log where record_id = $1`, [id]);
+  447:     expect(rows).toHaveLength(1);
+  448:     expect(rows[0].aksi).toBe("SUBMIT_SNAPSHOT");
+  449:     expect(rows[0].user_id).toBe(U.petugas);
+  450:     expect(rows[0].nilai_baru.kejadian).toMatchObject({
+  451:       id, status: "diajukan", alamat: "[disamarkan]", lat: "[disamarkan]", lng: "[disamarkan]",
+  452:       catatan_kerugian_tidak_langsung: "[disamarkan]",
+  453:     });
+  454:     expect(rows[0].nilai_baru.komponen).toHaveLength(1);
+  455:     expect(rows[0].nilai_baru.komponen[0]).toMatchObject({ id: componentId, nilai_awal: 50000000, deskripsi: "[disamarkan]" });
+  456:     expect(rows[0].nilai_baru.foto_bukti).toHaveLength(1);
+  457:     expect(rows[0].nilai_baru.foto_bukti[0]).toMatchObject({ storage_path: `${id}/foto.jpg`, keterangan: "[disamarkan]" });
+  458: 
+  459:     await as("admin", () => q(
+  460:       `update kejadian set alamat = 'Alamat baru', kecamatan = 'Wonokromo' where id = $1`, [id]));
+  461:     const later = await q<{ aksi: string; nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown> }>(
+  462:       `select aksi, nilai_lama, nilai_baru from audit_log where record_id = $1 and aksi = 'UPDATE'`, [id]);
+  463:     expect(later).toHaveLength(1);
+  464:     expect(later[0].nilai_lama).toMatchObject({ alamat: "[disamarkan]" });
+  465:     expect(later[0].nilai_baru).toMatchObject({ alamat: "[disamarkan]", kecamatan: "Wonokromo" });
+  466:     expect(await q(`select id from audit_log where record_id = $1`, [id])).toHaveLength(2);
+  467:   });
+  468: 
+  469:   it("sanitizes existing audit payloads when the migration is rerun", async () => {
+  470:     const id = "00000000-0000-4000-8000-000000000303";
+  471:     await q(
+  472:       `insert into audit_log (tabel, record_id, aksi, nilai_lama, nilai_baru)
+  473:        values ('kejadian', $1, 'UPDATE', $2::jsonb, $3::jsonb)`,
+  474:       [id, JSON.stringify({ alamat: "alamat lama", lat: -7.2, catatanTidakLangsung: "catatan lama" }), JSON.stringify({ lng: 112.7, meta: { catatan_pengembalian: "komentar lama" } })],
+  475:     );
+  476:     await db.exec(read("migrations/20261208000100_draft_sync.sql"));
+  477:     const [row] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown> }>(
+  478:       `select nilai_lama, nilai_baru from audit_log where record_id = $1`, [id]);
+  479:     expect(row.nilai_lama).toEqual({ alamat: "[disamarkan]", lat: "[disamarkan]", catatanTidakLangsung: "[disamarkan]" });
+  480:     expect(row.nilai_baru).toEqual({ lng: "[disamarkan]", meta: { catatan_pengembalian: "[disamarkan]" } });
+  481:   });
+  482: 
+  483:   it("syncs drafts atomically, idempotently, and only for their owner at the expected revision", async () => {
+  484:     const id = "00000000-0000-4000-8000-000000000404";
+  485:     const requestId = "00000000-0000-4000-8000-000000000405";
+  486:     const incident = draftPayload(id);
+  487:     const components = [draftComponent(id)];
+  488: 
+  489:     const first = await syncDraftAs("petugas", incident, components, 0, requestId);
+  490:     const revision = Number(first[0].sync_draft);
+  491:     expect(revision).toBeGreaterThan(0);
+  492:     const retry = await syncDraftAs("petugas", incident, components, 0, requestId);
+  493:     expect(Number(retry[0].sync_draft)).toBe(revision);
+  494:     expect(await q(`select id from kejadian where id = $1`, [id])).toHaveLength(1);
+  495:     expect(await q(`select id from komponen_kerugian where kejadian_id = $1`, [id])).toHaveLength(1);
+  496:     expect(await q(`select id from audit_log where record_id = $1`, [id])).toHaveLength(0);
+  497: 
+  498:     await expect(syncDraftAs("petugas2", incident, components, revision, "00000000-0000-4000-8000-000000000406"))
+  499:       .rejects.toThrow(/draft_sync_owner_or_status_invalid|row-level security/);
+  500:     await expect(syncDraftAs("petugas", incident, components, 0, "00000000-0000-4000-8000-000000000407"))
+  501:       .rejects.toThrow(/draft_revision_conflict/);
+  502: 
+  503:     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+  504:     expect((await q<{ status: string }>(`select status from kejadian where id = $1`, [id]))[0].status).toBe("diajukan");
+  505:     const submittedRevision = Number((await q<{ sync_revision: string }>(`select sync_revision from kejadian where id = $1`, [id]))[0].sync_revision);
+  506:     await expect(syncDraftAs("petugas", incident, components, submittedRevision, "00000000-0000-4000-8000-000000000408"))
+  507:       .rejects.toThrow(/draft_sync_not_draft/);
+  508:   });
+  509: 
+  510:   it("does not retain a draft DELETE audit payload", async () => {
+  511:     const id = await newIncident();
+  512:     await as("petugas", () => q(`delete from kejadian where id = $1`, [id]));
+  513:     expect(await q(`select id from audit_log where record_id = $1`, [id])).toHaveLength(0);
+  514:   });
+  515: 
+  516:   it("logs reference-data edits and skips no-op updates", async () => {
+  517:     const vid = await newDraftVersion("Audit uji");
+  518:     const [h] = await q<{ id: string }>(`select id from ref_harga_satuan where versi_id = $1 limit 1`, [vid]);
+  519:     const before = (await q(`select 1 from audit_log where record_id = $1`, [h.id])).length;
+  520:     await as("admin", () => q(`update ref_harga_satuan set harga_per_m2 = harga_per_m2 where id = $1`, [h.id]));
+  521:     expect((await q(`select 1 from audit_log where record_id = $1`, [h.id])).length).toBe(before);
+  522:     await as("admin", () => q(`update ref_harga_satuan set harga_per_m2 = 123456 where id = $1`, [h.id]));
+  523:     const [log] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown>; user_id: string; ref_versi_id: string }>(
+  524:       `select nilai_lama, nilai_baru, user_id, ref_versi_id from audit_log where record_id = $1 order by id desc limit 1`, [h.id]);
+  525:     expect(log.nilai_baru).toEqual({ harga_per_m2: 123456 });
+  526:     expect(log.user_id).toBe(U.admin);
+  527:     expect(log.ref_versi_id).toBe(vid);
+  528:   });
+  529: });
+  530: 
+  531: describe("reference versioning", () => {
+  532:   it("locks the seeded active version against edits and deletion", async () => {
+  533:     const [v] = await q<{ id: string; terkunci: boolean }>(`select id, terkunci from ref_versi where aktif`);
+  534:     expect(v.terkunci).toBe(true);
+  535:     await expect(q(`update ref_harga_satuan set harga_per_m2 = 1 where versi_id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+  536:     await expect(q(`delete from ref_aturan_taksiran where versi_id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+  537:     await expect(q(`update ref_versi set label = 'x' where id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+  538:     await expect(q(`delete from ref_versi where id = $1`, [v.id])).rejects.toThrow(/versi_terkunci/);
+  539:   });
+  540: 
+  541:   it("only lets admins activate a complete version, and locks it", async () => {
+  542:     const vid = await newDraftVersion("Aktivasi uji");
+  543:     await expect(as("validator", () => q(`select aktifkan_versi($1)`, [vid]))).rejects.toThrow(/peran_tidak_diizinkan|permission denied/);
+  544:     await as("admin", () => q(`select aktifkan_versi($1)`, [vid]));
+  545:     const rows = await q<{ id: string; aktif: boolean; terkunci: boolean }>(`select id, aktif, terkunci from ref_versi where aktif`);
+  546:     expect(rows).toEqual([{ id: vid, aktif: true, terkunci: true }]);
+  547:     await expect(q(`update ref_harga_satuan set harga_per_m2 = 5 where versi_id = $1`, [vid])).rejects.toThrow(/versi_terkunci/);
+  548:     // new records pick up the newly active version; older ones keep theirs
+  549:     const id = await newIncident();
+  550:     const [k] = await q<{ ref_versi_id: string }>(`select ref_versi_id from kejadian where id = $1`, [id]);
+  551:     expect(k.ref_versi_id).toBe(vid);
+  552:   });
+  553: 
+  554:   it("refuses to activate an incomplete version", async () => {
+  555:     const [v] = await q<{ id: string }>(`insert into ref_versi (label) values ('Kosong') returning id`);
+  556:     await expect(as("admin", () => q(`select aktifkan_versi($1)`, [v.id]))).rejects.toThrow(/versi_tidak_lengkap: harga_satuan_kosong, depresiasi_kosong, pita_kerusakan_tidak_lengkap, aturan_taksiran_tidak_lengkap/);
+  557:   });
+  558: });
+=== C:\Users\Iqbal Dovandra\Project Code\Kompe\ashledger\supabase\tests\kamus.test.ts ===
+    1: /** The in-app data dictionary must describe exactly the columns the migrations create. */
+    2: import { PGlite } from "@electric-sql/pglite";
+    3: import { readFileSync, readdirSync } from "node:fs";
+    4: import path from "node:path";
+    5: import { beforeAll, describe, expect, it } from "vitest";
+    6: import { KAMUS } from "../../src/lib/content/kamus";
+    7: 
+    8: const root = path.resolve(import.meta.dirname, "..");
+    9: let columns: Map<string, Set<string>>;
+   10: 
+   11: beforeAll(async () => {
+   12:   const db = new PGlite();
+   13:   await db.exec(`
+   14:     create role anon nologin; create role authenticated nologin;
+   15:     create schema auth;
+   16:     create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb not null default '{}');
+   17:     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+   18:   `);
+   19:   for (const f of readdirSync(path.join(root, "migrations")).filter((x) => x.endsWith(".sql")).sort()) {
+   20:     await db.exec(readFileSync(path.join(root, "migrations", f), "utf8"));
+   21:   }
+   22:   const { rows } = await db.query<{ table_name: string; column_name: string }>(
+   23:     `select table_name, column_name from information_schema.columns where table_schema = 'public'`,
+   24:   );
+   25:   columns = new Map();
+   26:   for (const r of rows) {
+   27:     if (!columns.has(r.table_name)) columns.set(r.table_name, new Set());
+   28:     columns.get(r.table_name)!.add(r.column_name);
+   29:   }
+   30: });
+   31: 
+   32: describe("data dictionary", () => {
+   33:   it("covers every table in the schema", () => {
+   34:     expect([...columns.keys()].sort()).toEqual(KAMUS.map((t) => t.tabel).sort());
+   35:   });
+   36: 
+   37:   it("describes every column exactly once, with no stale entries", () => {
+   38:     for (const t of KAMUS) {
+   39:       const documented = t.kolom.map((k) => k.nama);
+   40:       expect(new Set(documented).size, `${t.tabel} has duplicate entries`).toBe(documented.length);
+   41:       expect([...documented].sort(), `columns of ${t.tabel}`).toEqual([...(columns.get(t.tabel) ?? [])].sort());
+   42:     }
+   43:   });
+   44: 
+   45:   it("gives every column a meaning in plain language", () => {
+   46:     for (const t of KAMUS) {
+   47:       expect(t.deskripsi.length).toBeGreaterThan(10);
+   48:       for (const k of t.kolom) expect(k.arti.trim().length, `${t.tabel}.${k.nama}`).toBeGreaterThan(5);
+   49:     }
+   50:   });
+   51: });

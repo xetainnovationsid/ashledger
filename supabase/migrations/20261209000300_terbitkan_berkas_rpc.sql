@@ -1,5 +1,6 @@
 -- RPC to publish a verified document for a validated incident
 -- Only Validator/Admin can call this
+DROP FUNCTION IF EXISTS public.terbitkan_berkas(uuid);
 CREATE OR REPLACE FUNCTION terbitkan_berkas(p_kejadian_id uuid)
 RETURNS TABLE(
   id uuid,

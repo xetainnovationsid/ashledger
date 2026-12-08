@@ -166,7 +166,6 @@ export const KAMUS: TabelKamus[] = [
       id(),
       { nama: "kejadian_id", arti: "Kejadian terkait.", nilai: "UUID → kejadian" },
       { nama: "nomor_berkas", arti: "Nomor berkas terverifikasi (unik). Format: DPKP-AL-YYYY-NNNN (auto-generated).", nilai: "Teks", contoh: "DPKP-AL-2026-0001" },
-      { nama: "token", arti: "Token unik untuk verifikasi publik (64 hex chars). Gunakan untuk QR code.", nilai: "Teks (UUID pair tanpa dash)" },
       { nama: "snapshot_hash", arti: "SHA-256 hash snapshot saat publikasi (kejadian_id|ref_versi|validator|tanggal|komponen). Digunakan untuk verifikasi integritas: jika nilai diubah, hash tidak cocok.", nilai: "Teks (64 hex chars)" },
       { nama: "status", arti: "Status berkas: aktif atau dibatalkan.", nilai: "aktif, dibatalkan" },
       { nama: "diterbitkan_oleh", arti: "Validator atau admin yang menerbitkan.", nilai: "UUID → profiles" },
@@ -176,6 +175,15 @@ export const KAMUS: TabelKamus[] = [
       { nama: "tampilkan_nilai", arti: "Apakah nilai kerugian ditampilkan di halaman verifikasi publik. True jika persetujuan_korban_pada di kejadian IS NOT NULL.", nilai: "Ya atau tidak" },
       dibuat,
       { nama: "updated_at", arti: "Waktu perubahan terakhir.", nilai: "Tanggal dan jam" },
+    ],
+  },
+  {
+    tabel: "berkas_token",
+    judul: "Token berkas terverifikasi",
+    deskripsi: "Menyimpan token unik untuk verifikasi publik berkas terverifikasi. Tabel ini tidak dapat diakses langsung; token hanya diperoleh dari RPC terbitkan_berkas() dan digunakan dengan RPC verifikasi_berkas().",
+    kolom: [
+      { nama: "berkas_id", arti: "Berkas terkait.", nilai: "UUID → berkas_verifikasi (primary key)" },
+      { nama: "token", arti: "Token unik untuk verifikasi publik (64 hex chars). Gunakan untuk QR code.", nilai: "Teks (UUID pair tanpa dash)" },
     ],
   },
   {
