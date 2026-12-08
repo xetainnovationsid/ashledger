@@ -150,4 +150,17 @@ describe("service worker (public/sw.js)", () => {
     await expect(sw.run("install")).resolves.toBeUndefined();
     expect(await (await sw.caches.open("ashledger-v2-shell")).keys()).toEqual(["http://localhost/"]);
   });
+
+  it("does not cache /verifikasi page (token in URL must not be cached)", async () => {
+    const sw = boot({ online: () => true, pages: { "/verifikasi": "verify page" } });
+    await sw.run("install");
+    // Try to fetch /verifikasi with token - should NOT be cached
+    const res = await sw.run("fetch", { request: { url: "http://localhost/verifikasi?t=abc123def456", method: "GET", mode: "navigate" } });
+    // Should return undefined: service worker did not respondWith (lets browser fetch normally)
+    expect(res).toBeUndefined();
+    // Verify no /verifikasi entry in cache
+    const shell = await sw.caches.open("ashledger-v2-shell");
+    const shellKeys = await shell.keys();
+    expect(shellKeys.every((k) => !k.includes("/verifikasi"))).toBe(true);
+  });
 });

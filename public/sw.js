@@ -77,6 +77,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // never cache the API (Supabase) or other origins
 
+  // Public verification page: token is in URL query, never cache to prevent token exposure
+  if (url.pathname === "/verifikasi") return;
+
   if (request.mode === "navigate") {
     event.respondWith(handleNavigation(request));
     return;

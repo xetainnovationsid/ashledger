@@ -9,6 +9,7 @@ import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
 import { ReviewPanel } from "@/components/review-panel";
 import { Alert, Badge, Button, buttonClass, Card, CardHeader } from "@/components/ui";
+import { useOnline } from "@/components/pwa";
 import { can } from "@/lib/auth/permissions";
 import { assessIncident, KATEGORI_LABEL } from "@/lib/calc/assess";
 import { useActor, useReferenceFor } from "@/lib/db/hooks";
@@ -20,10 +21,18 @@ import { useSession } from "@/lib/auth/session";
 import { cleanVersionLabel, jenisLabel, penyebabLabel, STATUS_LABEL, formatNumber } from "@/lib/labels";
 import { ubahUrl } from "@/lib/routes";
 import { formatRupiah } from "@/lib/money";
+import { terbitkanBerkas } from "@/lib/verifikasi/terbitkan";
+import { buatQrDataUrl } from "@/lib/verifikasi/qr";
+import { getBaseUrl, buildVerifikasiUrl } from "@/lib/verifikasi/url";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 export function KejadianDetail({ id }: { id: string }) {
   const router = useRouter();
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [terbitBusy, setTerbitBusy] = useState(false);
+  const [terbitHasil, setTerbitHasil] = useState<{ nomor: string; url: string } | null>(null);
+  const [terbitError, setTerbitError] = useState<string | null>(null);
+  const online = useOnline();
   const { actor } = useActor();
   const { session } = useSession();
   const k = useLiveQuery(() => db().kejadian.get(id), [id], null);
@@ -46,6 +55,12 @@ export function KejadianDetail({ id }: { id: string }) {
   const editable = own && dapatDiubah(k.status);
   const finals = k.komponen.filter((c) => c.keputusan === "ditaksir" && c.nilaiFinal !== null);
   const totalFinal = finals.reduce((s, c) => s + (c.nilaiFinal as number), 0);
+  const bolehTerbit =
+    can(actor.role, "berkas.terbitkan") &&
+    session?.demo === false &&
+    !k.isDummy &&
+    (k.status === "divalidasi" || k.status === "ditutup") &&
+    k.syncState === "tersinkron";
   const row = (label: string, value: string) => (
     <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
       <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">{label}</dt>
@@ -171,6 +186,39 @@ export function KejadianDetail({ id }: { id: string }) {
         </section>
       ) : null}
 
+      {terbitHasil || terbitError ? (
+        <Alert
+          role="status"
+          tone={terbitError ? "notice" : "success"}
+          title={
+            terbitError
+              ? "Terjadi kesalahan"
+              : "Berkas terverifikasi diterbitkan"
+          }
+        >
+          {terbitError
+            ? terbitError
+            : `No. ${terbitHasil?.nomor}. PDF sudah diunduh, QR ada di bagian Verifikasi Keaslian. `}
+          {terbitHasil?.url && (
+            <a href={terbitHasil.url} target="_blank" rel="noopener noreferrer" className="underline">
+              Lihat tautan verifikasi
+            </a>
+          )}
+        </Alert>
+      ) : null}
+
+      {!bolehTerbit &&
+      can(actor.role, "berkas.terbitkan") &&
+      session?.demo === false &&
+      !k.isDummy &&
+      (k.status === "divalidasi" || k.status === "ditutup") ? (
+        <p className="text-sm text-muted">Sinkronkan kejadian ke server dulu sebelum menerbitkan berkas.</p>
+      ) : null}
+
+      {!online && bolehTerbit ? (
+        <p className="text-sm text-muted">Perlu koneksi internet untuk menerbitkan berkas terverifikasi.</p>
+      ) : null}
+
       <div className="flex flex-wrap gap-3">
         {editable ? <Link href={ubahUrl(k.id)} className={buttonClass()}>Lanjutkan pengisian</Link> : null}
         {editable && k.pendataanBerlanjut ? (
@@ -198,6 +246,45 @@ export function KejadianDetail({ id }: { id: string }) {
             }}
           >
             {pdfBusy ? "Menyusun PDF…" : "Unduh laporan PDF"}
+          </Button>
+        ) : null}
+        {bolehTerbit && online ? (
+          <Button
+            variant="secondary"
+            disabled={terbitBusy}
+            onClick={async () => {
+              setTerbitError(null);
+              setTerbitHasil(null);
+              setTerbitBusy(true);
+              let nomor: string | null = null;
+              try {
+                const base = getBaseUrl();
+                if (!base) {
+                  setTerbitError("Alamat publik aplikasi belum diatur (NEXT_PUBLIC_APP_URL). Berkas belum diterbitkan.");
+                  return;
+                }
+                const hasil = await terbitkanBerkas(supabaseBrowser(), k.id);
+                if (!hasil.ok) {
+                  setTerbitError(hasil.pesan);
+                  return;
+                }
+                nomor = hasil.nomor;
+                const url = buildVerifikasiUrl(base, hasil.token);
+                const qrDataUrl = await buatQrDataUrl(url);
+                await downloadReport(k, { nomor: hasil.nomor, url, qrDataUrl });
+                setTerbitHasil({ nomor: hasil.nomor, url });
+              } catch {
+                setTerbitError(
+                  nomor
+                    ? `Berkas sudah diterbitkan (No. ${nomor}) tetapi PDF gagal dibuat. Tekan tombol lagi untuk mengulang.`
+                    : "Berkas belum dapat diterbitkan. Coba lagi nanti.",
+                );
+              } finally {
+                setTerbitBusy(false);
+              }
+            }}
+          >
+            {terbitBusy ? "Menerbitkan…" : "Terbitkan berkas terverifikasi"}
           </Button>
         ) : null}
         <Link href="/kejadian" className={buttonClass("ghost")}>Kembali ke daftar</Link>

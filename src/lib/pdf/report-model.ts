@@ -12,6 +12,13 @@ export interface ReportPhoto {
   keterangan: string;
 }
 
+/** Verification block of a published, verifiable record. */
+export interface ReportVerifikasi {
+  nomor: string;
+  url: string;
+  qrDataUrl: string;
+}
+
 export interface ReportComponent {
   judul: string;
   ditaksir: boolean;
@@ -60,6 +67,8 @@ export interface ReportModel {
   catatan: { oleh: string; waktu: string; isi: string }[];
   referensi: { label: string; status: string; sumber: string };
   metodologi: string[];
+  /** Published verification document: nomor berkas, URL, and QR code data URL. Null if not published. */
+  verifikasi: ReportVerifikasi | null;
 }
 
 export const METODOLOGI_SINGKAT = [
@@ -83,6 +92,7 @@ export function buildReportModel(
   foto: ReportPhoto[],
   komentar: KomentarLocal[],
   nowIso: string,
+  verifikasi: ReportVerifikasi | null = null,
 ): ReportModel {
   if (k.status === "draft") throw new Error("Laporan PDF tersedia setelah kejadian diajukan.");
   const a = assessIncident(k.jenisObjek, k.komponen, ref);
@@ -170,5 +180,14 @@ export function buildReportModel(
       sumber: ref.versi.sumber,
     },
     metodologi: METODOLOGI_SINGKAT,
+    verifikasi,
   };
+}
+
+/** Splits text into fixed-width lines so a long URL can be printed without overflowing the page. */
+export function pecahBaris(teks: string, panjang: number): string[] {
+  if (!(panjang > 0)) throw new Error("panjang harus lebih dari 0");
+  const baris: string[] = [];
+  for (let i = 0; i < teks.length; i += panjang) baris.push(teks.slice(i, i + panjang));
+  return baris;
 }

@@ -1,9 +1,10 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
 import { ReportDocument } from "@/components/pdf/report-document";
+import { buatQrDataUrl } from "@/lib/verifikasi/qr";
 import { buildDemoIncidents } from "../demo-seed";
 import { PLACEHOLDER_REFERENCE as REF } from "../ref/placeholder";
-import { buildReportModel } from "./report-model";
+import { buildReportModel, pecahBaris } from "./report-model";
 
 const NOW = "2026-11-01T03:00:00.000Z";
 const incidents = buildDemoIncidents(REF, NOW);
@@ -99,5 +100,31 @@ describe("report PDF", () => {
       const buf = await renderToBuffer(ReportDocument({ m: buildReportModel(k, REF, [], [], NOW) }));
       expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     }
+  });
+
+  const VERIF_URL = "https://contoh.test/verifikasi?t=" + "a".repeat(64);
+
+  it("model carries the verification block only when given", () => {
+    expect(buildReportModel(byNo(1), REF, [], [], NOW).verifikasi).toBeNull();
+    const v = { nomor: "DPKP-AL-2026-0001", url: VERIF_URL, qrDataUrl: PIXEL };
+    expect(buildReportModel(byNo(1), REF, [], [], NOW, v).verifikasi).toEqual(v);
+  });
+
+  it("renders a valid, larger PDF when a real QR code is embedded", async () => {
+    const tanpa = await renderToBuffer(ReportDocument({ m: buildReportModel(byNo(1), REF, [], [], NOW) }));
+    const qrDataUrl = await buatQrDataUrl(VERIF_URL);
+    const m = buildReportModel(byNo(1), REF, [], [], NOW, { nomor: "DPKP-AL-2026-0001", url: VERIF_URL, qrDataUrl });
+    const dengan = await renderToBuffer(ReportDocument({ m }));
+    expect(tanpa.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(dengan.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(dengan.length).toBeGreaterThan(tanpa.length);
+  });
+
+  it("pecahBaris splits without losing characters", () => {
+    const baris = pecahBaris(VERIF_URL, 48);
+    expect(baris.join("")).toBe(VERIF_URL);
+    expect(baris.every((b) => b.length <= 48)).toBe(true);
+    expect(baris.length).toBeGreaterThan(1);
+    expect(() => pecahBaris("abc", 0)).toThrow();
   });
 });

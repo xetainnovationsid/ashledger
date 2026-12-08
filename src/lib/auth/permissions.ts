@@ -7,7 +7,8 @@ export type Action =
   | "referensi.ubah" // reference data and rules
   | "pengguna.kelola" // view users, last login, and assign roles
   | "audit.lihat"
-  | "dashboard.lihat";
+  | "dashboard.lihat"
+  | "berkas.terbitkan"; // issue a verifiable document with token and QR
 
 const MATRIX: Record<Action, Role[]> = {
   "kejadian.buat": ["petugas", "pimpinan", "admin", "system_admin"],
@@ -17,6 +18,7 @@ const MATRIX: Record<Action, Role[]> = {
   "pengguna.kelola": ["pimpinan", "system_admin"],
   "audit.lihat": ["validator", "pimpinan", "admin", "system_admin"],
   "dashboard.lihat": ["pimpinan", "validator", "admin", "system_admin"],
+  "berkas.terbitkan": ["validator", "admin"],
 };
 
 /**

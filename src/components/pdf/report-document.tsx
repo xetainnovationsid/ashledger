@@ -1,7 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { cleanVersionLabel } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
-import type { ReportFigures, ReportModel } from "@/lib/pdf/report-model";
+import { pecahBaris, type ReportFigures, type ReportModel } from "@/lib/pdf/report-model";
 
 const C = {
   black: "#000000",
@@ -119,6 +119,12 @@ const s = StyleSheet.create({
   },
   bullet: { marginBottom: 4, marginLeft: 4 },
   divider: { height: 0.5, backgroundColor: C.border, marginVertical: 6 },
+  qrSection: { marginTop: 12, flexDirection: "row", gap: 12, alignItems: "center" },
+  qrBox: { width: 90, height: 90, borderWidth: 1, borderColor: C.border, padding: 4, backgroundColor: C.white },
+  qrImage: { width: "100%", height: "100%" },
+  qrText: { flex: 1 },
+  qrLabel: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.muted, marginBottom: 3, textTransform: "uppercase" },
+  qrValue: { fontSize: 10, fontFamily: "Helvetica-Bold", color: C.black, lineHeight: 1.3 },
 });
 
 const Row = ({ label, value }: { label: string; value: string }) => (
@@ -193,7 +199,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
         <Text style={s.h2}>Perkiraan Kerugian Materiil</Text>
         <Text style={{ ...s.muted, marginBottom: 8 }}>
           Bangunan dan isi dihitung terpisah dengan subtotal masing-masing. Hasil ditampilkan sebagai rentang
-          menurut data referensi <Text style={s.strong}>”{cleanVersionLabel(m.referensi.label)}”</Text>.
+          menurut data referensi <Text style={s.strong}>{String.fromCharCode(0x201c)}{cleanVersionLabel(m.referensi.label)}{String.fromCharCode(0x201d)}</Text>.
         </Text>
 
         {m.kelompok.length === 0 ? <Text style={[s.muted, { marginTop: 6 }]}>Belum ada komponen yang dapat dihitung.</Text> : null}
@@ -295,6 +301,34 @@ export function ReportDocument({ m }: { m: ReportModel }) {
             <Row label="Tanggal" value={m.validasi.tanggal} />
           </View>
         ) : <Text style={s.muted}>⊘ Belum divalidasi</Text>}
+
+        {m.verifikasi ? (
+          <>
+            <Text style={s.h2}>Verifikasi Keaslian</Text>
+            <View style={[s.card, s.cardSoft]} wrap={false}>
+              <View style={s.qrSection}>
+                <View style={s.qrBox}>
+                  {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt prop */}
+                  <Image src={m.verifikasi.qrDataUrl} style={s.qrImage} />
+                </View>
+                <View style={s.qrText}>
+                  <Text style={s.qrLabel}>Nomor Berkas</Text>
+                  <Text style={s.qrValue}>{m.verifikasi.nomor}</Text>
+                  <Text style={[s.muted, { marginTop: 6, fontSize: 8, lineHeight: 1.4 }]}>
+                    Pindai kode QR atau buka alamat di bawah untuk memeriksa keaslian dan status berkas ini.
+                  </Text>
+                  {pecahBaris(m.verifikasi.url, 48).map((baris, i) => (
+                    <Text key={i} style={{ fontFamily: "Courier", fontSize: 7, color: C.text }}>{baris}</Text>
+                  ))}
+                  <Text style={[s.muted, { marginTop: 6, fontSize: 8, lineHeight: 1.4 }]}>
+                    Bila data kejadian berubah setelah berkas diterbitkan, halaman verifikasi akan menampilkan status berubah atau dibatalkan.
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </>
+        ) : null}
+
         {m.catatan.length > 0 ? (
           <View style={{ marginTop: 8 }}>
             <Text style={{ ...s.strong, marginBottom: 4 }}>Catatan & Diskusi</Text>
