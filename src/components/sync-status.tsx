@@ -1,11 +1,21 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, cn } from "@/components/ui";
 import { useOnline } from "@/components/pwa";
 import { useSync } from "@/lib/sync/client";
 
 export const STALE_SYNC_MS = 10 * 60 * 1000;
+
+function formatPendingDuration(elapsedMs: number): string {
+  const totalMinutes = Math.max(1, Math.floor(elapsedMs / 60_000));
+  if (totalMinutes >= 60) {
+    const hours = Math.floor(totalMinutes / 60);
+    return `${hours} jam`;
+  }
+  return `${totalMinutes} menit`;
+}
 
 /** Small status line: where this device's data stands relative to the server. */
 export function SyncStatus() {
@@ -25,37 +35,55 @@ export function SyncStatus() {
 
   if (!s.enabled) {
     return (
-      <span className="text-xs text-muted" title="Data tersimpan di perangkat ini. Sinkronisasi aktif setelah Supabase dikonfigurasi dan masuk dengan akun sungguhan.">
+      <span className="shrink-0 text-xs text-muted" title="Data tersimpan di perangkat ini. Sinkronisasi aktif setelah Supabase dikonfigurasi dan masuk dengan akun sungguhan.">
         <Badge tone="neutral">Mode lokal</Badge>
       </span>
     );
   }
   const pendingSince = s.oldestPendingAt ? Date.parse(s.oldestPendingAt) : null;
-  const elapsed = pendingSince !== null && now !== null ? now - pendingSince : 0;
-  const pendingMinutes = pendingSince === null ? 0 : Math.max(1, Math.floor(elapsed / 60_000));
+  const elapsed = pendingSince !== null && now !== null ? Math.max(0, now - pendingSince) : 0;
+  const pendingLabel = pendingSince === null ? "" : formatPendingDuration(elapsed);
   const stale = pendingSince !== null && now !== null && elapsed >= STALE_SYNC_MS;
   const syncedAt = s.latestSyncedAt ?? s.lastSyncAt;
   const syncedTime = syncedAt
     ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(syncedAt))
     : null;
   const status = !online
-    ? "Offline, tersimpan di perangkat"
+    ? "Offline · tersimpan lokal"
     : s.busy
       ? "Menyinkronkan…"
       : s.pending > 0
-        ? stale || s.lastError ? `Belum tersinkron (${pendingMinutes} menit)` : "Menyimpan…"
+        ? stale || s.lastError
+          ? `Belum tersinkron (${pendingLabel})`
+          : "Menyimpan…"
         : s.lastError
-          ? "Sinkronisasi belum berhasil"
+          ? "Gagal sinkron"
           : syncedTime
-            ? `Tersinkron pukul ${syncedTime}`
+            ? `Tersinkron ${syncedTime}`
             : "Belum tersinkron";
+
+  const detailTitle = stale
+    ? `Ada ${s.pending} perubahan yang belum terkirim.`
+    : s.lastError
+      ? "Sinkronisasi belum berhasil. Klik Sinkron untuk mencoba lagi."
+      : undefined;
+
   return (
-    <span className="flex flex-wrap items-center gap-2 text-sm">
-      {s.conflicts > 0 ? <Badge tone="notice">{s.conflicts} perlu dipilih (konflik)</Badge> : null}
-      <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
-      {stale ? <span role="status" className="text-xs text-notice-fg">Ada {s.pending} perubahan yang belum terkirim.</span> : null}
-      <Button variant="ghost" className="min-h-11 px-3" disabled={s.busy || !online} onClick={s.syncNow}>
-        {s.busy ? "Menyinkronkan…" : "Sinkron sekarang"}
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+      {s.conflicts > 0 ? <Badge tone="notice">{s.conflicts} konflik</Badge> : null}
+      <span role="status" title={detailTitle}>
+        <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="min-h-9 shrink-0 whitespace-nowrap px-2.5 text-xs"
+        disabled={s.busy || !online}
+        onClick={s.syncNow}
+        title="Sinkronkan perubahan sekarang"
+      >
+        <RefreshCw className={cn("size-3.5", s.busy && "animate-spin")} aria-hidden="true" />
+        <span>{s.busy ? "Sinkron…" : "Sinkron"}</span>
       </Button>
     </span>
   );
