@@ -11,6 +11,7 @@ export default function PanduanPage() {
         eyebrow="Dokumentasi · Panduan Lapangan"
         title="Panduan petugas"
         description="Penilaian dampak tidak memerlukan keahlian teknik sipil: pilih gambaran yang paling sesuai, catat dasarnya, dan biarkan validator meninjau."
+        back="/"
       />
       <PanduanView />
     </div>

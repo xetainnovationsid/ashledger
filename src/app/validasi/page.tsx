@@ -12,6 +12,7 @@ export default function ValidasiPage() {
         eyebrow="Operasional · Validasi Penilaian"
         title="Validasi"
         description="Tinjau nilai yang diajukan petugas, periksa dasar perhitungan, tetapkan nilai final, lalu validasi atau kembalikan dengan komentar."
+        back="/"
       />
       <RequireRole action="validasi.tinjau">
         <ValidasiQueue />

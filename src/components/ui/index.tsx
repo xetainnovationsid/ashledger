@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { clsx, type ClassValue } from "clsx";
-import { Search, X } from "lucide-react";
+import { ArrowLeft, Search, X } from "lucide-react";
+import Link from "next/link";
 import { twMerge } from "tailwind-merge";
 import type {
   ButtonHTMLAttributes,
@@ -46,6 +47,22 @@ export const buttonClass = (
   variant: VariantProps<typeof button>["variant"] = "primary",
   size: VariantProps<typeof button>["size"] = "md",
 ) => button({ variant, size });
+
+export function BackButton({ href = "/" }: { href?: string }) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        button({ variant: "secondary", size: "sm" }),
+        "inline-flex gap-1.5",
+      )}
+      aria-label="Kembali"
+    >
+      <ArrowLeft className="size-4" />
+      <span>Kembali</span>
+    </Link>
+  );
+}
 
 /** Uniform input, select dropdown, and textarea styling with generous 48px field touch targets. */
 export const inputClass =
@@ -248,16 +265,19 @@ export function PageHeader({
   title,
   description,
   actions,
+  back,
   className,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  back?: string;
   className?: string;
 }) {
   return (
     <header className={cn("border-b border-border/80 pb-6", className)}>
+      {back && <div className="mb-4"><BackButton href={back} /></div>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           {eyebrow ? (

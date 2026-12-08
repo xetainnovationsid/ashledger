@@ -13,6 +13,7 @@ export default function PenggunaPage() {
         eyebrow="System Admin · Akses & Pengguna"
         title="Manajemen pengguna"
         description="Lihat daftar akun terdaftar, aktivitas login terakhir, dan atur peran pengguna secara aman."
+        back="/"
         actions={
           <Link href="/admin/referensi" className={buttonClass("secondary", "sm")}>
             Data referensi

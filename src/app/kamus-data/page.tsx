@@ -11,6 +11,7 @@ export default function KamusPage() {
         eyebrow="Dokumentasi · Struktur Data"
         title="Kamus data"
         description="Arti setiap kolom yang dicatat Ashledger. Kamus ini dicocokkan otomatis dengan skema database, sehingga tidak ada kolom yang tidak dijelaskan. Kekosongan pada kolom wajib dicatat sebagai keputusan beserta alasannya, bukan dibiarkan hilang."
+        back="/"
       />
       <KamusView />
     </div>

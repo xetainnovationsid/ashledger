@@ -11,6 +11,7 @@ export default function MetodologiPage() {
         eyebrow="Dokumentasi · Metodologi"
         title="Metodologi penilaian"
         description="Rumus, asumsi, dan dasar pedoman di balik setiap angka, agar dasar hitungannya dapat dipahami dan diperiksa."
+        back="/"
       />
       <MetodologiView />
     </div>
