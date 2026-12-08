@@ -10,6 +10,7 @@ import {
   type StoryChapter,
 } from "@/components/home-interactive";
 import { Reveal } from "@/components/motion";
+import { Alert } from "@/components/ui";
 import { OBJEK_COLUMNS } from "@/lib/calc/baseline";
 import { detectRoundNumbers } from "@/lib/calc/quality";
 import { getBaseline } from "@/lib/db/baseline";
@@ -94,23 +95,23 @@ export default async function Home() {
 
       {/* Quiet archival status footnote */}
       <Reveal>
-        <aside
+        <Alert
+          tone="notice"
           aria-label="Status angka referensi"
-          className="flex flex-col gap-3 border border-notice-fg/30 border-l-2 border-l-[#facc15] bg-notice-bg px-6 py-5 text-notice-fg sm:flex-row sm:items-center sm:justify-between"
+          action={
+            <Link
+              href="/metodologi"
+              className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-notice-fg underline underline-offset-4"
+            >
+              <span>Pelajari batasan</span>
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          }
         >
-          <p className="max-w-3xl text-sm leading-relaxed sm:text-base">
-            <strong className="font-semibold">Status angka referensi:</strong> Harga satuan, faktor depresiasi, dan
-            rentang kerusakan yang ditampilkan merupakan contoh kerja yang berstatus “perlu divalidasi DPKP”, bukan
-            standar atau tarif resmi.
-          </p>
-          <Link
-            href="/metodologi"
-            className="inline-flex min-h-10 shrink-0 items-center gap-1 self-start text-sm font-semibold text-notice-fg underline underline-offset-4 sm:self-center"
-          >
-            <span>Pelajari batasan</span>
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </Link>
-        </aside>
+          <strong className="font-semibold">Status angka referensi:</strong> Harga satuan, faktor depresiasi, dan
+          rentang kerusakan yang ditampilkan merupakan contoh kerja yang berstatus “perlu divalidasi DPKP”, bukan
+          standar atau tarif resmi.
+        </Alert>
       </Reveal>
     </div>
   );

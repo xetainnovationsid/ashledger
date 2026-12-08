@@ -5,6 +5,7 @@
   color-scheme: dark;
   --background: #091b54;
   --surface: #0f266e;
+  --surface-elevated: #142f82;
   --foreground: #f4f6fc;
   --muted: #b3c4eb;
   --border: #254396;
@@ -12,11 +13,15 @@
   --primary-foreground: #071440;
   --notice-bg: #292007;
   --notice-fg: #fde047;
+  --success-bg: #082d26;
+  --success-fg: #6ee7b7;
+  --accent-gold: #facc15;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
@@ -24,6 +29,9 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-notice-bg: var(--notice-bg);
   --color-notice-fg: var(--notice-fg);
+  --color-success-bg: var(--success-bg);
+  --color-success-fg: var(--success-fg);
+  --color-accent-gold: var(--accent-gold);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -118,6 +126,16 @@ input[type="range"].ledger-slider::-moz-range-thumb {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Uniform custom chevron for native select dropdowns */
+.select-ledger {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b3c4eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.5rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {

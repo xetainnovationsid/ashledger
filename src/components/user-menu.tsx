@@ -33,7 +33,7 @@ function NavItem({
       className={cn(
         "relative flex items-center rounded-[3px] font-medium transition-colors",
         desktop
-          ? "px-3 py-2 text-sm"
+          ? "whitespace-nowrap px-3 py-2 text-sm"
           : "min-h-12 justify-between px-3.5 py-2.5 text-base",
         active ? "text-primary" : "text-muted hover:text-foreground",
         !desktop && (active ? "bg-primary/10" : "hover:bg-background"),
@@ -75,8 +75,23 @@ function NavLinks({
       {can(role, "audit.lihat") ? <NavItem href="/audit" active={isActive("/audit")} desktop={desktop} onNavigate={onNavigate}>Riwayat</NavItem> : null}
       {can(role, "referensi.ubah") ? <NavItem href="/admin/referensi" active={isActive("/admin/referensi")} desktop={desktop} onNavigate={onNavigate}>Referensi</NavItem> : null}
       <NavItem href="/kondisi-saat-ini" active={isActive("/kondisi-saat-ini")} desktop={desktop} onNavigate={onNavigate}>Kondisi Saat Ini</NavItem>
-      {!signedIn ? <NavItem href="/metodologi" active={isActive("/metodologi")} desktop={desktop} onNavigate={onNavigate}>Metodologi</NavItem> : null}
-      {!signedIn ? <NavItem href="/panduan" active={isActive("/panduan")} desktop={desktop} onNavigate={onNavigate}>Panduan</NavItem> : null}
+      {!signedIn ? (
+        <>
+          <NavItem href="/metodologi" active={isActive("/metodologi")} desktop={desktop} onNavigate={onNavigate}>Metodologi</NavItem>
+          <NavItem href="/panduan" active={isActive("/panduan")} desktop={desktop} onNavigate={onNavigate}>Panduan</NavItem>
+          <NavItem href="/kamus-data" active={isActive("/kamus-data")} desktop={desktop} onNavigate={onNavigate}>Kamus Data</NavItem>
+        </>
+      ) : null}
+      {signedIn && !desktop ? (
+        <div className="mt-2 border-t border-border/70 pt-2">
+          <p className="px-3.5 pb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+            Dokumentasi
+          </p>
+          <NavItem href="/panduan" active={isActive("/panduan")} onNavigate={onNavigate}>Panduan Petugas</NavItem>
+          <NavItem href="/metodologi" active={isActive("/metodologi")} onNavigate={onNavigate}>Metodologi</NavItem>
+          <NavItem href="/kamus-data" active={isActive("/kamus-data")} onNavigate={onNavigate}>Kamus Data</NavItem>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -108,7 +123,7 @@ export function UserMenu() {
   return (
     <>
       {/* Desktop navigation */}
-      <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
+      <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">
         <NavLinks role={role} signedIn={!!session} pathname={pathname} desktop />
         {ready && session ? (
           <div className="ml-2 flex items-center gap-2.5 border-l border-border pl-3">
@@ -146,8 +161,8 @@ export function UserMenu() {
         ) : null}
       </nav>
 
-      {/* Mobile trigger button */}
-      <div className="flex items-center gap-2 md:hidden">
+      {/* Mobile & tablet trigger button */}
+      <div className="flex items-center gap-2 lg:hidden">
         {ready && !session ? (
           <Link
             href="/masuk"
@@ -179,7 +194,7 @@ export function UserMenu() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={close}
-              className="fixed inset-x-0 top-16 bottom-0 z-30 bg-foreground/20 backdrop-blur-[2px] md:hidden"
+              className="fixed inset-x-0 top-16 bottom-0 z-30 bg-foreground/20 backdrop-blur-[2px] lg:hidden"
             />
             <motion.nav
               id="mobile-nav-sheet"
@@ -188,7 +203,7 @@ export function UserMenu() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.24, ease: LEDGER_EASE }}
-              className="fixed inset-x-0 top-16 z-40 border-b border-border bg-surface px-4 pt-3 pb-5 shadow-xl md:hidden"
+              className="fixed inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-surface px-4 pt-3 pb-5 shadow-xl lg:hidden"
             >
               <div className="mx-auto max-w-[90rem] space-y-1">
                 <NavLinks role={role} signedIn={!!session} pathname={pathname} onNavigate={close} />

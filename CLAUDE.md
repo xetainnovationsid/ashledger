@@ -53,6 +53,11 @@ Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, Supabase (Postgres, Au
 - `npm run test` unit test
 - `npm run lint` dan `npm run build` harus lolos sebelum commit
 
+## Batasan UI/UX Redesign
+- Perubahan redesign hanya menyentuh lapisan visual (layout, navigasi, tipografi, palet warna, konsistensi komponen, responsivitas).
+- JANGAN mengubah rumus kalkulasi/depresiasi (`src/lib/calc/`), skema DB/RLS, autentikasi/hak akses, mekanisme offline/sinkronisasi, maupun alur kerja pencatatan dan validasi.
+- Sebelum mengubah tampilan halaman atau komponen UI, baca `docs/redesign-guidelines.md` untuk daftar perbaikan per halaman, 10 komponen UI standar, dan kriteria verifikasi pasca-redesign.
+
 ## Cara kerja
 Kerjakan bertahap per fase. Selesai tiap fase: berhenti, ringkas hasil dan asumsi, jalankan test/lint/build, commit, baru lanjut.
 1. Setup, skema DB + migration + RLS, modul kalkulasi + test, impor CSV baseline
