@@ -4,88 +4,105 @@ import { formatRupiah } from "@/lib/money";
 import type { ReportFigures, ReportModel } from "@/lib/pdf/report-model";
 
 const C = {
-  ink: "#1a2332",
-  muted: "#5c6d7f",
-  line: "#dce4ed",
-  primary: "#0d47a1",
-  accent: "#1565c0",
-  success: "#2e7d32",
-  warning: "#f57c00",
-  notice: "#5d4037",
-  noticeBg: "#fef5e7",
-  lightBg: "#f7fafd",
-  cardBg: "#ffffff",
-  borderLight: "#e8ecf1",
+  black: "#000000",
+  white: "#ffffff",
+  dark: "#1a1a1a",
+  text: "#333333",
+  muted: "#666666",
+  light: "#f5f5f5",
+  border: "#cccccc",
+  lightBorder: "#e0e0e0",
 };
 
 const s = StyleSheet.create({
   page: {
     padding: 40,
+    paddingTop: 50,
     paddingBottom: 60,
     fontSize: 10,
-    color: C.ink,
+    color: C.text,
     fontFamily: "Helvetica",
     lineHeight: 1.5,
-    backgroundColor: "#fafbfc",
+    backgroundColor: C.white,
   },
   headerSection: {
-    marginBottom: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 2,
-    borderBottomColor: C.primary,
+    marginBottom: 24,
+    paddingBottom: 16,
+    borderBottomWidth: 1.5,
+    borderBottomColor: C.black,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
   },
-  brand: { fontSize: 8, color: C.primary, fontFamily: "Helvetica-Bold", letterSpacing: 1, marginBottom: 4 },
-  title: { fontSize: 20, fontFamily: "Helvetica-Bold", marginBottom: 4, color: C.ink, lineHeight: 1.3 },
+  headerLeft: {
+    flex: 1,
+  },
+  logoBox: {
+    width: 60,
+    height: 60,
+    borderWidth: 2,
+    borderColor: C.black,
+    padding: 6,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  logoText: {
+    fontSize: 16,
+    fontFamily: "Helvetica-Bold",
+    color: C.black,
+  },
+  brand: { fontSize: 8, color: C.muted, fontFamily: "Helvetica-Bold", letterSpacing: 0.5, marginBottom: 2 },
+  title: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 3, color: C.black, lineHeight: 1.3 },
   sub: { fontSize: 9, color: C.muted, marginBottom: 0, lineHeight: 1.4 },
   h2: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Helvetica-Bold",
-    marginTop: 16,
+    marginTop: 14,
     marginBottom: 8,
-    color: C.primary,
+    color: C.black,
     paddingBottom: 4,
     borderBottomWidth: 1,
-    borderBottomColor: C.borderLight,
+    borderBottomColor: C.border,
   },
-  h3: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 8, marginBottom: 6, color: C.ink },
+  h3: { fontSize: 10, fontFamily: "Helvetica-Bold", marginTop: 6, marginBottom: 4, color: C.text },
   notice: {
-    backgroundColor: C.noticeBg,
-    color: C.notice,
+    backgroundColor: C.light,
+    color: C.text,
     padding: 8,
     marginBottom: 10,
-    borderRadius: 4,
-    borderLeftWidth: 4,
-    borderLeftColor: C.warning,
+    borderRadius: 0,
+    borderLeftWidth: 3,
+    borderLeftColor: C.black,
     fontSize: 9,
   },
   row: {
     flexDirection: "row",
     borderBottomWidth: 0.5,
-    borderBottomColor: C.borderLight,
+    borderBottomColor: C.lightBorder,
     paddingVertical: 5,
   },
-  rowLabel: { width: "30%", color: C.muted, fontSize: 9, fontFamily: "Helvetica-Bold" },
-  rowValue: { width: "70%", fontFamily: "Helvetica-Bold", color: C.ink, fontSize: 10 },
+  rowLabel: { width: "28%", color: C.muted, fontSize: 9, fontFamily: "Helvetica-Bold" },
+  rowValue: { width: "72%", fontFamily: "Helvetica", color: C.text, fontSize: 10 },
   card: {
     borderWidth: 0.5,
-    borderColor: C.line,
-    borderRadius: 4,
+    borderColor: C.border,
+    borderRadius: 0,
     padding: 10,
     marginBottom: 10,
-    backgroundColor: C.cardBg,
+    backgroundColor: C.white,
   },
-  cardStrong: { borderLeftWidth: 4, borderLeftColor: C.primary },
-  cardSoft: { backgroundColor: C.lightBg },
-  cardTitle: { fontFamily: "Helvetica-Bold", fontSize: 11, marginBottom: 6, color: C.ink },
+  cardStrong: { borderTopWidth: 1.5, borderTopColor: C.black, paddingTop: 10 },
+  cardSoft: { backgroundColor: C.light },
+  cardTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, marginBottom: 6, color: C.text },
   muted: { color: C.muted, fontSize: 9 },
-  range: { flexDirection: "row", marginVertical: 6, gap: 8 },
+  range: { flexDirection: "row", marginVertical: 6, gap: 12 },
   rangeCell: { flex: 1, paddingRight: 6 },
   rangeCellLabel: { color: C.muted, fontSize: 8, marginBottom: 2 },
-  rangeCellValue: { fontFamily: "Helvetica-Bold", color: C.primary, fontSize: 11 },
-  strong: { fontFamily: "Helvetica-Bold", color: C.ink },
+  rangeCellValue: { fontFamily: "Helvetica-Bold", color: C.text, fontSize: 10 },
+  strong: { fontFamily: "Helvetica-Bold", color: C.black },
   photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  photo: { width: "30%", borderRadius: 4, overflow: "hidden" },
-  photoImg: { width: "100%", height: 90, objectFit: "cover" },
+  photo: { width: "30%", borderRadius: 0, overflow: "hidden" },
+  photoImg: { width: "100%", height: 90, objectFit: "cover", borderWidth: 0.5, borderColor: C.border },
   photoCaption: { fontSize: 8, color: C.muted, marginTop: 2, lineHeight: 1.3 },
   footer: {
     position: "absolute",
@@ -97,11 +114,11 @@ const s = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 0.5,
-    borderTopColor: C.borderLight,
-    paddingTopAdjustmentAdjustment: 6,
+    borderTopColor: C.border,
+    paddingTop: 6,
   },
   bullet: { marginBottom: 4, marginLeft: 4 },
-  divider: { height: 0.5, backgroundColor: C.borderLight, marginVertical: 6 },
+  divider: { height: 0.5, backgroundColor: C.border, marginVertical: 6 },
 });
 
 const Row = ({ label, value }: { label: string; value: string }) => (
@@ -143,7 +160,7 @@ const Figures = ({ title, f, strong = false }: { title: string; f: ReportFigures
         <Text style={s.muted}> (rentang {formatRupiah(f.selamat.min)} - {formatRupiah(f.selamat.max)})</Text>
       </Text>
       {f.final !== null
-        ? <Text style={{ marginTop: 2 }}>Nilai final tervalidasi: <Text style={{ ...s.strong, color: C.success, fontSize: 11 }}>{formatRupiah(f.final)}</Text></Text>
+        ? <Text style={{ marginTop: 2 }}>Nilai final tervalidasi: <Text style={{ ...s.strong, fontSize: 11 }}>{formatRupiah(f.final)}</Text></Text>
         : <Text style={s.muted}>Nilai final belum ditetapkan seluruhnya.</Text>}
     </View>
   </View>
@@ -155,10 +172,15 @@ export function ReportDocument({ m }: { m: ReportModel }) {
     <Document title={`Laporan penilaian dampak - ${m.judul}`} author="Ashledger" subject="Penilaian dampak kebakaran">
       <Page size="A4" style={s.page}>
         <View style={s.headerSection}>
-          <Text style={s.brand}>ASHLEDGER</Text>
-          <Text style={s.title}>Laporan Penilaian Dampak Kebakaran</Text>
-          <Text style={s.sub}>{m.judul}</Text>
-          <Text style={s.sub}>Dicetak {m.dibuatPada}</Text>
+          <View style={s.logoBox}>
+            <Text style={s.logoText}>A</Text>
+          </View>
+          <View style={s.headerLeft}>
+            <Text style={s.brand}>ASHLEDGER</Text>
+            <Text style={s.title}>Laporan Penilaian Dampak Kebakaran</Text>
+            <Text style={s.sub}>{m.judul}</Text>
+            <Text style={s.sub}>Dicetak {m.dibuatPada}</Text>
+          </View>
         </View>
 
         {m.dataContoh ? <Text style={s.notice}>⚠ DATA CONTOH. Kejadian ini adalah data rekaan untuk demonstrasi dan bukan catatan kejadian sesungguhnya.</Text> : null}
@@ -226,7 +248,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
                       <>
                         <View style={s.divider} />
                         <Text style={{ marginTop: 2 }}>
-                          Nilai final: <Text style={{ ...s.strong, color: C.success, fontSize: 11 }}>{c.final.nilai}</Text>
+                          Nilai final: <Text style={{ ...s.strong, fontSize: 11 }}>{c.final.nilai}</Text>
                         </Text>
                         <Text style={{ ...s.muted, fontSize: 9 }}>Ditetapkan {c.final.oleh}, {c.final.tanggal}</Text>
                         {c.final.alasanRevisi ? <Text style={{ ...s.muted, fontSize: 9, marginTop: 1 }}>Alasan revisi: {c.final.alasanRevisi}</Text> : null}
@@ -234,7 +256,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
                     ) : <Text style={[s.muted, { marginTop: 3 }]}>Nilai final belum ditetapkan.</Text>}
                   </>
                 ) : (
-                  <Text style={{ color: C.warning }}>
+                  <Text style={{ color: C.text }}>
                     ✗ Tidak ditaksir
                     <Text style={s.muted}> — {c.alasanTidakDitaksir}</Text>
                   </Text>
@@ -277,7 +299,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
           <View style={{ marginTop: 8 }}>
             <Text style={{ ...s.strong, marginBottom: 4 }}>Catatan & Diskusi</Text>
             {m.catatan.map((c, i) => (
-              <View key={i} style={{ marginBottom: 4, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: C.borderLight }}>
+              <View key={i} style={{ marginBottom: 4, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: C.border }}>
                 <Text style={{ fontSize: 9, ...s.strong }}>
                   {c.oleh} · <Text style={s.muted}>{c.waktu}</Text>
                 </Text>
@@ -293,7 +315,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
             <View style={s.photoGrid}>
               {m.foto.map((f, i) => (
                 <View key={i} style={s.photo} wrap={false}>
-                  <View style={{ borderRadius: 4, overflow: "hidden", borderWidth: 0.5, borderColor: C.borderLight }}>
+                  <View style={{ borderRadius: 0, overflow: "hidden" }}>
                     {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt prop */}
                     <Image src={f.dataUrl} style={s.photoImg} />
                   </View>
