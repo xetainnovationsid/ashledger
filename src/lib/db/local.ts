@@ -342,7 +342,7 @@ export async function createDraft(actor: Actor, activeRefId: string | null = nul
   return k.id;
 }
 
-export async function deleteDraft(id: string, _actor: Actor): Promise<void> {
+export async function deleteDraft(id: string): Promise<void> {
   const d = db();
   await d.transaction("rw", d.kejadian, d.foto, d.audit, async () => {
     const k = await d.kejadian.get(id);

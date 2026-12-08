@@ -66,6 +66,7 @@ export const KAMUS: TabelKamus[] = [
       dibuat,
       { nama: "updated_at", arti: "Waktu perubahan terakhir.", nilai: "Tanggal dan jam" },
       { nama: "meta", arti: "Data pendukung dari aplikasi (mode taksir cepat, nama penilai, hasil beku saat diajukan) untuk sinkronisasi antarperangkat.", nilai: "JSON" },
+      { nama: "sync_revision", arti: "Nomor versi untuk sinkronisasi draf: increment setiap ada perubahan pada record atau komponennya. Mencegah konflik revisi saat sync otomatis.", nilai: "Bilangan bulat ≥ 0" },
     ],
   },
   {
@@ -113,6 +114,18 @@ export const KAMUS: TabelKamus[] = [
       { nama: "storage_path", arti: "Jalur berkas di penyimpanan.", nilai: "Teks" },
       { nama: "keterangan", arti: "Keterangan foto.", nilai: "Teks", contoh: "Nota pembelian mesin jahit" },
       { nama: "diunggah_oleh", arti: "Pengunggah.", nilai: "UUID → profiles" },
+      dibuat,
+    ],
+  },
+  {
+    tabel: "draft_sync_requests",
+    judul: "Permintaan sinkronisasi draf",
+    deskripsi: "Catatan permintaan sinkronisasi draf untuk mencegah duplikasi. Setiap sync berhasil menyimpan satu baris; perangkat lain dapat mendeteksi duplikasi dan skip ulang jika request_id sama.",
+    kolom: [
+      { nama: "request_id", arti: "Pengenal unik permintaan sinkronisasi.", nilai: "UUID" },
+      { nama: "kejadian_id", arti: "Kejadian yang disinkronkan.", nilai: "UUID → kejadian" },
+      { nama: "user_id", arti: "Petugas pemilik draf.", nilai: "UUID → profiles" },
+      { nama: "accepted_revision", arti: "Nomor revisi server saat sync diterima. Mencegah konflik revisi jika ada perubahan server sesudah sync.", nilai: "Bilangan bulat ≥ 0" },
       dibuat,
     ],
   },

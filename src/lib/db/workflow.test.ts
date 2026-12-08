@@ -117,7 +117,7 @@ describe("audit trail", () => {
     const id = await readyDraft();
     await addFoto({ kejadianId: id, komponenId: null, keterangan: "Catatan pribadi", blob: new Blob(["photo"]) }, petugas);
     expect(await audits(id)).toHaveLength(0);
-    await deleteDraft(id, petugas);
+    await deleteDraft(id);
     expect(await audits(id)).toHaveLength(0);
     expect(await db().kejadian.get(id)).toBeUndefined();
     expect(await db().foto.where("kejadianId").equals(id).count()).toBe(0);

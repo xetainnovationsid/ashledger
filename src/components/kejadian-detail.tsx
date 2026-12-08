@@ -181,7 +181,7 @@ export function KejadianDetail({ id }: { id: string }) {
             variant="secondary"
             onClick={async () => {
               if (window.confirm("Hapus draf ini beserta fotonya dari perangkat? Tindakan ini tidak dapat dibatalkan.")) {
-                await deleteDraft(k.id, actor);
+                await deleteDraft(k.id);
                 router.push("/kejadian");
               }
             }}
