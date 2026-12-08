@@ -213,7 +213,12 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
       ) : null}
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <Button variant="secondary" disabled={step === 0} onClick={() => goTo(step - 1)}>Kembali</Button>
+        <Button
+          variant="secondary"
+          onClick={() => (step === 0 ? router.push("/kejadian") : goTo(step - 1))}
+        >
+          {step === 0 ? "Kembali ke daftar" : "Kembali"}
+        </Button>
         {step < STEPS.length - 1 ? (
           <Button onClick={next}>Lanjut</Button>
         ) : (

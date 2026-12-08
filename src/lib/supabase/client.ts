@@ -1,7 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
-import type { Session } from "../auth/session";
+import { getSession, setSession, type Session } from "../auth/session";
 import type { Role } from "../calc/status";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -84,4 +84,19 @@ export async function completeOAuthSignIn(code: string | null): Promise<Session>
 
 export async function signOut(): Promise<void> {
   if (supabaseConfigured) await supabaseBrowser().auth.signOut();
+}
+
+/** Syncs the cached local session role/name with `profiles` so role updates take effect without relogging. */
+export async function refreshSessionRole(): Promise<void> {
+  if (!supabaseConfigured || typeof navigator === "undefined" || !navigator.onLine) return;
+  const session = getSession();
+  if (!session || session.demo) return;
+  const sb = supabaseBrowser();
+  const { data: profile, error } = await sb.from("profiles").select("nama, role").eq("id", session.userId).single();
+  if (error || !profile) return;
+  const nextNama = profile.nama || session.nama;
+  const nextRole = profile.role as Role;
+  if (nextNama !== session.nama || nextRole !== session.role) {
+    setSession({ ...session, nama: nextNama, role: nextRole });
+  }
 }
