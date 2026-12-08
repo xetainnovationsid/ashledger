@@ -1,9 +1,11 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { clsx, type ClassValue } from "clsx";
+import { Search, X } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
+  InputHTMLAttributes,
   ReactNode,
   TableHTMLAttributes,
   TdHTMLAttributes,
@@ -52,6 +54,74 @@ export const inputClass =
 export const selectClass = cn(inputClass, "select-ledger cursor-pointer");
 
 export const textareaClass = cn(inputClass, "min-h-24 py-3 leading-relaxed");
+
+/** Standardized search input with leading icon and accessible clear button. */
+export function SearchInput({
+  value,
+  onClear,
+  className,
+  clearLabel = "Hapus pencarian",
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  value: string;
+  onClear: () => void;
+  clearLabel?: string;
+}) {
+  return (
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
+        aria-hidden="true"
+      />
+      <input
+        type="search"
+        value={value}
+        className={cn(inputClass, "pl-10 pr-10", className)}
+        {...props}
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label={clearLabel}
+          className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-surface hover:text-foreground"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Standardized filter toggle chip with optional numeric count badge. */
+export function FilterChip({
+  active,
+  count,
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  active: boolean;
+  count?: number;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={cn(
+        "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm font-medium transition-colors",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-background/70 text-muted hover:border-foreground/35 hover:text-foreground",
+        className,
+      )}
+      {...props}
+    >
+      <span>{children}</span>
+      {count !== undefined ? <span className="font-mono text-xs tabular-nums opacity-80">{count}</span> : null}
+    </button>
+  );
+}
 
 export function Field({
   label,

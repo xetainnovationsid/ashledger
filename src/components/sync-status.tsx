@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Badge, Button } from "@/components/ui";
 import { useOnline } from "@/components/pwa";
 import { useSync } from "@/lib/sync/client";
@@ -10,6 +11,16 @@ export const STALE_SYNC_MS = 10 * 60 * 1000;
 export function SyncStatus() {
   const online = useOnline();
   const s = useSync();
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    update();
+    if (!s.oldestPendingAt) return;
+    const id = window.setInterval(update, 30_000);
+    return () => window.clearInterval(id);
+  }, [s.oldestPendingAt]);
+
   if (!s.session) return null;
 
   if (!s.enabled) {
@@ -20,8 +31,9 @@ export function SyncStatus() {
     );
   }
   const pendingSince = s.oldestPendingAt ? Date.parse(s.oldestPendingAt) : null;
-  const pendingMinutes = pendingSince === null ? 0 : Math.max(1, Math.floor((Date.now() - pendingSince) / 60_000));
-  const stale = pendingSince !== null && Date.now() - pendingSince >= STALE_SYNC_MS;
+  const elapsed = pendingSince !== null && now !== null ? now - pendingSince : 0;
+  const pendingMinutes = pendingSince === null ? 0 : Math.max(1, Math.floor(elapsed / 60_000));
+  const stale = pendingSince !== null && now !== null && elapsed >= STALE_SYNC_MS;
   const syncedAt = s.latestSyncedAt ?? s.lastSyncAt;
   const syncedTime = syncedAt
     ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(syncedAt))

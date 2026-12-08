@@ -22,7 +22,7 @@ import { useRef, useState } from "react";
 import { TINGKAT_LABEL } from "@/components/damage-picker";
 import { HomeActions } from "@/components/home-actions";
 import { LEDGER_EASE, Reveal, SpringNumber } from "@/components/motion";
-import { Badge, cn } from "@/components/ui";
+import { Badge, Button, cn } from "@/components/ui";
 import { buildingValueBefore, calcBuilding } from "@/lib/calc/building";
 import { calcContents, contentsValueBefore } from "@/lib/calc/contents";
 import { addRanges } from "@/lib/calc/range";
@@ -135,24 +135,24 @@ export function HomeHero({
             </Link>
           </div>
 
-          <dl className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
-            <div>
-              <dt className="text-xs text-muted">Kejadian tercatat</dt>
-              <dd className="mt-1.5 whitespace-nowrap font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
-                {formatNumber(totalKejadian)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Taksiran agregat</dt>
-              <dd className="mt-1.5 whitespace-nowrap font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="col-span-2 min-w-0 rounded-[3px] border border-primary/40 bg-surface/95 p-4">
+              <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Taksiran agregat</dt>
+              <dd className="mt-2 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
                 {formatRupiahRingkas(totalTaksiran)}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-muted">Kelipatan Rp500 rb</dt>
+            <div className="min-w-0 rounded-[3px] border border-border/85 bg-surface/95 p-4">
+              <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Kejadian tercatat</dt>
+              <dd className="mt-2 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
+                {formatNumber(totalKejadian)}
+              </dd>
+            </div>
+            <div className="min-w-0 rounded-[3px] border border-notice-fg/35 bg-notice-bg/75 p-4">
+              <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Kelipatan Rp500 rb</dt>
               <dd
                 aria-label={`${formatNumber(jumlahBulat)} dari ${formatNumber(totalBulanRound)} bulan`}
-                className="mt-1.5 whitespace-nowrap text-[1.25rem] leading-none text-[#fde047] sm:text-[1.45rem]"
+                className="mt-2 text-[1.2rem] leading-none text-notice-fg sm:text-[1.35rem]"
                 dangerouslySetInnerHTML={{ __html: roundFractionHtml }}
               />
             </div>
@@ -222,7 +222,7 @@ export function ValuationSheet() {
           </div>
 
           {/* Mode toggle: Bangunan vs Bangunan + Isi */}
-          <div className="flex border border-border bg-surface" role="tablist" aria-label="Cakupan simulasi">
+          <div className="flex overflow-hidden rounded-[3px] border border-border bg-surface" role="tablist" aria-label="Cakupan simulasi">
             {[
               { id: "bangunan", label: "Bangunan", value: false },
               { id: "semua", label: "Bangunan + Isi", value: true },
@@ -254,9 +254,15 @@ export function ValuationSheet() {
           </div>
         </div>
 
-        <div className="divide-y divide-border border border-border bg-surface">
+        <div className="divide-y divide-border overflow-hidden rounded-[3px] border border-border/85 bg-surface/95">
           {/* Output readout + full-width calibrated proportion ruler */}
           <div className="space-y-6 p-6 sm:p-8 lg:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+              <span className="font-mono text-xs uppercase tracking-[0.12em] text-primary">
+                Hasil Estimasi
+              </span>
+              <Badge tone="info">{includeContents ? "Bangunan + Isi" : "Bangunan"}</Badge>
+            </div>
             <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
               <div className="lg:col-span-6">
                 <p className="font-mono text-xs text-muted">
@@ -342,7 +348,14 @@ export function ValuationSheet() {
           </div>
 
           {/* 3-column precision controls */}
-          <div className="grid divide-y divide-border bg-[#0b2060] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          <div className="bg-[#0b2060]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-6 py-3 sm:px-7">
+              <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
+                Parameter Masukan
+              </span>
+              <span className="text-xs text-muted">Ubah pita kerusakan, luas, umur, atau kelas konstruksi</span>
+            </div>
+            <div className="grid divide-y divide-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
             {/* Control 1: Damage band */}
             <div className="space-y-3 p-6 sm:p-7">
               <span className="block font-mono text-xs text-muted">01 · PITA KERUSAKAN</span>
@@ -472,7 +485,7 @@ export function ValuationSheet() {
                       <button
                         type="button"
                         onClick={() => setManualBp(null)}
-                        className="text-muted underline underline-offset-2 hover:text-foreground"
+                        className="min-h-7 cursor-pointer rounded-[2px] px-1.5 text-muted underline underline-offset-2 transition-colors hover:bg-surface hover:text-foreground"
                       >
                         Reset
                       </button>
@@ -490,6 +503,7 @@ export function ValuationSheet() {
                   className="ledger-slider w-full cursor-pointer"
                 />
               </div>
+            </div>
             </div>
           </div>
 
@@ -980,27 +994,27 @@ export function SystemStory({ chapters }: { chapters: StoryChapter[] }) {
         </AnimatePresence>
 
         <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={active === 0}
             onClick={() => setActive((n) => Math.max(0, n - 1))}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-border bg-surface px-4 text-sm font-medium text-foreground disabled:opacity-40"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span>Sebelumnya</span>
-          </button>
+          </Button>
           <span className="font-mono text-xs tabular-nums text-muted">
             {active + 1} / {chapters.length}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={active === chapters.length - 1}
             onClick={() => setActive((n) => Math.min(chapters.length - 1, n + 1))}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-border bg-surface px-4 text-sm font-medium text-foreground disabled:opacity-40"
           >
             <span>Berikutnya</span>
             <ArrowRight className="size-4" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
     </section>
@@ -1058,7 +1072,7 @@ export function BaselineChartSection({
           </Link>
         </div>
 
-        <div className="border border-border bg-surface p-6 sm:p-8">
+        <div className="rounded-[3px] border border-border/85 bg-surface/95 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2.5">

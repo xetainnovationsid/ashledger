@@ -120,14 +120,24 @@ export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: S
   let current: KejadianLocal["status"];
 
   if (!existing) {
-    await remote.createDraft({ row: { ...toKejadianRow(k), status: "draft" }, komponen: toKomponenRows(k), stamp: "" });
+    await remote.createDraft({
+      row: { ...toKejadianRow(k), status: "draft" },
+      komponen: toKomponenRows(k),
+      stamp: "",
+      serverRevision: 0,
+    });
     current = "draft";
   } else {
     // Changed on the server since this device last saw it: do not overwrite.
     if (existing.stamp !== k.remoteStamp) return "konflik";
     current = existing.row.status;
     if (current === "draft" || current === "dikembalikan") {
-      await remote.updateFields({ row: { ...toKejadianRow(k), status: current }, komponen: toKomponenRows(k), stamp: existing.stamp });
+      await remote.updateFields({
+        row: { ...toKejadianRow(k), status: current },
+        komponen: toKomponenRows(k),
+        stamp: existing.stamp,
+        serverRevision: existing.serverRevision,
+      });
     }
   }
 

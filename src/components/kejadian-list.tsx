@@ -1,10 +1,10 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Alert, Badge, buttonClass, Card, cn, inputClass } from "@/components/ui";
+import { Alert, Badge, buttonClass, Card, FilterChip, SearchInput } from "@/components/ui";
 import { can } from "@/lib/auth/permissions";
 import { reminderState } from "@/lib/calc/closure";
 import { useActor } from "@/lib/db/hooks";
@@ -95,70 +95,37 @@ export function KejadianList() {
             <label htmlFor="cari-kejadian" className="block text-sm font-medium text-foreground">
               Cari kejadian
             </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                id="cari-kejadian"
-                type="search"
-                className={cn(inputClass, "pl-10 pr-10")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari objek, kecamatan, alamat, atau tanggal"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Hapus pencarian"
-                  className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-surface hover:text-foreground"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
+            <SearchInput
+              id="cari-kejadian"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onClear={() => setQuery("")}
+              clearLabel="Hapus pencarian"
+              placeholder="Cari objek, kecamatan, alamat, atau tanggal"
+            />
           </div>
           {newButton ? <div className="shrink-0">{newButton}</div> : null}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter status kejadian">
-            <button
-              type="button"
+            <FilterChip
+              active={statusFilter === "semua"}
+              count={visible.length}
               onClick={() => setStatusFilter("semua")}
-              aria-pressed={statusFilter === "semua"}
-              className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm font-medium transition-colors",
-                statusFilter === "semua"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background/70 text-muted hover:border-foreground/35 hover:text-foreground",
-              )}
             >
-              <span>Semua</span>
-              <span className="font-mono text-xs opacity-80">{visible.length}</span>
-            </button>
-            {STATUS_FILTER_ORDER.map((s) => {
-              const active = statusFilter === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setStatusFilter(s)}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm font-medium transition-colors",
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background/70 text-muted hover:border-foreground/35 hover:text-foreground",
-                  )}
-                >
-                  <span>{STATUS_LABEL[s]}</span>
-                  <span className="font-mono text-xs opacity-75">{statusCounts[s]}</span>
-                </button>
-              );
-            })}
+              Semua
+            </FilterChip>
+            {STATUS_FILTER_ORDER.map((s) => (
+              <FilterChip
+                key={s}
+                active={statusFilter === s}
+                count={statusCounts[s]}
+                onClick={() => setStatusFilter(s)}
+              >
+                {STATUS_LABEL[s]}
+              </FilterChip>
+            ))}
           </div>
           <p className="font-mono text-xs text-muted">
             Menampilkan <strong className="text-foreground">{filtered.length}</strong> dari {visible.length} catatan

@@ -186,7 +186,21 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
       </Card>
 
       <Card className="space-y-5">
-        <CardHeader eyebrow="Validasi · 02" title="Keputusan dan catatan" />
+        <CardHeader
+          eyebrow="Validasi · 02"
+          title="Keputusan dan catatan"
+          action={
+            k.status === "diajukan" ? (
+              <Badge tone={cekValidasi.siap ? "success" : "notice"}>
+                {cekValidasi.siap ? "Siap divalidasi" : "Syarat belum lengkap"}
+              </Badge>
+            ) : (
+              <Badge tone={cekTutup.siap ? "success" : "notice"}>
+                {cekTutup.siap ? "Siap ditutup" : "Belum siap ditutup"}
+              </Badge>
+            )
+          }
+        />
 
         {k.status === "diajukan" ? (
           <div className="space-y-3 rounded-[3px] border border-border/80 bg-background/60 p-4">

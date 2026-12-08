@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LEDGER_EASE } from "@/components/motion";
 import { SyncStatus } from "@/components/sync-status";
-import { Button, cn } from "@/components/ui";
+import { Button, buttonClass, cn } from "@/components/ui";
 import { can, ROLE_LABEL } from "@/lib/auth/permissions";
 import { clearSession, useSession } from "@/lib/auth/session";
 import type { Role } from "@/lib/calc/status";
@@ -166,10 +166,7 @@ export function UserMenu() {
       {/* Mobile & tablet trigger button */}
       <div className="flex items-center gap-2 lg:hidden">
         {ready && !session ? (
-          <Link
-            href="/masuk"
-            className="inline-flex min-h-10 items-center rounded-[3px] bg-primary px-3.5 text-sm font-semibold text-primary-foreground"
-          >
+          <Link href="/masuk" className={buttonClass("primary", "sm")}>
             Masuk
           </Link>
         ) : null}

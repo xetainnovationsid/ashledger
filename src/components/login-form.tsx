@@ -33,12 +33,12 @@ export function LoginForm() {
           Supabase belum dikonfigurasi, sehingga aplikasi berjalan dengan penyimpanan lokal di perangkat ini. Akun demo
           di bawah hanya untuk menguji alur kerja tiap peran; bukan autentikasi produksi.
         </p>
-        <ul className="divide-y divide-border border border-border">
+        <ul className="divide-y divide-border overflow-hidden rounded-[3px] border border-border">
           {DEMO_USERS.map((u) => (
             <li key={u.userId}>
               <button
                 type="button"
-                className="group flex min-h-14 w-full items-center justify-between gap-4 bg-background/50 px-4 py-3 text-left transition-colors duration-150 hover:bg-[#11214e]"
+                className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 bg-background/50 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-elevated"
                 onClick={() => { setSession(u); router.push(u.role === "validator" ? "/validasi" : u.role === "admin" ? "/admin/referensi" : "/kejadian"); }}
               >
                 <div>

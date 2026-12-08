@@ -1,13 +1,13 @@
 "use client";
 
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   Alert,
   Badge,
   Card,
-  cn,
-  inputClass,
+  FilterChip,
+  SearchInput,
   Table,
   TableBody,
   TableHead,
@@ -50,30 +50,14 @@ export function KamusView() {
             <label htmlFor="cari-kamus" className="block text-base font-medium text-foreground">
               Cari kolom atau arti
             </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                id="cari-kamus"
-                type="search"
-                className={cn(inputClass, "pl-10 pr-10")}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Contoh: nilai_final, validator, luas"
-              />
-              {q ? (
-                <button
-                  type="button"
-                  onClick={() => setQ("")}
-                  aria-label="Hapus kata kunci pencarian"
-                  className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-surface hover:text-foreground"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
+            <SearchInput
+              id="cari-kamus"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onClear={() => setQ("")}
+              clearLabel="Hapus kata kunci pencarian"
+              placeholder="Contoh: nilai_final, validator, luas"
+            />
           </div>
           <p className="font-mono text-xs text-muted sm:text-sm">
             Menampilkan <strong className="text-foreground">{totalColumns}</strong> kolom pada{" "}
@@ -84,40 +68,23 @@ export function KamusView() {
         <div className="space-y-2 border-t border-border/70 pt-4">
           <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">Filter kategori tabel</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kategori tabel">
-            <button
-              type="button"
+            <FilterChip
+              active={selectedTable === "semua"}
+              count={KAMUS.length}
               onClick={() => setSelectedTable("semua")}
-              aria-pressed={selectedTable === "semua"}
-              className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm font-medium transition-colors",
-                selectedTable === "semua"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background/70 text-muted hover:border-foreground/35 hover:text-foreground",
-              )}
             >
-              <span>Semua tabel</span>
-              <span className="font-mono text-xs opacity-80">{KAMUS.length}</span>
-            </button>
-            {KAMUS.map((t) => {
-              const active = selectedTable === t.tabel;
-              return (
-                <button
-                  key={t.tabel}
-                  type="button"
-                  onClick={() => setSelectedTable(t.tabel)}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm font-medium transition-colors",
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background/70 text-muted hover:border-foreground/35 hover:text-foreground",
-                  )}
-                >
-                  <span>{t.judul}</span>
-                  <span className="font-mono text-xs opacity-75">{t.kolom.length}</span>
-                </button>
-              );
-            })}
+              Semua tabel
+            </FilterChip>
+            {KAMUS.map((t) => (
+              <FilterChip
+                key={t.tabel}
+                active={selectedTable === t.tabel}
+                count={t.kolom.length}
+                onClick={() => setSelectedTable(t.tabel)}
+              >
+                {t.judul}
+              </FilterChip>
+            ))}
           </div>
         </div>
       </Card>

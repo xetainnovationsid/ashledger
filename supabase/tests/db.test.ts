@@ -434,7 +434,15 @@ describe("audit trail", () => {
     ));
     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
 
-    const rows = await q<{ aksi: string; nilai_baru: Record<string, any>; user_id: string }>(
+    const rows = await q<{
+      aksi: string;
+      nilai_baru: {
+        kejadian: Record<string, unknown>;
+        komponen: Record<string, unknown>[];
+        foto_bukti: Record<string, unknown>[];
+      };
+      user_id: string;
+    }>(
       `select aksi, nilai_baru, user_id from audit_log where record_id = $1`, [id]);
     expect(rows).toHaveLength(1);
     expect(rows[0].aksi).toBe("SUBMIT_SNAPSHOT");
@@ -466,7 +474,7 @@ describe("audit trail", () => {
       [id, JSON.stringify({ alamat: "alamat lama", lat: -7.2, catatanTidakLangsung: "catatan lama" }), JSON.stringify({ lng: 112.7, meta: { catatan_pengembalian: "komentar lama" } })],
     );
     await db.exec(read("migrations/20261208000100_draft_sync.sql"));
-    const [row] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, any> }>(
+    const [row] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown> }>(
       `select nilai_lama, nilai_baru from audit_log where record_id = $1`, [id]);
     expect(row.nilai_lama).toEqual({ alamat: "[disamarkan]", lat: "[disamarkan]", catatanTidakLangsung: "[disamarkan]" });
     expect(row.nilai_baru).toEqual({ lng: "[disamarkan]", meta: { catatan_pengembalian: "[disamarkan]" } });
