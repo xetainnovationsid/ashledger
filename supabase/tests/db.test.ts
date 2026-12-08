@@ -93,6 +93,35 @@ async function newComponent(kejadianId: string, over: Record<string, unknown> = 
   return row.id;
 }
 
+const draftPayload = (id: string, owner = U.petugas) => ({
+  id, tanggal: "2026-11-03", jam: "10:15", lat: -7.25, lng: 112.75, alamat: "Alamat pemilik",
+  kecamatan: "Gubeng", jenis_objek: "bangunan_perumahan", penyebab: "listrik", luas_terdampak_m2: 80,
+  korban_luka: 0, korban_meninggal: 0, nilai_aset_diselamatkan: null, kolom_tidak_diisi: {},
+  status: "draft", catatan_pengembalian: null, pendataan_berlanjut: false, tindak_lanjut_tanggal: null,
+  is_dummy: false, dibuat_oleh: owner, catatan_kerugian_tidak_langsung: "Catatan pribadi", meta: { penilai: "Petugas" },
+});
+
+const draftComponent = (kejadianId: string, id = "00000000-0000-4000-8000-000000000101") => ({
+  id, kejadian_id: kejadianId, kategori: "bangunan", deskripsi: "Bangunan pemilik", keputusan: "ditaksir",
+  alasan_tidak_ditaksir: null, basis_penilaian: "verifikasi_lapangan", nilai_awal: 50000000,
+  nilai_min: 40000000, nilai_max: 60000000, nilai_sebelum_kejadian: 100000000,
+  nilai_sebelum_manual: false, penilai: U.petugas, sumber_pembanding: null, nilai_pembanding: null,
+  status_verifikasi: "terverifikasi", taksir_cepat: false, rincian: { draft: { deskripsi: "Bangunan pemilik" } },
+});
+
+async function syncDraftAs(
+  user: keyof typeof U,
+  incident: ReturnType<typeof draftPayload>,
+  components: ReturnType<typeof draftComponent>[],
+  expectedRevision: number,
+  requestId: string,
+) {
+  return as(user, () => q<{ sync_draft: string | number }>(
+    `select sync_draft($1::jsonb, $2::jsonb, $3::bigint, $4::uuid) as sync_draft`,
+    [JSON.stringify(incident), JSON.stringify(components), expectedRevision, requestId],
+  ));
+}
+
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(STUB);
@@ -136,14 +165,28 @@ describe("migrations", () => {
 });
 
 describe("row level security", () => {
-  it("lets an officer see only their own incidents; reviewers see all", async () => {
+  it("keeps drafts private and lets reviewers see submitted incidents", async () => {
     const id = await newIncident();
     expect(await as("petugas", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
     expect(await as("petugas2", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+    expect(await as("validator", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+    expect(await as("pimpinan", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+    expect(await as("admin", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+    await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
     expect(await as("validator", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
     expect(await as("pimpinan", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
+    expect(await as("admin", () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(1);
     expect(await as(null, () => q(`select count(*)::int from statistik_bulanan`))).toBeTruthy();
     await expect(as(null, () => q(`select id from kejadian`))).rejects.toThrow(/permission denied/);
+  });
+
+  it("does not let another account read, edit, or delete an owner's draft", async () => {
+    const id = await newIncident();
+    for (const user of ["petugas2", "validator", "pimpinan", "admin"] as const) {
+      expect(await as(user, () => q(`select id from kejadian where id = $1`, [id]))).toHaveLength(0);
+      expect(await as(user, () => q(`update kejadian set alamat = 'tidak boleh' where id = $1 returning id`, [id]))).toHaveLength(0);
+      expect(await as(user, () => q(`delete from kejadian where id = $1 returning id`, [id]))).toHaveLength(0);
+    }
   });
 
   it("only lets officers and admins create incidents, as themselves", async () => {
@@ -270,7 +313,7 @@ describe("status workflow and closing", () => {
     const [k] = await q<{ ditutup_pada: string | null }>(`select ditutup_pada from kejadian where id = $1`, [id]);
     expect(k.ditutup_pada).not.toBeNull();
 
-    await expect(as("admin", () => q(`update kejadian set alamat = 'x' where id = $1`, [id]))).rejects.toThrow(/record_sudah_ditutup/);
+    expect(await as("admin", () => q(`update kejadian set alamat = 'x' where id = $1 returning id`, [id]))).toHaveLength(0);
     await expect(q(`update komponen_kerugian set deskripsi = 'x' where id = $1`, [cid])).rejects.toThrow(/record_sudah_ditutup/);
     // Through RLS the same edit is simply not permitted (no rows are affected).
     expect(await as("admin", () => q(`update komponen_kerugian set deskripsi = 'x' where id = $1 returning id`, [cid]))).toHaveLength(0);
@@ -314,10 +357,22 @@ describe("status workflow and closing", () => {
     await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
 
     const draft = await newIncident();
-    await expect(as("admin", () => q(`update kejadian set status = 'ditutup' where id = $1`, [draft])))
-      .rejects.toThrow(/transisi_status_tidak_valid/);
+    expect(await as("admin", () => q(`update kejadian set status = 'ditutup' where id = $1 returning id`, [draft]))).toHaveLength(0);
     await expect(as("petugas", () => q(`update kejadian set status = 'divalidasi' where id = $1`, [draft])))
       .rejects.toThrow(/transisi_status_tidak_valid|peran_tidak_diizinkan/);
+  });
+
+  it("rejects transitions from submitted or returned back to draft", async () => {
+    const submitted = await newIncident();
+    await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [submitted]));
+    await expect(as("validator", () => q(`update kejadian set status = 'draft' where id = $1`, [submitted])))
+      .rejects.toThrow(/transisi_ke_draft_tidak_valid/);
+
+    const returned = await newIncident();
+    await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [returned]));
+    await as("validator", () => q(`update kejadian set status = 'dikembalikan', catatan_pengembalian = 'Perlu dilengkapi' where id = $1`, [returned]));
+    await expect(as("petugas", () => q(`update kejadian set status = 'draft' where id = $1`, [returned])))
+      .rejects.toThrow(/transisi_ke_draft_tidak_valid/);
   });
 
   it("does not let a validator edit field data", async () => {
@@ -357,19 +412,97 @@ describe("sync support", () => {
 });
 
 describe("audit trail", () => {
-  it("records who, when, old and new values and the reference version", async () => {
+  it("does not create field audit rows for draft edits", async () => {
     const id = await newIncident();
     await as("petugas", () => q(`update kejadian set alamat = 'Alamat baru (dummy)' where id = $1`, [id]));
     const rows = await q<{
       user_id: string; aksi: string; nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown>;
       ref_versi_id: string | null; waktu: string;
-    }>(`select * from audit_log where tabel = 'kejadian' and record_id = $1 and aksi = 'UPDATE'`, [id]);
+    }>(`select * from audit_log where record_id = $1`, [id]);
+    expect(rows).toHaveLength(0);
+  });
+
+  it("creates one complete, redacted server snapshot when a draft is submitted", async () => {
+    const id = await newIncident();
+    const componentId = await newComponent(id);
+    await as("petugas", () => q(
+      `update kejadian set catatan_kerugian_tidak_langsung = 'Catatan pribadi' where id = $1`, [id]));
+    await as("petugas", () => q(
+      `insert into foto_bukti (id, kejadian_id, storage_path, keterangan, diunggah_oleh)
+       values ($1, $2, $3, $4, $5)`,
+      ["00000000-0000-4000-8000-000000000202", id, `${id}/foto.jpg`, "Nama korban", U.petugas],
+    ));
+    await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+
+    const rows = await q<{ aksi: string; nilai_baru: Record<string, any>; user_id: string }>(
+      `select aksi, nilai_baru, user_id from audit_log where record_id = $1`, [id]);
     expect(rows).toHaveLength(1);
+    expect(rows[0].aksi).toBe("SUBMIT_SNAPSHOT");
     expect(rows[0].user_id).toBe(U.petugas);
-    expect(rows[0].nilai_lama).toEqual({ alamat: "Jl. Contoh (dummy)" });
-    expect(rows[0].nilai_baru).toEqual({ alamat: "Alamat baru (dummy)" });
-    expect(rows[0].ref_versi_id).not.toBeNull();
-    expect(rows[0].waktu).toBeTruthy();
+    expect(rows[0].nilai_baru.kejadian).toMatchObject({
+      id, status: "diajukan", alamat: "[disamarkan]", lat: "[disamarkan]", lng: "[disamarkan]",
+      catatan_kerugian_tidak_langsung: "[disamarkan]",
+    });
+    expect(rows[0].nilai_baru.komponen).toHaveLength(1);
+    expect(rows[0].nilai_baru.komponen[0]).toMatchObject({ id: componentId, nilai_awal: 50000000, deskripsi: "[disamarkan]" });
+    expect(rows[0].nilai_baru.foto_bukti).toHaveLength(1);
+    expect(rows[0].nilai_baru.foto_bukti[0]).toMatchObject({ storage_path: `${id}/foto.jpg`, keterangan: "[disamarkan]" });
+
+    await as("admin", () => q(
+      `update kejadian set alamat = 'Alamat baru', kecamatan = 'Wonokromo' where id = $1`, [id]));
+    const later = await q<{ aksi: string; nilai_lama: Record<string, unknown>; nilai_baru: Record<string, unknown> }>(
+      `select aksi, nilai_lama, nilai_baru from audit_log where record_id = $1 and aksi = 'UPDATE'`, [id]);
+    expect(later).toHaveLength(1);
+    expect(later[0].nilai_lama).toMatchObject({ alamat: "[disamarkan]" });
+    expect(later[0].nilai_baru).toMatchObject({ alamat: "[disamarkan]", kecamatan: "Wonokromo" });
+    expect(await q(`select id from audit_log where record_id = $1`, [id])).toHaveLength(2);
+  });
+
+  it("sanitizes existing audit payloads when the migration is rerun", async () => {
+    const id = "00000000-0000-4000-8000-000000000303";
+    await q(
+      `insert into audit_log (tabel, record_id, aksi, nilai_lama, nilai_baru)
+       values ('kejadian', $1, 'UPDATE', $2::jsonb, $3::jsonb)`,
+      [id, JSON.stringify({ alamat: "alamat lama", lat: -7.2, catatanTidakLangsung: "catatan lama" }), JSON.stringify({ lng: 112.7, meta: { catatan_pengembalian: "komentar lama" } })],
+    );
+    await db.exec(read("migrations/20261208000100_draft_sync.sql"));
+    const [row] = await q<{ nilai_lama: Record<string, unknown>; nilai_baru: Record<string, any> }>(
+      `select nilai_lama, nilai_baru from audit_log where record_id = $1`, [id]);
+    expect(row.nilai_lama).toEqual({ alamat: "[disamarkan]", lat: "[disamarkan]", catatanTidakLangsung: "[disamarkan]" });
+    expect(row.nilai_baru).toEqual({ lng: "[disamarkan]", meta: { catatan_pengembalian: "[disamarkan]" } });
+  });
+
+  it("syncs drafts atomically, idempotently, and only for their owner at the expected revision", async () => {
+    const id = "00000000-0000-4000-8000-000000000404";
+    const requestId = "00000000-0000-4000-8000-000000000405";
+    const incident = draftPayload(id);
+    const components = [draftComponent(id)];
+
+    const first = await syncDraftAs("petugas", incident, components, 0, requestId);
+    const revision = Number(first[0].sync_draft);
+    expect(revision).toBeGreaterThan(0);
+    const retry = await syncDraftAs("petugas", incident, components, 0, requestId);
+    expect(Number(retry[0].sync_draft)).toBe(revision);
+    expect(await q(`select id from kejadian where id = $1`, [id])).toHaveLength(1);
+    expect(await q(`select id from komponen_kerugian where kejadian_id = $1`, [id])).toHaveLength(1);
+    expect(await q(`select id from audit_log where record_id = $1`, [id])).toHaveLength(0);
+
+    await expect(syncDraftAs("petugas2", incident, components, revision, "00000000-0000-4000-8000-000000000406"))
+      .rejects.toThrow(/draft_sync_owner_or_status_invalid|row-level security/);
+    await expect(syncDraftAs("petugas", incident, components, 0, "00000000-0000-4000-8000-000000000407"))
+      .rejects.toThrow(/draft_revision_conflict/);
+
+    await as("petugas", () => q(`update kejadian set status = 'diajukan' where id = $1`, [id]));
+    expect((await q<{ status: string }>(`select status from kejadian where id = $1`, [id]))[0].status).toBe("diajukan");
+    const submittedRevision = Number((await q<{ sync_revision: string }>(`select sync_revision from kejadian where id = $1`, [id]))[0].sync_revision);
+    await expect(syncDraftAs("petugas", incident, components, submittedRevision, "00000000-0000-4000-8000-000000000408"))
+      .rejects.toThrow(/draft_sync_not_draft/);
+  });
+
+  it("does not retain a draft DELETE audit payload", async () => {
+    const id = await newIncident();
+    await as("petugas", () => q(`delete from kejadian where id = $1`, [id]));
+    expect(await q(`select id from audit_log where record_id = $1`, [id])).toHaveLength(0);
   });
 
   it("logs reference-data edits and skips no-op updates", async () => {

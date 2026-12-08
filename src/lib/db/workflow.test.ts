@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyComponent, type ComponentDraft } from "../calc/assess";
 import { PLACEHOLDER_REFERENCE as REF, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
-import { createDraft, db, resetDbForTests, saveKejadian, WorkflowError, type KejadianLocal } from "./local";
+import { addFoto, createDraft, db, deleteDraft, resetDbForTests, saveKejadian, WorkflowError, type KejadianLocal } from "./local";
 import {
   activateVersion, createVersionFrom, deleteVersion, ensureReferenceSeeded, getActiveVersion, saveVersion,
 } from "./reference-store";
@@ -52,23 +52,28 @@ beforeEach(async () => {
 });
 
 describe("audit trail", () => {
-  it("records creation with who and when, and coalesces rapid edits by the same person", async () => {
-    const id = await createDraft(petugas, REF.versi.id);
-    const first = await audits(id);
-    expect(first).toHaveLength(1);
-    expect(first[0]).toMatchObject({ aksi: "INSERT", userId: petugas.userId, userNama: petugas.nama, tabel: "kejadian" });
+  it("keeps draft edits out of the audit and coalesces redacted submitted edits", async () => {
+    const id = await readyDraft();
+    expect(await audits(id)).toHaveLength(0);
 
     const k = await get(id);
     await saveKejadian({ ...k, alamat: "A" }, petugas);
     await saveKejadian({ ...k, alamat: "AB" }, petugas);
     await saveKejadian({ ...k, alamat: "ABC" }, petugas);
+    expect(await audits(id)).toHaveLength(0);
+    await ajukan(id, REF, petugas);
+    const submitted = await get(id);
+    await saveKejadian({ ...submitted, alamat: "Alamat baru" }, petugas);
+    await saveKejadian({ ...submitted, alamat: "Alamat akhir" }, petugas);
     const log = await audits(id);
     expect(log).toHaveLength(2);
-    expect(log[1]).toMatchObject({ aksi: "UPDATE", nilaiLama: { alamat: "" }, nilaiBaru: { alamat: "ABC" } });
+    expect(log[0]).toMatchObject({ aksi: "UPDATE", userId: petugas.userId, userNama: petugas.nama, tabel: "kejadian" });
+    expect(log[1]).toMatchObject({ aksi: "UPDATE", nilaiLama: { alamat: "[disamarkan]" }, nilaiBaru: { alamat: "[disamarkan]" } });
   });
 
   it("keeps a separate entry when a different person edits", async () => {
-    const id = await createDraft(petugas, REF.versi.id);
+    const id = await readyDraft();
+    await ajukan(id, REF, petugas);
     const k = await get(id);
     await saveKejadian({ ...k, alamat: "A" }, petugas);
     await saveKejadian({ ...k, alamat: "B" }, admin);
@@ -77,6 +82,7 @@ describe("audit trail", () => {
 
   it("flattens component edits and never logs autosave noise", async () => {
     const id = await readyDraft();
+    await ajukan(id, REF, petugas);
     const k = await get(id);
     await saveKejadian({ ...k, step: 3 }, petugas);
     const before = (await audits(id)).length;
@@ -85,6 +91,36 @@ describe("audit trail", () => {
     await saveKejadian({ ...k, komponen: [{ ...k.komponen[0], luasM2: 120 }] }, petugas);
     const last = (await audits(id)).at(-1)!;
     expect(Object.keys(last.nilaiBaru!)).toContain("komponen[b1].luasM2");
+  });
+
+  it("redacts legacy local audit values during the Dexie upgrade", async () => {
+    const legacy = new Dexie("ashledger");
+    legacy.version(1).stores({ kejadian: "id, status, tanggal, updatedAt", foto: "id, kejadianId, komponenId" });
+    legacy.version(2).stores({
+      kejadian: "id, status, tanggal, updatedAt", foto: "id, kejadianId, komponenId",
+      audit: "id, recordId, tabel, waktu", komentar: "id, kejadianId", refVersi: "id, aktif",
+    });
+    await legacy.open();
+    await legacy.table("audit").add({
+      id: "legacy-audit", tabel: "kejadian", recordId: "legacy-record", aksi: "UPDATE", userId: null,
+      userNama: "Petugas", waktu: "2026-01-01T00:00:00.000Z",
+      nilaiLama: { alamat: "Alamat lama", lat: -7.2 }, nilaiBaru: { catatanTidakLangsung: "Catatan lama" }, refVersiId: null,
+    });
+    legacy.close();
+    resetDbForTests();
+    const entry = await db().audit.get("legacy-audit");
+    expect(entry?.nilaiLama).toEqual({ alamat: "[disamarkan]", lat: "[disamarkan]" });
+    expect(entry?.nilaiBaru).toEqual({ catatanTidakLangsung: "[disamarkan]" });
+  });
+
+  it("deletes an offline draft and its photo without retaining audit payloads", async () => {
+    const id = await readyDraft();
+    await addFoto({ kejadianId: id, komponenId: null, keterangan: "Catatan pribadi", blob: new Blob(["photo"]) }, petugas);
+    expect(await audits(id)).toHaveLength(0);
+    await deleteDraft(id, petugas);
+    expect(await audits(id)).toHaveLength(0);
+    expect(await db().kejadian.get(id)).toBeUndefined();
+    expect(await db().foto.where("kejadianId").equals(id).count()).toBe(0);
   });
 });
 
@@ -357,8 +393,9 @@ describe("value before the incident and indirect losses at submission", () => {
     const id = await readyDraft();
     const k = await get(id);
     await saveKejadian({ ...k, komponen: [{ ...k.komponen[0], nilaiSebelumManual: 180_000_000 }] }, petugas);
-    expect((await audits(id)).at(-1)!.nilaiBaru).toHaveProperty(["komponen[b1].nilaiSebelumManual"], 180_000_000);
+    expect(await audits(id)).toHaveLength(0);
     await ajukan(id, REF, petugas);
+    expect((await audits(id)).at(-1)!.nilaiBaru).toHaveProperty("snapshot");
     expect((await get(id)).snapshot!.komponen[0]).toMatchObject({ nilaiSebelum: 180_000_000, nilaiSebelumManual: true });
   });
 

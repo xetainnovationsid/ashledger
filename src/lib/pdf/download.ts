@@ -15,6 +15,7 @@ function blobToDataUrl(b: Blob): Promise<string> {
 
 /** Generates the PDF on the device (works offline) and starts a download. The renderer is loaded only when needed. */
 export async function downloadReport(k: KejadianLocal): Promise<void> {
+  if (k.status === "draft") throw new Error("Laporan PDF tersedia setelah kejadian diajukan.");
   const [ref, fotos, komentar, renderer, { ReportDocument }] = await Promise.all([
     referenceFor(k),
     db().foto.where("kejadianId").equals(k.id).toArray(),

@@ -5,10 +5,11 @@
  * fake server that mirrors the same rules; verify this adapter first when a Supabase project is available.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FotoUpload, KomentarRow, RemoteStore } from "./engine";
+import { DraftConflictError, type FotoUpload, type KomentarRow, type RemoteStore } from "./engine";
 import type { KejadianRow, KomponenRow, RemoteBundle } from "./mappers";
 
-const must = <T>(res: { data: T; error: { message: string } | null }): T => {
+const must = <T>(res: { data: T; error: { message: string; code?: string } | null }): T => {
+  if (res.error?.code === "40001" || res.error?.message.includes("draft_revision_conflict")) throw new DraftConflictError();
   if (res.error) throw new Error(res.error.message);
   return res.data;
 };
@@ -35,6 +36,7 @@ function toBundle(row: DbRow, komponen: DbRow[]): RemoteBundle {
     row: row as unknown as KejadianRow,
     komponen: komponen as unknown as KomponenRow[],
     stamp: stamps.sort().at(-1) ?? "",
+    serverRevision: Number(row.sync_revision ?? 0),
   };
 }
 
@@ -49,6 +51,18 @@ export function supabaseRemote(sb: SupabaseClient): RemoteStore {
   return {
     async fetch(id) {
       return (await loadBundles([id]))[0] ?? null;
+    },
+
+    async syncDraft(b, expectedRevision, requestId) {
+      const revision = must(await sb.rpc("sync_draft", {
+        p_kejadian: { id: b.row.id, status: "draft", dibuat_oleh: b.row.dibuat_oleh, ...pick(b.row, KEJADIAN_FIELDS) },
+        p_komponen: b.komponen.map((c) => pick(c, KOMPONEN_OFFICER_FIELDS)),
+        p_expected_revision: expectedRevision,
+        p_request_id: requestId,
+      })) as number;
+      const current = (await loadBundles([b.row.id]))[0];
+      if (!current || current.serverRevision !== Number(revision)) throw new DraftConflictError();
+      return { serverRevision: Number(revision), stamp: current.stamp };
     },
 
     async createDraft(b) {

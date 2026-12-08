@@ -4,6 +4,8 @@ import { Badge, Button } from "@/components/ui";
 import { useOnline } from "@/components/pwa";
 import { useSync } from "@/lib/sync/client";
 
+export const STALE_SYNC_MS = 10 * 60 * 1000;
+
 /** Small status line: where this device's data stands relative to the server. */
 export function SyncStatus() {
   const online = useOnline();
@@ -17,15 +19,31 @@ export function SyncStatus() {
       </span>
     );
   }
+  const pendingSince = s.oldestPendingAt ? Date.parse(s.oldestPendingAt) : null;
+  const pendingMinutes = pendingSince === null ? 0 : Math.max(1, Math.floor((Date.now() - pendingSince) / 60_000));
+  const stale = pendingSince !== null && Date.now() - pendingSince >= STALE_SYNC_MS;
+  const syncedAt = s.latestSyncedAt ?? s.lastSyncAt;
+  const syncedTime = syncedAt
+    ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(syncedAt))
+    : null;
+  const status = !online
+    ? "Offline, tersimpan di perangkat"
+    : s.busy
+      ? "Menyinkronkan…"
+      : s.pending > 0
+        ? stale || s.lastError ? `Belum tersinkron (${pendingMinutes} menit)` : "Menyimpan…"
+        : s.lastError
+          ? "Sinkronisasi belum berhasil"
+          : syncedTime
+            ? `Tersinkron pukul ${syncedTime}`
+            : "Belum tersinkron";
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm">
       {s.conflicts > 0 ? <Badge tone="notice">{s.conflicts} perlu dipilih (konflik)</Badge> : null}
-      {s.lastError ? <Badge tone="notice">Belum terkirim</Badge> : null}
-      {!online ? <Badge tone="notice">Tanpa sambungan{s.pending > 0 ? ` · ${s.pending} menunggu` : ""}</Badge>
-        : s.pending > 0 ? <Badge tone="info">{s.pending} menunggu dikirim</Badge>
-        : <Badge tone="neutral">Tersinkron</Badge>}
-      <Button variant="ghost" className="min-h-10 px-3" disabled={s.busy || !online} onClick={s.syncNow}>
-        {s.busy ? "Menyinkronkan…" : "Sinkronkan"}
+      <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
+      {stale ? <span role="status" className="text-xs text-notice-fg">Ada {s.pending} perubahan yang belum terkirim.</span> : null}
+      <Button variant="ghost" className="min-h-11 px-3" disabled={s.busy || !online} onClick={s.syncNow}>
+        {s.busy ? "Menyinkronkan…" : "Sinkron sekarang"}
       </Button>
     </span>
   );

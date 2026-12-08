@@ -7,7 +7,7 @@ import { addFoto, createDraft, db, emptyKejadian, resetDbForTests, saveKejadian,
 import { ensureReferenceSeeded } from "../db/reference-store";
 import { ajukan, kembalikan, tetapkanNilaiFinal, tutup, validasi, type ActorR } from "../db/workflow";
 import { PLACEHOLDER_REFERENCE as REF } from "../ref/placeholder";
-import { pendingRecords, pushRecord, resolveConflict, runSync, type FotoUpload, type KomentarRow, type RemoteStore, type SyncActor } from "./engine";
+import { DraftConflictError, pendingRecords, pushRecord, resolveConflict, runSync, type DraftSyncResult, type FotoUpload, type KomentarRow, type RemoteStore, type SyncActor } from "./engine";
 import { fromBundle, kolomFromSql, kolomToSql, statusPath, toKejadianRow, toKomponenRows, type KomponenRow, type RemoteBundle } from "./mappers";
 
 const PET: ActorR = { userId: "11111111-1111-4111-8111-111111111111", nama: "Petugas Uji", role: "petugas" };
@@ -17,22 +17,60 @@ const VAL: ActorR = { userId: "22222222-2222-4222-8222-222222222222", nama: "Val
 
 class FakeServer {
   rows = new Map<string, { row: RemoteBundle["row"]; komponen: Map<string, KomponenRow>; version: number }>();
+  requests = new Map<string, { recordId: string; version: number }>();
   fotos: FotoUpload[] = [];
   komentar: KomentarRow[] = [];
   failFor = new Set<string>();
   clock = 0;
   bundle(id: string): RemoteBundle | null {
     const r = this.rows.get(id);
-    return r ? { row: structuredClone(r.row), komponen: [...r.komponen.values()].map((c) => structuredClone(c)), stamp: String(r.version) } : null;
+    return r ? { row: structuredClone(r.row), komponen: [...r.komponen.values()].map((c) => structuredClone(c)), stamp: String(r.version), serverRevision: r.version } : null;
   }
-  bump(id: string) { const r = this.rows.get(id)!; r.version = ++this.clock; }
+  bump(id: string) {
+    const r = this.rows.get(id)!;
+    r.version = ++this.clock;
+    r.row.sync_revision = r.version;
+  }
 }
 
 const EDGES: Record<string, string[]> = { draft: ["diajukan"], diajukan: ["divalidasi", "dikembalikan"], dikembalikan: ["diajukan"], divalidasi: ["ditutup", "dikembalikan"], ditutup: [] };
 
 class FakeRemote implements RemoteStore {
+  afterDraftSync: (() => Promise<void>) | null = null;
   constructor(private s: FakeServer, private who: ActorR) {}
-  async fetch(id: string) { return this.s.bundle(id); }
+  async fetch(id: string) {
+    const b = this.s.bundle(id);
+    return b && (b.row.status !== "draft" || b.row.dibuat_oleh === this.who.userId) ? b : null;
+  }
+  async syncDraft(b: RemoteBundle, expectedRevision: number, requestId: string): Promise<DraftSyncResult> {
+    if (this.s.failFor.has(b.row.id)) throw new Error("server sedang sibuk");
+    if (b.row.dibuat_oleh !== this.who.userId || b.row.status !== "draft") throw new Error("draft_sync_forbidden");
+    let current = this.s.rows.get(b.row.id);
+    const previous = this.s.requests.get(requestId);
+    if (current && previous) {
+      if (previous.recordId !== b.row.id) throw new Error("draft_sync_request_reused");
+      if (current.version !== previous.version) throw new DraftConflictError();
+      return { serverRevision: current.version, stamp: String(current.version) };
+    }
+    if (current && current.row.status !== "draft") throw new Error("draft_sync_not_draft");
+    if ((current?.version ?? 0) !== expectedRevision) throw new DraftConflictError();
+    if (!current) {
+      current = { row: structuredClone(b.row), komponen: new Map(), version: 0 };
+      this.s.rows.set(b.row.id, current);
+    } else {
+      current.row = { ...structuredClone(b.row), status: "draft", sync_revision: current.version };
+    }
+    for (const component of b.komponen) {
+      current.komponen.set(component.id, structuredClone(component));
+    }
+    for (const id of current.komponen.keys()) {
+      if (!b.komponen.some((component) => component.id === id)) current.komponen.delete(id);
+    }
+    this.s.bump(b.row.id);
+    this.s.requests.set(requestId, { recordId: b.row.id, version: current.version });
+    await this.afterDraftSync?.();
+    return { serverRevision: current.version, stamp: String(current.version) };
+  }
   async createDraft(b: RemoteBundle) {
     if (this.s.failFor.has(b.row.id)) throw new Error("server sedang sibuk");
     if (b.row.status !== "draft") throw new Error("record_baru_harus_draft");
@@ -76,7 +114,9 @@ class FakeRemote implements RemoteStore {
   async addKomentar(rows: KomentarRow[]) { this.s.komentar.push(...rows); }
   async changedSince(cursor: string | null) {
     const from = cursor ? Number(cursor) : 0;
-    const items = [...this.s.rows.values()].filter((r) => r.version > from).map((r) => this.s.bundle(r.row.id)!);
+    const items = [...this.s.rows.values()]
+      .filter((r) => r.version > from && (r.row.status !== "draft" || r.row.dibuat_oleh === this.who.userId))
+      .map((r) => this.s.bundle(r.row.id)!);
     return { items, cursor: String(this.s.clock) };
   }
 }
@@ -132,7 +172,7 @@ describe("mappers", () => {
     await useDevice("dev-a");
     const id = await submittedRecord();
     const k = (await db().kejadian.get(id)) as KejadianLocal;
-    const bundle: RemoteBundle = { row: toKejadianRow(k), komponen: toKomponenRows(k), stamp: "7" };
+    const bundle: RemoteBundle = { row: toKejadianRow(k), komponen: toKomponenRows(k), stamp: "7", serverRevision: 7 };
     expect(bundle.row.meta.penilai).toBe("Petugas Uji");
     expect(bundle.komponen[0]).toMatchObject({ basis_penilaian: "verifikasi_lapangan", penilai: PET.userId, nilai_final: null, validator: null });
     expect(bundle.komponen[0].nilai_awal).toBeGreaterThan(0);
@@ -144,13 +184,79 @@ describe("mappers", () => {
 });
 
 describe("sync engine", () => {
-  it("sends only submitted real records; drafts and demo data stay on the device", async () => {
+  it("queues owner drafts and submitted real records but excludes demo data", async () => {
     await useDevice("dev-a");
-    await createDraft(PET); // draft
+    const draftId = await createDraft(PET);
     const seeded = buildDemoIncidents(REF, new Date().toISOString());
     await db().kejadian.bulkPut(seeded.map((k) => ({ ...k, syncState: "menunggu" as const })));
     const id = await submittedRecord();
-    expect((await pendingRecords()).map((k) => k.id)).toEqual([id]);
+    expect((await pendingRecords(PET.userId)).map((k) => k.id).sort()).toEqual([draftId, id].sort());
+    expect((await pendingRecords(VAL.userId)).map((k) => k.id)).not.toContain(draftId);
+  });
+
+  it("syncs a dirty draft with stable IDs and an idempotent retry", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    const k = (await db().kejadian.get(id)) as KejadianLocal;
+    await saveKejadian({ ...k, alamat: "Lokasi contoh", komponen: [building()] }, PET);
+    const server = new FakeServer();
+
+    const first = await runSync(new FakeRemote(server, PET), asSync(PET), null);
+    expect(first).toMatchObject({ pushed: 1, conflicts: 0, errors: 0 });
+    expect(server.rows.get(id)?.row.status).toBe("draft");
+    expect(server.rows.get(id)?.komponen.size).toBe(1);
+    expect([...server.rows.keys()]).toEqual([id]);
+    const synced = (await db().kejadian.get(id)) as KejadianLocal;
+    expect(synced).toMatchObject({ syncState: "tersinkron", serverRevision: 1, syncError: null });
+
+    const retry = await runSync(new FakeRemote(server, PET), asSync(PET), first.cursor);
+    expect(retry).toMatchObject({ pushed: 0, conflicts: 0, errors: 0 });
+    expect(server.rows.size).toBe(1);
+    expect(server.rows.get(id)?.komponen.size).toBe(1);
+  });
+
+  it("retries a draft after a network failure without creating a duplicate", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, PET);
+    server.failFor.add(id);
+
+    const first = await runSync(remote, asSync(PET), null);
+    expect(first).toMatchObject({ pushed: 0, errors: 1 });
+    expect((await db().kejadian.get(id)) as KejadianLocal).toMatchObject({ syncState: "menunggu", syncError: "server sedang sibuk" });
+    expect(server.rows.size).toBe(0);
+
+    server.failFor.clear();
+    const retry = await runSync(remote, asSync(PET), first.cursor);
+    expect(retry).toMatchObject({ pushed: 1, errors: 0 });
+    expect(server.rows.size).toBe(1);
+    expect((await db().kejadian.get(id)) as KejadianLocal).toMatchObject({ syncState: "tersinkron", syncError: null });
+  });
+
+  it("keeps a newer local revision dirty when an earlier revision finishes syncing", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, PET);
+    let changed = false;
+    remote.afterDraftSync = async () => {
+      if (changed) return;
+      changed = true;
+      const current = (await db().kejadian.get(id)) as KejadianLocal;
+      await saveKejadian({ ...current, alamat: "Perubahan saat request berjalan" }, PET);
+    };
+
+    const first = await runSync(remote, asSync(PET), null);
+    let local = (await db().kejadian.get(id)) as KejadianLocal;
+    expect(local).toMatchObject({ syncState: "menunggu", alamat: "Perubahan saat request berjalan" });
+    expect(server.rows.get(id)?.row.alamat).not.toBe("Perubahan saat request berjalan");
+
+    remote.afterDraftSync = null;
+    await runSync(remote, asSync(PET), first.cursor);
+    local = (await db().kejadian.get(id)) as KejadianLocal;
+    expect(local).toMatchObject({ syncState: "tersinkron", alamat: "Perubahan saat request berjalan" });
+    expect(server.rows.get(id)?.row.alamat).toBe("Perubahan saat request berjalan");
   });
 
   it("pushes a submitted record with components and photos, then settles", async () => {
@@ -313,7 +419,7 @@ describe("mappers: damage bands, value before, indirect note", () => {
     expect(comp).toMatchObject({ nilai_sebelum_kejadian: 180_000_000, nilai_sebelum_manual: true, nilai_final: null });
     expect(comp.rincian.draft).toMatchObject({ tingkat: "ringan", persenManualBp: 2000, nilaiSebelumManual: 180_000_000 });
 
-    const back = fromBundle({ row, komponen: [comp], stamp: "9" }, null);
+    const back = fromBundle({ row, komponen: [comp], stamp: "9", serverRevision: 0 }, null);
     expect(back.catatanTidakLangsung).toBe("Gangguan usaha dua minggu");
     expect(back.komponen[0]).toMatchObject({ tingkat: "ringan", persenManualBp: 2000, nilaiSebelumManual: 180_000_000 });
   });
@@ -329,7 +435,7 @@ describe("mappers: damage bands, value before, indirect note", () => {
   });
 
   it("a record without the new fields (pulled from an older server row) still loads", () => {
-    const base = fromBundle({ row: { ...toKejadianRow(emptyKejadianForTest()), catatan_kerugian_tidak_langsung: undefined as unknown as string }, komponen: [], stamp: "1" }, null);
+    const base = fromBundle({ row: { ...toKejadianRow(emptyKejadianForTest()), catatan_kerugian_tidak_langsung: undefined as unknown as string }, komponen: [], stamp: "1", serverRevision: 0 }, null);
     expect(base.catatanTidakLangsung).toBe("");
   });
 });

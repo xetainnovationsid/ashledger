@@ -88,8 +88,14 @@ describe("report PDF", () => {
     expect(buf.length).toBeGreaterThan(5_000);
   });
 
-  it("renders every demo incident, including drafts and unassessed components", async () => {
-    for (const k of incidents) {
+  it("does not create PDFs from drafts", () => {
+    const draft = incidents.find((k) => k.status === "draft");
+    expect(draft).toBeDefined();
+    expect(() => buildReportModel(draft!, REF, [], [], NOW)).toThrow(/setelah kejadian diajukan/);
+  });
+
+  it("renders every submitted demo incident and unassessed components", async () => {
+    for (const k of incidents.filter((item) => item.status !== "draft")) {
       const buf = await renderToBuffer(ReportDocument({ m: buildReportModel(k, REF, [], [], NOW) }));
       expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     }
