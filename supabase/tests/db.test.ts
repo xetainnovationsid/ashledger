@@ -194,7 +194,7 @@ describe("row level security", () => {
       q(`insert into kejadian (tanggal, jenis_objek, dibuat_oleh) values ('2026-11-02','kendaraan_roda_4',$1)`, [by]);
     await expect(as("petugas", () => ins(U.petugas))).resolves.toBeDefined();
     await expect(as("petugas", () => ins(U.petugas2))).rejects.toThrow(/row-level security/);
-    await expect(as("pimpinan", () => ins(U.pimpinan))).rejects.toThrow(/row-level security/);
+    await expect(as("pimpinan", () => ins(U.pimpinan))).resolves.toBeDefined();
     await expect(as("validator", () => ins(U.validator))).rejects.toThrow(/row-level security/);
   });
 
