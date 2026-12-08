@@ -132,7 +132,7 @@ Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 8. Mengubah dasar penilaian setelah dikembalikan membatalkan validasi sebelumnya.
 9. `nilai_awal` adalah nilai tengah hasil hitung; nilai final hanya ditetapkan validator.
 10. Taksir cepat dan keterangan pemilik tidak dapat ditandai "terverifikasi".
-11. Petugas hanya melihat kejadian yang ia buat; validator, pimpinan, dan admin melihat semua. Pimpinan hanya membaca.
+11. Draf hanya dapat dibaca pemiliknya; validator, pimpinan, dan admin dapat melihat kejadian setelah diajukan. Pimpinan hanya membaca.
 
 **Pita kerusakan, nilai sebelum kejadian, dan kelompok**
 21. Pita awal: tidak ada 0%, terdampak 0–10%, ringan 10–25%, berat 25–50%, hancur 50–100% (angka contoh; batas pita inklusif dan dapat diubah admin).
@@ -149,14 +149,14 @@ Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 16. Dasar pedoman: Permendagri 114/2018 hanya mencontohkan taksiran tanpa metode baku (temuan kajian). Aplikasi ini tidak mengklaim standar resmi apa pun.
 
 **Offline dan sinkronisasi**
-17. Draf hanya tersimpan di perangkat sampai diajukan (tidak dicadangkan ke server, tidak lintas perangkat).
+17. Draf disimpan lokal lebih dulu, lalu disinkronkan berkala saat ada jaringan; draf dapat dilanjutkan kembali dari server dengan akun pemilik yang sama.
 18. Perubahan di dua tempat tidak saling menimpa: ditandai konflik dan dipilih manual.
 19. Data referensi belum disinkronkan; setelah migrasi diubah langsung di database. Riwayat perubahan lokal tidak ikut terkirim, dan di server riwayat dicatat oleh trigger sesuai waktu sinkron.
 20. Foto yang sudah diunggah belum diunduh ke perangkat lain.
 
 ## Batasan yang diketahui
 
-- Supabase Auth dan adapter sinkronisasi belum diuji terhadap proyek sungguhan (lihat di atas).
+- Migrasi, RPC Draft, trigger, dan RLS diuji di PGlite; sync engine diuji dengan fake remote dan fake-indexeddb. Adapter Supabase/PostgREST dan Storage belum diverifikasi terhadap proyek Supabase live.
 - Service worker diuji logikanya dengan tiruan Cache API; belum dicoba pada browser sungguhan karena browser pratinjau yang dipakai tidak mendukungnya. Coba sekali pada build produksi: buka aplikasi saat online, lalu matikan jaringan.
 - Tata letak PDF belum diperiksa secara visual; isinya diuji dan PDF terbentuk valid.
 - Belum diuji pada perangkat Android/iOS fisik, termasuk pengambilan foto lewat kamera.

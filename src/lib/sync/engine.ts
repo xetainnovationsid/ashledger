@@ -3,7 +3,7 @@
  * The server (RLS + triggers) decides what is allowed; this engine only asks, and records what the server refused.
  *
  * Rules:
- *  - Drafts and demo data stay on the device; a record is first sent when it is submitted.
+ *  - Real drafts sync opportunistically; demo data stays on the device.
  *  - A record changed on both sides is never overwritten: it is marked "konflik" for a person to resolve.
  *  - Failures are kept (syncError) and retried on the next run.
  */
@@ -29,6 +29,7 @@ export interface KomentarRow {
 /** The server side, as seen by the engine. Implemented over Supabase; faked in tests. */
 export interface RemoteStore {
   fetch(id: string): Promise<RemoteBundle | null>;
+  syncDraft(b: RemoteBundle, expectedRevision: number, requestId: string): Promise<DraftSyncResult>;
   /** Inserts the incident as a draft together with its components. */
   createDraft(b: RemoteBundle): Promise<void>;
   /** Updates incident fields and upserts components (no status or final-value changes). */
@@ -53,6 +54,18 @@ export interface SyncResult {
   cursor: string | null;
 }
 
+export interface DraftSyncResult {
+  serverRevision: number;
+  stamp: string;
+}
+
+export class DraftConflictError extends Error {
+  constructor() {
+    super("draft_revision_conflict");
+    this.name = "DraftConflictError";
+  }
+}
+
 const isReviewer = (r: Role) => r === "validator" || r === "admin";
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
@@ -61,12 +74,48 @@ async function mark(id: string, patch: Partial<KejadianLocal>) {
   await db().kejadian.update(id, patch);
 }
 
-/** Records that need to go to the server: submitted (or later), changed here, and not demo data. */
-export async function pendingRecords(): Promise<KejadianLocal[]> {
-  return db().kejadian.filter((k) => k.syncState === "menunggu" && k.status !== "draft" && !k.isDummy && isUuid(k.id)).toArray();
+async function settleSync(id: string, localRevision: number, result: DraftSyncResult): Promise<void> {
+  const d = db();
+  await d.transaction("rw", d.kejadian, async () => {
+    const current = await d.kejadian.get(id);
+    if (!current) return;
+    const unchanged = current.localRevision === localRevision && current.syncState !== "konflik";
+    await d.kejadian.update(id, {
+      serverRevision: result.serverRevision,
+      remoteStamp: result.stamp,
+      ...(unchanged ? { syncState: "tersinkron" as const, syncedAt: new Date().toISOString(), syncError: null } : {}),
+    });
+  });
+}
+
+/** Local drafts are eligible only for their owner; demo data is never uploaded. */
+export async function pendingRecords(userId?: string | null): Promise<KejadianLocal[]> {
+  return db().kejadian.filter((k) =>
+    k.syncState === "menunggu" && !k.isDummy && isUuid(k.id)
+      && (k.status !== "draft" || (!!userId && k.dibuatOleh === userId)),
+  ).toArray();
+}
+
+export async function pushDraft(k: KejadianLocal, remote: RemoteStore, actor: SyncActor): Promise<void> {
+  if (k.status !== "draft" || !k.dibuatOleh || k.dibuatOleh !== actor.userId) {
+    throw new Error("draft_sync_owner_or_status_invalid");
+  }
+  const requestId = k.syncRequestId ?? crypto.randomUUID();
+  if (!k.syncRequestId) await mark(k.id, { syncRequestId: requestId });
+  const bundle: RemoteBundle = {
+    row: { ...toKejadianRow(k), status: "draft" },
+    komponen: toKomponenRows(k),
+    stamp: k.remoteStamp ?? "",
+    serverRevision: k.serverRevision ?? 0,
+  };
+  const result = await remote.syncDraft(bundle, k.serverRevision ?? 0, requestId);
+  const current = await remote.fetch(k.id);
+  if (!current || current.serverRevision !== result.serverRevision) throw new DraftConflictError();
+  await settleSync(k.id, k.localRevision ?? 0, { serverRevision: result.serverRevision, stamp: current.stamp });
 }
 
 export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: SyncActor): Promise<"ok" | "konflik"> {
+  const localRevision = k.localRevision ?? 0;
   const existing = await remote.fetch(k.id);
   let current: KejadianLocal["status"];
 
@@ -119,7 +168,8 @@ export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: S
   }
 
   const after = await remote.fetch(k.id);
-  await mark(k.id, { syncState: "tersinkron", remoteStamp: after?.stamp ?? null, syncedAt: new Date().toISOString(), syncError: null });
+  if (!after) throw new Error("Record tidak ditemukan setelah sinkronisasi.");
+  await settleSync(k.id, localRevision, { serverRevision: after.serverRevision, stamp: after.stamp });
   return "ok";
 }
 
@@ -149,7 +199,22 @@ export async function runSync(remote: RemoteStore, actor: SyncActor, cursor: str
   let pushed = 0;
   let conflicts = 0;
   let errors = 0;
-  for (const k of await pendingRecords()) {
+  for (const k of await pendingRecords(actor.userId)) {
+    if (k.status === "draft") {
+      try {
+        await pushDraft(k, remote, actor);
+        pushed += 1;
+      } catch (e) {
+        if (e instanceof DraftConflictError || (e instanceof Error && e.message.includes("draft_revision_conflict"))) {
+          conflicts += 1;
+          await mark(k.id, { syncState: "konflik", syncError: "Record ini berubah di server dan juga di perangkat ini." });
+        } else {
+          errors += 1;
+          await mark(k.id, { syncError: e instanceof Error ? e.message : "Pengiriman belum berhasil." });
+        }
+      }
+      continue;
+    }
     try {
       const r = await pushRecord(k, remote, actor);
       if (r === "ok") pushed += 1;

@@ -84,6 +84,7 @@ export function buildReportModel(
   komentar: KomentarLocal[],
   nowIso: string,
 ): ReportModel {
+  if (k.status === "draft") throw new Error("Laporan PDF tersedia setelah kejadian diajukan.");
   const a = assessIncident(k.jenisObjek, k.komponen, ref);
   const row = (label: string, nilai: string) => ({ label, nilai });
 

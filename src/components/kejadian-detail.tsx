@@ -189,15 +189,17 @@ export function KejadianDetail({ id }: { id: string }) {
             Hapus draf
           </Button>
         ) : null}
-        <Button
-          variant="secondary" disabled={pdfBusy}
-          onClick={async () => {
-            setPdfBusy(true);
-            try { await downloadReport(k); } finally { setPdfBusy(false); }
-          }}
-        >
-          {pdfBusy ? "Menyusun PDF…" : "Unduh laporan PDF"}
-        </Button>
+        {k.status !== "draft" ? (
+          <Button
+            variant="secondary" disabled={pdfBusy}
+            onClick={async () => {
+              setPdfBusy(true);
+              try { await downloadReport(k); } finally { setPdfBusy(false); }
+            }}
+          >
+            {pdfBusy ? "Menyusun PDF…" : "Unduh laporan PDF"}
+          </Button>
+        ) : null}
         <Link href="/kejadian" className={buttonClass("ghost")}>Kembali ke daftar</Link>
       </div>
     </div>

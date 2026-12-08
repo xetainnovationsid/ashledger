@@ -8,6 +8,7 @@ import { emptyKejadian, type KejadianLocal, type StatusLokal } from "../db/local
 
 export interface KejadianRow {
   id: string;
+  sync_revision?: number;
   tanggal: string;
   jam: string | null;
   lat: number | null;
@@ -69,6 +70,7 @@ export interface RemoteBundle {
   komponen: KomponenRow[];
   /** Opaque version marker: changes whenever the incident or any of its components changes on the server. */
   stamp: string;
+  serverRevision: number;
 }
 
 const COLUMN_OF: Record<string, string> = { luasTerdampakM2: "luas_terdampak_m2" };
@@ -141,7 +143,8 @@ export function fromBundle(b: RemoteBundle, base?: KejadianLocal | null): Kejadi
     dibuatOleh: r.dibuat_oleh ?? start.dibuatOleh,
     taksirCepat: r.meta?.taksirCepat ?? false, penilai: r.meta?.penilai ?? start.penilai, penilaiId: r.meta?.penilaiId ?? start.penilaiId,
     snapshot: r.meta?.snapshot ?? null, komponen,
-    syncState: "tersinkron", remoteStamp: b.stamp, syncedAt: new Date().toISOString(), syncError: null,
+    syncState: "tersinkron", remoteStamp: b.stamp, serverRevision: b.serverRevision,
+    syncedAt: new Date().toISOString(), syncError: null,
   };
 }
 

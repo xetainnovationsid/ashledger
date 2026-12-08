@@ -10,6 +10,7 @@ import { supabaseRemote } from "./supabase-remote";
 
 const CURSOR_KEY = "ashledger.syncCursor";
 const INTERVAL_MS = 30_000;
+const DEBOUNCE_MS = 7_000;
 
 interface State {
   busy: boolean;
@@ -28,6 +29,7 @@ const set = (patch: Partial<State>) => {
 export const canSync = (s: Session | null) => supabaseConfigured && !!s && !s.demo;
 
 let running = false;
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** One sync pass. Concurrent calls are ignored; the result is kept in a small shared state for the status badge. */
 export async function syncNow(session: Session): Promise<void> {
@@ -36,9 +38,10 @@ export async function syncNow(session: Session): Promise<void> {
   set({ busy: true });
   try {
     const actor: SyncActor = { userId: session.userId, role: session.role };
-    const cursor = localStorage.getItem(CURSOR_KEY);
+    const cursorKey = `${CURSOR_KEY}.${session.userId}`;
+    const cursor = localStorage.getItem(cursorKey);
     const r = await runSync(supabaseRemote(supabaseBrowser()), actor, cursor);
-    if (r.cursor) localStorage.setItem(CURSOR_KEY, r.cursor);
+    if (r.cursor) localStorage.setItem(cursorKey, r.cursor);
     set({ lastSyncAt: new Date().toISOString(), lastError: r.errors > 0 ? `${r.errors} record belum terkirim` : null });
   } catch (e) {
     set({ lastError: e instanceof Error ? e.message : "Sinkronisasi belum berhasil." });
@@ -66,21 +69,46 @@ export function useSync() {
   const s = useSyncExternalStore(subscribe, getState, getState);
   const counts = useLiveQuery(async () => {
     const all = await db().kejadian.toArray();
-    const real = all.filter((k) => !k.isDummy && k.status !== "draft");
+    const real = all.filter((k) => !k.isDummy && (k.status !== "draft" || k.dibuatOleh === session?.userId));
+    const pending = real.filter((k) => k.syncState === "menunggu");
     return {
-      pending: real.filter((k) => k.syncState === "menunggu").length,
+      pending: pending.length,
       conflicts: real.filter((k) => k.syncState === "konflik").length,
+      oldestPendingAt: pending.map((k) => k.updatedAt).sort()[0] ?? null,
+      latestSyncedAt: real.map((k) => k.syncedAt).filter((v): v is string => !!v).sort().at(-1) ?? null,
     };
-  }, [], { pending: 0, conflicts: 0 });
+  }, [session?.userId], { pending: 0, conflicts: 0, oldestPendingAt: null, latestSyncedAt: null });
 
   useEffect(() => {
     if (!session || !canSync(session)) return;
     void syncNow(session);
-    const t = setInterval(() => void syncNow(session), INTERVAL_MS);
+    const t = setInterval(() => {
+      if (navigator.onLine && counts.pending > 0) void syncNow(session);
+    }, INTERVAL_MS);
     const onOnline = () => void syncNow(session);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void syncNow(session);
+    };
     window.addEventListener("online", onOnline);
-    return () => { clearInterval(t); window.removeEventListener("online", onOnline); };
-  }, [session]);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [session, counts.pending]);
+
+  useEffect(() => {
+    if (!session || !canSync(session) || counts.pending === 0) return;
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      if (navigator.onLine) void syncNow(session);
+    }, DEBOUNCE_MS);
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = null;
+    };
+  }, [session, counts.pending]);
 
   const now = useCallback(() => { if (session) void syncNow(session); }, [session]);
   return { ...s, ...counts, session, enabled: canSync(session), syncNow: now };

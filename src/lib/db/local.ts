@@ -50,6 +50,12 @@ export interface KejadianLocal extends KejadianStep {
   syncState: "lokal" | "menunggu" | "tersinkron" | "konflik";
   /** Server version stamp seen at the last successful sync. */
   remoteStamp: string | null;
+  /** Local edit counter captured by each in-flight sync request. */
+  localRevision: number;
+  /** Server-side draft revision used for optimistic concurrency. */
+  serverRevision: number;
+  /** Stable idempotency key for retries of the current local revision. */
+  syncRequestId: string | null;
   syncedAt: string | null;
   syncError: string | null;
   step: number;
@@ -111,6 +117,28 @@ export interface Actor {
   nama: string;
 }
 
+const REDACTED = "[disamarkan]";
+const REDACT_KEYS = new Set([
+  "alamat", "lat", "lng", "catatan_kerugian_tidak_langsung", "catatantidaklangsung",
+  "catatan_pengembalian", "catatanpengembalian", "kolom_tidak_diisi", "kolomtidakdiisi",
+  "keterangan", "deskripsi", "isi", "alasan_tidak_ditaksir", "alasantidakditaksir",
+  "alasan_revisi", "alasanrevisi", "sumber_pembanding", "sumberpembanding",
+]);
+
+function redactAuditJson(value: Json | null): Json | null {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => redactAuditJson(item) as Json);
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    const leaf = key.slice(key.lastIndexOf(".") + 1).replace(/^[^\]]+\]/, "").toLowerCase();
+    return [key, REDACT_KEYS.has(leaf) ? REDACTED : redactAuditJson(item)];
+  })) as Json;
+}
+
+/** Redacts personal and free-text values recursively while retaining changed field names. */
+export function redactAuditValue(value: Record<string, Json> | null): Record<string, Json> | null {
+  return redactAuditJson(value) as Record<string, Json> | null;
+}
+
 /**
  * Fills fields that records saved by earlier versions of the app do not have, so newer code can rely on them.
  * Applied whenever a record is read from IndexedDB.
@@ -124,6 +152,9 @@ export function normalizeKejadian(k: KejadianLocal): KejadianLocal {
     ditutupPada: k.ditutupPada ?? null,
     syncState: k.syncState ?? "lokal",
     remoteStamp: k.remoteStamp ?? null,
+    localRevision: k.localRevision ?? 0,
+    serverRevision: k.serverRevision ?? 0,
+    syncRequestId: k.syncRequestId ?? null,
     syncedAt: k.syncedAt ?? null,
     syncError: k.syncError ?? null,
     catatanTidakLangsung: k.catatanTidakLangsung ?? "",
@@ -160,6 +191,20 @@ class AshledgerDb extends Dexie {
       audit: "id, recordId, tabel, waktu",
       komentar: "id, kejadianId",
       refVersi: "id, aktif",
+    });
+    this.version(3).stores({
+      kejadian: "id, status, tanggal, updatedAt",
+      foto: "id, kejadianId, komponenId",
+      audit: "id, recordId, tabel, waktu",
+      komentar: "id, kejadianId",
+      refVersi: "id, aktif",
+    }).upgrade(async (tx) => {
+      const table = tx.table("audit");
+      const entries = await table.toArray() as AuditLocal[];
+      await Promise.all(entries.map((entry) => table.update(entry.id, {
+        nilaiLama: redactAuditValue(entry.nilaiLama),
+        nilaiBaru: redactAuditValue(entry.nilaiBaru),
+      })));
     });
     this.kejadian.hook("reading", (obj) => (obj ? normalizeKejadian(obj) : obj));
   }
@@ -205,7 +250,8 @@ export function emptyKejadian(actor?: Actor): KejadianLocal {
     nilaiAsetDiselamatkan: null, pendataanBerlanjut: false, tindakLanjutTanggal: null,
     isDummy: false, penilai: actor?.nama ?? "", penilaiId: actor?.userId ?? null, dibuatOleh: actor?.userId ?? null,
     refVersiId: null, snapshot: null, ditutupPada: null,
-    syncState: "lokal", remoteStamp: null, syncedAt: null, syncError: null, step: 0, createdAt: t, updatedAt: t,
+    syncState: "lokal", remoteStamp: null, localRevision: 0, serverRevision: 0, syncRequestId: null,
+    syncedAt: null, syncError: null, step: 0, createdAt: t, updatedAt: t,
   };
 }
 
@@ -215,10 +261,16 @@ export const dapatDiubah = (s: StatusLokal) => s === "draft" || s === "dikembali
 // ------------------------------------------------------------------ audit trail
 
 const COALESCE_MS = 60_000;
-const AUDIT_IGNORE = ["updatedAt", "step", "createdAt", "syncState", "remoteStamp", "syncedAt", "syncError"];
+const AUDIT_IGNORE = ["updatedAt", "step", "createdAt", "syncState", "remoteStamp", "localRevision", "serverRevision", "syncRequestId", "syncedAt", "syncError"];
 
 export async function writeAudit(e: Omit<AuditLocal, "id" | "waktu"> & { waktu?: string }): Promise<void> {
-  await db().audit.add({ ...e, id: newId(), waktu: e.waktu ?? now() });
+  await db().audit.add({
+    ...e,
+    nilaiLama: redactAuditValue(e.nilaiLama),
+    nilaiBaru: redactAuditValue(e.nilaiBaru),
+    id: newId(),
+    waktu: e.waktu ?? now(),
+  });
 }
 
 /**
@@ -236,6 +288,9 @@ export async function saveKejadian(
   await d.transaction("rw", d.kejadian, d.audit, d.refVersi, async () => {
     const existing = await d.kejadian.get(k.id);
     if (existing?.status === "ditutup") throw new WorkflowError("record_sudah_ditutup", "Record sudah ditutup dan tidak dapat diubah.");
+    if (existing && existing.status !== "draft" && k.status === "draft") {
+      throw new WorkflowError("transisi_ke_draft_tidak_valid", "Record tidak dapat dikembalikan ke status draf.");
+    }
     // Status only moves through the workflow functions, which check roles and required data.
     if (existing && existing.status !== k.status && !opts.transition) {
       throw new WorkflowError("gunakan_alur", "Status hanya dapat diubah melalui alur validasi.");
@@ -244,12 +299,16 @@ export async function saveKejadian(
     const next: KejadianLocal = {
       ...k,
       updatedAt: now(),
+      localRevision: (existing?.localRevision ?? k.localRevision ?? 0) + 1,
+      syncRequestId: newId(),
       syncState: existing?.syncState === "konflik" || k.syncState === "konflik" ? "konflik" : "menunggu",
       remoteStamp: existing?.remoteStamp ?? k.remoteStamp ?? null,
       syncedAt: existing?.syncedAt ?? k.syncedAt ?? null,
       syncError: existing?.syncError ?? k.syncError ?? null,
     };
     await d.kejadian.put(next);
+
+    if (next.status === "draft") return;
 
     const diff = diffKejadian((existing ?? null) as never, next as never, AUDIT_IGNORE);
     if (!diff) return;
@@ -263,13 +322,16 @@ export async function saveKejadian(
       && Date.now() - Date.parse(last.waktu) < COALESCE_MS;
     if (recent && last) {
       const merged: FieldDiff | null = mergeDiff({ lama: last.nilaiLama ?? {}, baru: last.nilaiBaru ?? {} }, diff);
-      if (merged) await d.audit.update(last.id, { nilaiLama: merged.lama, nilaiBaru: merged.baru, waktu: now() });
+      if (merged) await d.audit.update(last.id, {
+        nilaiLama: redactAuditValue(merged.lama), nilaiBaru: redactAuditValue(merged.baru), waktu: now(),
+      });
       else await d.audit.delete(last.id);
       return;
     }
     await d.audit.add({
       id: newId(), tabel: "kejadian", recordId: k.id, aksi: existing ? "UPDATE" : "INSERT",
-      userId: actor.userId, userNama: actor.nama, waktu: now(), nilaiLama: diff.lama, nilaiBaru: diff.baru, refVersiId,
+      userId: actor.userId, userNama: actor.nama, waktu: now(),
+      nilaiLama: redactAuditValue(diff.lama), nilaiBaru: redactAuditValue(diff.baru), refVersiId,
     });
   });
 }
@@ -280,17 +342,13 @@ export async function createDraft(actor: Actor, activeRefId: string | null = nul
   return k.id;
 }
 
-export async function deleteDraft(id: string, actor: Actor): Promise<void> {
+export async function deleteDraft(id: string, _actor: Actor): Promise<void> {
   const d = db();
   await d.transaction("rw", d.kejadian, d.foto, d.audit, async () => {
     const k = await d.kejadian.get(id);
     if (!k || k.status !== "draft") throw new WorkflowError("hanya_draf", "Hanya draf yang dapat dihapus.");
     await d.foto.where("kejadianId").equals(id).delete();
     await d.kejadian.delete(id);
-    await d.audit.add({
-      id: newId(), tabel: "kejadian", recordId: id, aksi: "DELETE", userId: actor.userId, userNama: actor.nama,
-      waktu: now(), nilaiLama: { status: "draft", alamat: k.alamat, tanggal: k.tanggal }, nilaiBaru: null, refVersiId: k.refVersiId,
-    });
   });
 }
 
@@ -300,6 +358,7 @@ export async function addFoto(f: Omit<FotoLocal, "id" | "createdAt">, actor: Act
   if (k?.status === "ditutup") throw new WorkflowError("record_sudah_ditutup");
   const id = newId();
   await d.foto.add({ ...f, id, createdAt: now() });
+  if (k?.status === "draft") return;
   await writeAudit({
     tabel: "foto_bukti", recordId: id, aksi: "INSERT", userId: actor.userId, userNama: actor.nama,
     nilaiLama: null, nilaiBaru: { kejadianId: f.kejadianId, keterangan: f.keterangan, komponenId: f.komponenId }, refVersiId: k?.refVersiId ?? null,
@@ -313,6 +372,7 @@ export async function removeFoto(id: string, actor: Actor): Promise<void> {
   const k = await d.kejadian.get(f.kejadianId);
   if (k?.status === "ditutup") throw new WorkflowError("record_sudah_ditutup");
   await d.foto.delete(id);
+  if (k?.status === "draft") return;
   await writeAudit({
     tabel: "foto_bukti", recordId: id, aksi: "DELETE", userId: actor.userId, userNama: actor.nama,
     nilaiLama: { kejadianId: f.kejadianId, keterangan: f.keterangan }, nilaiBaru: null, refVersiId: k?.refVersiId ?? null,

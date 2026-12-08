@@ -5,12 +5,14 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "@/lib/auth/session";
 import { LEDGER_EASE } from "@/components/motion";
 import { Alert, Badge, Button, buttonClass } from "@/components/ui";
 import { assessIncident, emptyComponent } from "@/lib/calc/assess";
 import { useActiveReference, useActor } from "@/lib/db/hooks";
 import { dapatDiubah, db, newId, saveKejadian, WorkflowError, type KejadianLocal } from "@/lib/db/local";
 import { lihatUrl } from "@/lib/routes";
+import { syncNow } from "@/lib/sync/client";
 import { ajukan } from "@/lib/db/workflow";
 import { validateKejadianStep, type StepErrors } from "@/lib/schemas/kejadian";
 import { StepAset, suggestedCategories } from "./step-aset";
@@ -45,6 +47,11 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
   const dirty = useRef(false);
   const reference = useActiveReference();
   const { actor } = useActor();
+  const { session } = useSession();
+
+  const syncSavedStep = () => {
+    if (session) void syncNow(session);
+  };
 
   // Autosave shortly after every change so nothing is lost when the signal or battery fails.
   useEffect(() => {
@@ -78,6 +85,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
   const goTo = async (n: number) => {
     await saveKejadian({ ...k, step: n }, actor, { refId: reference.versi.id });
     dirty.current = false;
+    syncSavedStep();
     setStep(n);
     setErrors({});
     window.scrollTo({ top: 0 });
@@ -96,6 +104,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
         setK(withFirst);
         await saveKejadian(withFirst, actor, { refId: reference.versi.id });
         dirty.current = false;
+        syncSavedStep();
         setStep(1);
         window.scrollTo({ top: 0 });
         return;
