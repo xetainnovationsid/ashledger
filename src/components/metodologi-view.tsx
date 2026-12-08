@@ -1,7 +1,18 @@
 "use client";
 
 import { Reveal } from "@/components/motion";
-import { Badge, Card } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Card,
+  CardHeader,
+  Table,
+  TableBody,
+  TableHead,
+  TableRow,
+  Td,
+  Th,
+} from "@/components/ui";
 import { buildingValueBefore, calcBuilding } from "@/lib/calc/building";
 import { calcContents, contentsValueBefore } from "@/lib/calc/contents";
 import { addRanges } from "@/lib/calc/range";
@@ -15,8 +26,21 @@ import { Formula } from "@/components/formula";
 
 const pct = (bp: number) => `${(bp / 100).toLocaleString("id-ID")}%`;
 
+const SECTIONS = [
+  { id: "prinsip", label: "Prinsip" },
+  { id: "rumus", label: "Rumus" },
+  { id: "contoh", label: "Contoh" },
+  { id: "referensi", label: "Data Referensi" },
+  { id: "basis", label: "Basis Penilaian" },
+  { id: "alur", label: "Alur & Batasan" },
+] as const;
+
 function StatusBadge({ s }: { s: "perlu_divalidasi" | "tervalidasi" }) {
-  return <Badge tone={s === "tervalidasi" ? "info" : "notice"}>{s === "tervalidasi" ? "Tervalidasi" : "Perlu divalidasi DPKP"}</Badge>;
+  return (
+    <Badge tone={s === "tervalidasi" ? "success" : "notice"}>
+      {s === "tervalidasi" ? "Tervalidasi" : "Perlu divalidasi DPKP"}
+    </Badge>
+  );
 }
 
 type Range3 = { min: number; tengah: number; max: number };
@@ -52,30 +76,64 @@ function Examples({ reference }: { reference: ReferenceData }) {
   const kerusakanRingan = damageRange(reference, "ringan");
   const kerusakanManual = damageRange(reference, "ringan", manualBp);
   const kerusakanBerat = damageRange(reference, "berat");
+
   return (
-    <div className="space-y-3">
-      <div className="space-y-1.5 rounded-lg bg-background p-3">
-        <p className="font-medium">Bangunan (masukan contoh: {luas} m², kelas “{kelas.kelas}”, umur {umur} tahun, pita Ringan)</p>
-        <Formula display tex={`${idn(luas)}\\,\\text{m}^2 \\times ${rpTex(kelas.hargaPerM2)}/\\text{m}^2 \\times \\text{kerusakan } ${rangePctTex(kerusakanRingan)} \\times \\text{depresiasi } ${pctTex(dep)}`} />
-        <Formula display tex={`= ${rangeRpTex(b.nilai)}`} />
-        <p className="text-sm text-muted">Dengan persentase manual {pct(manualBp)} di dalam pita yang sama:</p>
-        <Formula display tex={`${idn(luas)}\\,\\text{m}^2 \\times ${rpTex(kelas.hargaPerM2)}/\\text{m}^2 \\times \\text{kerusakan } ${pctTex(kerusakanManual.min)} \\;/\\; ${pctTex(kerusakanManual.tengah)}\\ \\text{(manual)} \\;/\\; ${pctTex(kerusakanManual.max)} \\times \\text{depresiasi } ${pctTex(dep)}`} />
-        <Formula display tex={`= ${rangeRpTex(bm.nilai)}`} />
-        <p className="text-sm text-muted">Minimum dan maksimum tetap batas pita.</p>
-        <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumBangunan)} \\qquad \\text{aset diselamatkan} = ${rangeRpTex(selamatBangunan)}`} />
+    <div className="space-y-4">
+      <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="info">Langkah 1</Badge>
+          <p className="font-medium text-foreground">
+            Bangunan (masukan contoh: {luas} m², kelas “{kelas.kelas}”, umur {umur} tahun, pita Ringan)
+          </p>
+        </div>
+        <div className="overflow-x-auto border-y border-border/60 py-2.5">
+          <Formula display tex={`${idn(luas)}\\,\\text{m}^2 \\times ${rpTex(kelas.hargaPerM2)}/\\text{m}^2 \\times \\text{kerusakan } ${rangePctTex(kerusakanRingan)} \\times \\text{depresiasi } ${pctTex(dep)}`} />
+          <Formula display tex={`= ${rangeRpTex(b.nilai)}`} />
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-sm text-muted">Dengan persentase manual {pct(manualBp)} di dalam pita yang sama:</p>
+          <div className="overflow-x-auto">
+            <Formula display tex={`${idn(luas)}\\,\\text{m}^2 \\times ${rpTex(kelas.hargaPerM2)}/\\text{m}^2 \\times \\text{kerusakan } ${pctTex(kerusakanManual.min)} \\;/\\; ${pctTex(kerusakanManual.tengah)}\\ \\text{(manual)} \\;/\\; ${pctTex(kerusakanManual.max)} \\times \\text{depresiasi } ${pctTex(dep)}`} />
+            <Formula display tex={`= ${rangeRpTex(bm.nilai)}`} />
+          </div>
+          <p className="text-sm text-muted">Minimum dan maksimum tetap batas pita.</p>
+          <div className="overflow-x-auto pt-1">
+            <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumBangunan)} \\qquad \\text{aset diselamatkan} = ${rangeRpTex(selamatBangunan)}`} />
+          </div>
+        </div>
       </div>
-      <div className="space-y-1.5 rounded-lg bg-background p-3">
-        <p className="font-medium">Isi bangunan (masukan contoh: {jumlahLemari} lemari, {formatRupiah(nilaiLemari)} per unit, pita Berat)</p>
-        <Formula display tex={`${idn(jumlahLemari)} \\times ${rpTex(nilaiLemari)} \\times \\text{kerusakan } ${rangePctTex(kerusakanBerat)}`} />
-        <Formula display tex={`= ${rangeRpTex(c.nilai)}`} />
-        <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumIsi)} \\qquad \\text{aset diselamatkan} = ${rangeRpTex(selamatIsi)}`} />
+
+      <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="info">Langkah 2</Badge>
+          <p className="font-medium text-foreground">
+            Isi bangunan (masukan contoh: {jumlahLemari} lemari, {formatRupiah(nilaiLemari)} per unit, pita Berat)
+          </p>
+        </div>
+        <div className="overflow-x-auto border-y border-border/60 py-2.5">
+          <Formula display tex={`${idn(jumlahLemari)} \\times ${rpTex(nilaiLemari)} \\times \\text{kerusakan } ${rangePctTex(kerusakanBerat)}`} />
+          <Formula display tex={`= ${rangeRpTex(c.nilai)}`} />
+        </div>
+        <div className="overflow-x-auto">
+          <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumIsi)} \\qquad \\text{aset diselamatkan} = ${rangeRpTex(selamatIsi)}`} />
+        </div>
       </div>
-      <div className="space-y-1.5 rounded-lg border border-primary p-3">
-        <p className="font-medium">Total (bangunan + isi, dengan persentase bawaan)</p>
-        <Formula display tex={`\\text{kerugian} = ${rangeRpTex(total)}`} />
-        <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumBangunan + sebelumIsi)}`} />
+
+      <div className="rounded-[3px] border border-primary/60 bg-primary/10 p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="info">Langkah 3</Badge>
+          <p className="font-semibold text-foreground">Total (bangunan + isi, dengan persentase bawaan)</p>
+        </div>
+        <div className="overflow-x-auto">
+          <Formula display tex={`\\text{kerugian} = ${rangeRpTex(total)}`} />
+          <Formula display tex={`\\text{nilai sebelum kejadian} = ${rpTex(sebelumBangunan + sebelumIsi)}`} />
+        </div>
       </div>
-      <p className="text-sm text-muted">Urutan angka: minimum / nilai tengah / maksimum. Masukan di atas rekaan untuk contoh; harga, depresiasi, dan pita persentase berasal dari versi referensi aktif.</p>
+
+      <p className="text-sm leading-relaxed text-muted">
+        Urutan angka: minimum / nilai tengah / maksimum. Masukan di atas rekaan untuk contoh; harga, depresiasi, dan
+        pita persentase berasal dari versi referensi aktif.
+      </p>
     </div>
   );
 }
@@ -83,159 +141,288 @@ function Examples({ reference }: { reference: ReferenceData }) {
 export function MetodologiView() {
   const reference = useActiveReference();
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <nav aria-label="Daftar bagian metodologi" className="flex flex-wrap gap-2">
+        {SECTIONS.map((s) => (
+          <a
+            key={s.id}
+            href={`#${s.id}`}
+            className="inline-flex min-h-9 items-center rounded-[3px] border border-border bg-surface px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-primary/50 hover:text-foreground"
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+
       <Reveal>
-        <Card className="space-y-2.5">
-          <h2 className="text-xl font-semibold tracking-[-0.015em]">Prinsip</h2>
-          <ol className="list-decimal space-y-1.5 pl-5">
-            <li>Setiap nilai kerugian memuat basis penilaian, nilai awal, nilai final, penilai, validator, dan tanggal validasi.</li>
-            <li>Hasil selalu berupa rentang (minimum, nilai tengah, maksimum) dengan rincian rumus yang dapat ditelusuri.</li>
-            <li>Kekosongan adalah keputusan yang tercatat (“tidak ditaksir” beserta alasan), bukan data yang hilang.</li>
-            <li>Record tidak dapat ditutup sebelum kolom wajib terisi dan nilai final divalidasi oleh orang selain penilai.</li>
-            <li>Setiap perubahan tercatat: siapa, kapan, nilai lama dan baru, serta versi referensi yang berlaku.</li>
+        <Card id="prinsip" className="scroll-mt-24 space-y-4">
+          <CardHeader eyebrow="01 · Fondasi" title="Prinsip penilaian" />
+          <ol className="space-y-2.5">
+            {[
+              "Setiap nilai kerugian memuat basis penilaian, nilai awal, nilai final, penilai, validator, dan tanggal validasi.",
+              "Hasil selalu berupa rentang (minimum, nilai tengah, maksimum) dengan rincian rumus yang dapat ditelusuri.",
+              "Kekosongan adalah keputusan yang tercatat (“tidak ditaksir” beserta alasan), bukan data yang hilang.",
+              "Record tidak dapat ditutup sebelum kolom wajib terisi dan nilai final divalidasi oleh orang selain penilai.",
+              "Setiap perubahan tercatat: siapa, kapan, nilai lama dan baru, serta versi referensi yang berlaku.",
+            ].map((item, idx) => (
+              <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-foreground sm:text-base">
+                <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-[2px] border border-border bg-background font-mono text-xs text-primary">
+                  {idx + 1}
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
           </ol>
         </Card>
       </Reveal>
 
       <Reveal>
-        <Card className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-[-0.015em]">Rumus</h2>
-          <p>Semua uang dihitung sebagai bilangan bulat rupiah dan pembulatan dilakukan satu kali, di akhir.</p>
-          <div className="rounded-lg border border-border/70 bg-background/80 p-3.5">
-            <p className="font-medium">Bangunan</p>
-            <Formula display tex={"\\text{kerugian} = \\text{luas terdampak} \\times \\text{harga satuan per m}^2 \\times \\text{persentase kerusakan} \\times \\text{faktor depresiasi umur}"} />
+        <Card id="rumus" className="scroll-mt-24 space-y-5">
+          <CardHeader
+            eyebrow="02 · Perhitungan"
+            title="Rumus dan penjelasan variabel"
+            description="Semua uang dihitung sebagai bilangan bulat rupiah dan pembulatan dilakukan satu kali, di akhir."
+          />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-foreground">Bangunan</p>
+                <Badge tone="neutral">Rumus utama</Badge>
+              </div>
+              <div className="overflow-x-auto border-y border-border/60 py-2.5">
+                <Formula display tex={"\\text{kerugian} = \\text{luas terdampak} \\times \\text{harga satuan per m}^2 \\times \\text{persentase kerusakan} \\times \\text{faktor depresiasi umur}"} />
+              </div>
+              <p className="text-sm leading-relaxed text-muted">
+                Mengalikan luas bagian yang terdampak dengan harga satuan kelas bangunan, pita persentase kerusakan, dan
+                faktor depresiasi berdasarkan umur bangunan.
+              </p>
+            </div>
+
+            <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-foreground">Isi bangunan, kendaraan, mesin, stok</p>
+                <Badge tone="neutral">Rumus utama</Badge>
+              </div>
+              <div className="overflow-x-auto border-y border-border/60 py-2.5">
+                <Formula display tex={"\\text{kerugian} = \\sum \\big(\\text{jumlah item} \\times \\text{nilai pasar per unit} \\times \\text{persentase kerusakan}\\big)"} />
+              </div>
+              <p className="text-sm leading-relaxed text-muted">
+                Menjumlahkan kerugian per jenis barang berdasarkan jumlah unit, nilai pasar saat kejadian, dan pita
+                persentase kerusakan masing-masing.
+              </p>
+            </div>
           </div>
-          <div className="rounded-lg border border-border/70 bg-background/80 p-3.5">
-            <p className="font-medium">Isi bangunan, kendaraan, mesin, stok</p>
-            <Formula display tex={"\\text{kerugian} = \\sum \\big(\\text{jumlah item} \\times \\text{nilai pasar per unit} \\times \\text{persentase kerusakan}\\big)"} />
+
+          <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+            <p className="font-semibold text-foreground">Nilai sebelum kejadian dan aset diselamatkan</p>
+            <div className="overflow-x-auto border-y border-border/60 py-2.5 space-y-1">
+              <Formula display tex={"\\text{nilai sebelum kejadian} = \\text{luas} \\times \\text{harga satuan} \\times \\text{faktor depresiasi} \\quad (\\text{item: jumlah} \\times \\text{nilai pasar})"} />
+              <Formula display tex={"\\text{aset diselamatkan} = \\max\\big(0,\\ \\text{nilai sebelum kejadian} - \\text{kerugian}\\big)"} />
+            </div>
+            <div className="space-y-1.5 text-sm leading-relaxed text-muted">
+              <p>Petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.</p>
+              <p>Dihitung per komponen. Kerugian terbesar memberi aset diselamatkan terkecil.</p>
+            </div>
           </div>
-          <div className="rounded-lg bg-background p-3.5">
-            <p className="font-medium">Persentase kerusakan: pita dan nilai manual</p>
-            <p>
-              Kerusakan dipilih sebagai pita persentase (tidak ada kerusakan, terdampak, ringan, berat, hancur). Nilai tengah
-              pita dipakai bila petugas tidak mengisi persentase sendiri. Bila petugas mengisi persentase di dalam pita,
-              persentase itu menjadi nilai tengah, sedangkan batas bawah dan batas atas pita tetap menjadi minimum dan maksimum,
-              sehingga hasil tetap berupa rentang. Persentase di luar pita ditolak.
-            </p>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-[3px] border border-border/70 bg-background/60 p-4 space-y-2">
+              <p className="font-semibold text-foreground">Persentase kerusakan: pita &amp; manual</p>
+              <p className="text-sm leading-relaxed text-muted">
+                Kerusakan dipilih sebagai pita persentase (tidak ada kerusakan, terdampak, ringan, berat, hancur). Nilai
+                tengah pita dipakai bila petugas tidak mengisi persentase sendiri. Bila petugas mengisi persentase di
+                dalam pita, persentase itu menjadi nilai tengah, sedangkan batas bawah dan batas atas pita tetap menjadi
+                minimum dan maksimum, sehingga hasil tetap berupa rentang. Persentase di luar pita ditolak.
+              </p>
+            </div>
+
+            <div className="rounded-[3px] border border-border/70 bg-background/60 p-4 space-y-2">
+              <p className="font-semibold text-foreground">Bangunan, isi, dan total</p>
+              <p className="text-sm leading-relaxed text-muted">
+                Ringkasan memisahkan <strong className="text-foreground">bangunan</strong> dan{" "}
+                <strong className="text-foreground">isi</strong> (isi bangunan, mesin, stok), ditambah kelompok lainnya
+                (kendaraan, lahan, sampah), masing-masing dengan subtotal.{" "}
+                <strong className="text-foreground">Total</strong> berada di bawahnya dan menjumlahkan semua kelompok.
+                Komponen yang tidak ditaksir ditampilkan terpisah dengan alasannya dan tidak dihitung sebagai nol.
+              </p>
+            </div>
+
+            <div className="rounded-[3px] border border-border/70 bg-background/60 p-4 space-y-2">
+              <p className="font-semibold text-foreground">Kerugian tidak langsung</p>
+              <p className="text-sm leading-relaxed text-muted">
+                Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan{" "}
+                <strong className="text-foreground">tidak dihitung</strong> dalam angka atau total mana pun.
+              </p>
+            </div>
           </div>
-          <div className="rounded-lg bg-background p-3.5">
-            <p className="font-medium">Nilai sebelum kejadian dan aset diselamatkan</p>
-            <Formula display tex={"\\text{nilai sebelum kejadian} = \\text{luas} \\times \\text{harga satuan} \\times \\text{faktor depresiasi} \\quad (\\text{item: jumlah} \\times \\text{nilai pasar})"} />
-            <p>
-              Petugas dapat menggantinya dengan angka dari dokumen atau penilai, dan penggantian itu tercatat.
-            </p>
-            <Formula display tex={"\\text{aset diselamatkan} = \\max\\big(0,\\ \\text{nilai sebelum kejadian} - \\text{kerugian}\\big)"} />
-            <p>Dihitung per komponen. Kerugian terbesar memberi aset diselamatkan terkecil.</p>
+
+          <div id="contoh" className="scroll-mt-24 space-y-3 border-t border-border/80 pt-5">
+            <h3 className="text-lg font-semibold text-foreground">Contoh perhitungan berurutan</h3>
+            <Examples reference={reference} />
           </div>
-          <div className="rounded-lg bg-background p-3.5">
-            <p className="font-medium">Bangunan, isi, dan total</p>
-            <p>
-              Ringkasan memisahkan <strong>bangunan</strong> dan <strong>isi</strong> (isi bangunan, mesin, stok), ditambah kelompok lainnya
-              (kendaraan, lahan, sampah), masing-masing dengan subtotal. <strong>Total</strong> berada di bawahnya dan menjumlahkan semua kelompok.
-              Komponen yang tidak ditaksir ditampilkan terpisah dengan alasannya dan tidak dihitung sebagai nol.
-            </p>
-          </div>
-          <div className="rounded-lg bg-background p-3.5">
-            <p className="font-medium">Kerugian tidak langsung</p>
-            <p>Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan <strong>tidak dihitung</strong> dalam angka atau total mana pun.</p>
-          </div>
-          <h3 className="pt-2 font-semibold">Contoh perhitungan</h3>
-          <Examples reference={reference} />
         </Card>
       </Reveal>
 
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold">Data referensi yang sedang berlaku</h2>
-          <StatusBadge s={reference.versi.status} />
-        </div>
-        <p className="rounded-lg bg-notice-bg p-3 text-notice-fg">
-          Angka di bawah adalah <strong>contoh kerja</strong>, bukan standar atau tarif resmi. Admin dapat mengubahnya per versi,
-          dan setiap angka berlabel sumber dan status “perlu divalidasi DPKP” sampai diverifikasi. {reference.versi.sumber}
-        </p>
+      <Card id="referensi" className="scroll-mt-24 space-y-6">
+        <CardHeader
+          eyebrow="03 · Tabel Referensi Aktif"
+          title="Data referensi yang sedang berlaku"
+          action={<StatusBadge s={reference.versi.status} />}
+        />
 
-        <h3 className="font-semibold">Pita persentase kerusakan</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left">
-            <thead className="text-sm text-muted"><tr><th className="py-1 font-medium">Tingkat</th><th className="py-1 font-medium">Minimum</th><th className="py-1 font-medium">Tengah</th><th className="py-1 font-medium">Maksimum</th><th className="py-1 font-medium">Penjelasan</th></tr></thead>
-            <tbody>
+        <Alert tone="notice" title="Status contoh kerja">
+          Angka di bawah adalah <strong className="font-semibold">contoh kerja</strong>, bukan standar atau tarif resmi.
+          Admin dapat mengubahnya per versi, dan setiap angka berlabel sumber dan status “perlu divalidasi DPKP” sampai
+          diverifikasi. {reference.versi.sumber}
+        </Alert>
+
+        <div className="space-y-2.5">
+          <h3 className="text-base font-semibold text-foreground">Pita persentase kerusakan</h3>
+          <Table>
+            <TableHead>
+              <TableRow className="hover:bg-transparent">
+                <Th>Tingkat</Th>
+                <Th numeric>Minimum</Th>
+                <Th numeric>Tengah</Th>
+                <Th numeric>Maksimum</Th>
+                <Th>Penjelasan</Th>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {TINGKAT_ORDER.map((t) => {
                 const k = reference.kerusakan.find((x) => x.tingkat === t);
                 return k ? (
-                  <tr key={t} className="border-t border-border align-top">
-                    <td className="py-2 pr-2 font-medium">{TINGKAT_LABEL[t]}</td>
-                    <td className="py-2 pr-2 tabular-nums">{pct(k.min)}</td><td className="py-2 pr-2 tabular-nums">{pct(k.tengah)}</td><td className="py-2 pr-2 tabular-nums">{pct(k.max)}</td>
-                    <td className="py-2 text-sm text-muted">{k.deskripsi}</td>
-                  </tr>
+                  <TableRow key={t}>
+                    <Td className="font-medium whitespace-nowrap">{TINGKAT_LABEL[t]}</Td>
+                    <Td numeric>{pct(k.min)}</Td>
+                    <Td numeric className="font-semibold text-primary">{pct(k.tengah)}</Td>
+                    <Td numeric>{pct(k.max)}</Td>
+                    <Td className="text-sm text-muted">{k.deskripsi}</Td>
+                  </TableRow>
                 ) : null;
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
-        <h3 className="font-semibold">Harga satuan per m²</h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {reference.hargaSatuan.map((h) => (
-            <li key={h.kelas} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
-              <span>{h.kelas}</span><span className="tabular-nums font-medium">{formatRupiah(h.hargaPerM2)}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-2.5">
+            <h3 className="text-base font-semibold text-foreground">Harga satuan per m²</h3>
+            <Table>
+              <TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <Th>Kelas bangunan</Th>
+                  <Th numeric>Harga / m²</Th>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {reference.hargaSatuan.map((h) => (
+                  <TableRow key={h.kelas}>
+                    <Td className="font-medium">{h.kelas}</Td>
+                    <Td numeric>{formatRupiah(h.hargaPerM2)}</Td>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
-        <h3 className="font-semibold">Faktor depresiasi menurut umur</h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {reference.depresiasi.map((d) => (
-            <li key={d.umurMin} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
-              <span>{d.umurMax === null ? `${d.umurMin} tahun atau lebih` : `${d.umurMin}–${d.umurMax} tahun`}</span>
-              <span className="tabular-nums font-medium">{pct(d.faktorBp)}</span>
-            </li>
-          ))}
-        </ul>
+          <div className="space-y-2.5">
+            <h3 className="text-base font-semibold text-foreground">Faktor depresiasi menurut umur</h3>
+            <Table>
+              <TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <Th>Rentang umur</Th>
+                  <Th numeric>Faktor</Th>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {reference.depresiasi.map((d) => (
+                  <TableRow key={d.umurMin}>
+                    <Td className="font-medium">
+                      {d.umurMax === null ? `${d.umurMin} tahun atau lebih` : `${d.umurMin}–${d.umurMax} tahun`}
+                    </Td>
+                    <Td numeric>{pct(d.faktorBp)}</Td>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
 
-        <h3 className="font-semibold">Aturan kapan taksiran wajib</h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {reference.aturan.map((a) => (
-            <li key={a.jenisObjek} className="rounded-lg border border-border p-3">
-              <span className="font-medium">{jenisLabel(a.jenisObjek)}</span>
-              <span className="block text-sm text-muted">
-                {a.kewajiban === "wajib" ? "Wajib ditaksir" : a.kewajiban === "opsional" ? "Opsional; boleh tidak ditaksir dengan alasan" : `Tidak ditaksir: ${a.alasan}`}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-2.5">
+          <h3 className="text-base font-semibold text-foreground">Aturan kapan taksiran wajib</h3>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {reference.aturan.map((a) => (
+              <li key={a.jenisObjek} className="rounded-[3px] border border-border/80 bg-background/60 p-3.5 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-foreground">{jenisLabel(a.jenisObjek)}</span>
+                  <Badge tone={a.kewajiban === "wajib" ? "info" : a.kewajiban === "opsional" ? "neutral" : "notice"}>
+                    {a.kewajiban === "wajib" ? "Wajib" : a.kewajiban === "opsional" ? "Opsional" : "Tidak ditaksir"}
+                  </Badge>
+                </div>
+                <span className="block text-sm text-muted">
+                  {a.kewajiban === "wajib"
+                    ? "Wajib ditaksir"
+                    : a.kewajiban === "opsional"
+                      ? "Opsional; boleh tidak ditaksir dengan alasan"
+                      : `Tidak ditaksir: ${a.alasan}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Card>
 
-      <Card className="space-y-3">
-        <h2 className="text-xl font-semibold">Basis penilaian</h2>
-        <ul className="space-y-2">
+      <Card id="basis" className="scroll-mt-24 space-y-4">
+        <CardHeader eyebrow="04 · Bukti & Sumber" title="Basis penilaian" />
+        <ul className="grid gap-3 sm:grid-cols-2">
           {Object.keys(BASIS_LABEL).map((b) => (
-            <li key={b}><span className="font-medium">{BASIS_LABEL[b]}</span><span className="block text-sm text-muted">{BASIS_HINT[b]}</span></li>
+            <li key={b} className="rounded-[3px] border border-border/80 bg-background/60 p-3.5 space-y-1">
+              <span className="block font-medium text-foreground">{BASIS_LABEL[b]}</span>
+              <span className="block text-sm leading-relaxed text-muted">{BASIS_HINT[b]}</span>
+            </li>
           ))}
         </ul>
-        <p className="text-sm text-muted">Penanda “terverifikasi” tidak dapat dipakai untuk keterangan pemilik dan taksiran cepat. Taksir cepat wajib ditinjau validator sebelum final.</p>
+        <Alert tone="info">
+          Penanda “terverifikasi” tidak dapat dipakai untuk keterangan pemilik dan taksiran cepat. Taksir cepat wajib
+          ditinjau validator sebelum final.
+        </Alert>
       </Card>
 
-      <Card className="space-y-2">
-        <h2 className="text-xl font-semibold">Alur dan validasi</h2>
-        <p>Draft → Diajukan → Divalidasi atau Dikembalikan (dengan komentar) → Ditutup.</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Nilai final ditetapkan validator, dengan alasan revisi bila berbeda dari nilai awal. Validator tidak boleh sama dengan penilai.</li>
-          <li>Record tidak dapat divalidasi sebelum semua komponen yang ditaksir bernilai final.</li>
-          <li>Record tidak dapat ditutup sebelum jam, koordinat, luas, dan penyebab terisi (atau diberi alasan) dan pendataan selesai. Record yang ditutup tidak dapat diubah.</li>
-          <li>Kerugian yang masih didata berstatus “Dalam pendataan” dengan pengingat tindak lanjut sampai nilai final terisi.</li>
-          <li>Aturan ini ditegakkan oleh database (trigger dan RLS), bukan hanya oleh tampilan.</li>
-        </ul>
-      </Card>
+      <div id="alur" className="scroll-mt-24 grid gap-6 lg:grid-cols-2">
+        <Card className="space-y-4">
+          <CardHeader eyebrow="05 · Tata Kelola" title="Alur dan validasi" />
+          <div className="flex flex-wrap items-center gap-1.5 rounded-[3px] border border-border/70 bg-background/70 px-3.5 py-2.5 font-mono text-xs text-foreground">
+            <Badge tone="neutral">Draft</Badge>
+            <span className="text-muted">→</span>
+            <Badge tone="info">Diajukan</Badge>
+            <span className="text-muted">→</span>
+            <Badge tone="success">Divalidasi</Badge>
+            <span className="text-muted">/</span>
+            <Badge tone="notice">Dikembalikan</Badge>
+            <span className="text-muted">→</span>
+            <Badge tone="neutral">Ditutup</Badge>
+          </div>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
+            <li>Nilai final ditetapkan validator, dengan alasan revisi bila berbeda dari nilai awal. Validator tidak boleh sama dengan penilai.</li>
+            <li>Record tidak dapat divalidasi sebelum semua komponen yang ditaksir bernilai final.</li>
+            <li>Record tidak dapat ditutup sebelum jam, koordinat, luas, dan penyebab terisi (atau diberi alasan) dan pendataan selesai. Record yang ditutup tidak dapat diubah.</li>
+            <li>Kerugian yang masih didata berstatus “Dalam pendataan” dengan pengingat tindak lanjut sampai nilai final terisi.</li>
+            <li>Aturan ini ditegakkan oleh database (trigger dan RLS), bukan hanya oleh tampilan.</li>
+          </ul>
+        </Card>
 
-      <Card className="space-y-2">
-        <h2 className="text-xl font-semibold">Dasar pedoman dan batasan</h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Kajian yang melatarbelakangi Ashledger menemukan bahwa Permendagri 114/2018 hanya mencontohkan taksiran kerugian tanpa metode baku. Ashledger melengkapinya dengan pencatatan basis dan validasi; aplikasi ini tidak menggantikan peraturan tersebut.</li>
-          <li>Rumus di atas adalah pendekatan kerja yang transparan. Penilaian bangunan tetap memerlukan tinjauan ahli, idealnya berlatar teknik sipil, sehingga setiap nilai melewati validator.</li>
-          <li>Tidak ada angka di aplikasi ini yang diklaim sebagai standar atau tarif resmi pemerintah.</li>
-          <li>Hasil membantu pemilik terdampak untuk klaim asuransi dan bantuan pemulihan karena basis dan sumber nilainya terdokumentasi.</li>
-        </ul>
-      </Card>
+        <Card className="space-y-4">
+          <CardHeader eyebrow="06 · Rujukan & Batasan" title="Dasar pedoman dan batasan" />
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
+            <li>Kajian yang melatarbelakangi Ashledger menemukan bahwa Permendagri 114/2018 hanya mencontohkan taksiran kerugian tanpa metode baku. Ashledger melengkapinya dengan pencatatan basis dan validasi; aplikasi ini tidak menggantikan peraturan tersebut.</li>
+            <li>Rumus di atas adalah pendekatan kerja yang transparan. Penilaian bangunan tetap memerlukan tinjauan ahli, idealnya berlatar teknik sipil, sehingga setiap nilai melewati validator.</li>
+            <li>Tidak ada angka di aplikasi ini yang diklaim sebagai standar atau tarif resmi pemerintah.</li>
+            <li>Hasil membantu pemilik terdampak untuk klaim asuransi dan bantuan pemulihan karena basis dan sumber nilainya terdokumentasi.</li>
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }

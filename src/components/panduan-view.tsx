@@ -2,45 +2,109 @@
 
 import { Pictogram, TINGKAT_LABEL } from "@/components/damage-picker";
 import { Reveal } from "@/components/motion";
-import { Badge, Card } from "@/components/ui";
+import { Alert, Badge, Card, CardHeader } from "@/components/ui";
 import { TINGKAT_ORDER } from "@/lib/calc/reference";
 import { useActiveReference } from "@/lib/db/hooks";
 import { BASIS_HINT, BASIS_LABEL } from "@/lib/labels";
 
 const pct = (bp: number) => `${(bp / 100).toLocaleString("id-ID")}%`;
 
+const FIELD_STEPS = [
+  {
+    code: "01",
+    title: "Catat kejadian",
+    detail:
+      "Isi tanggal, jam, lokasi, jenis objek, penyebab, dan korban. Jika ada yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.",
+  },
+  {
+    code: "02",
+    title: "Tambahkan aset yang terdampak",
+    detail:
+      "Catat bangunan, isi bangunan, kendaraan, mesin, atau stok. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.",
+  },
+  {
+    code: "03",
+    title: "Pilih pita kerusakan",
+    detail:
+      "Pilih dari gambar kategori di bawah tanpa perlu menghitung persen: aplikasi memakai nilai tengah pita. Bila Anda dapat memperkirakan lebih tepat, isi persentase sendiri di dalam pita itu.",
+  },
+  {
+    code: "04",
+    title: "Periksa hasil dan catat basisnya",
+    detail:
+      "Catat dari mana nilai berasal dan apakah ada bukti selain keterangan pemilik. Hasil memisahkan bangunan dan isi, dengan total di bawahnya, serta nilai sebelum kejadian dan aset yang diselamatkan.",
+  },
+  {
+    code: "05",
+    title: "Ajukan untuk validasi",
+    detail: "Ajukan agar ditinjau validator. Nilai final baru ada setelah validator menetapkannya.",
+  },
+] as const;
+
 /** Field guide for officers without a civil-engineering background. Rates and descriptions come from the active reference data. */
 export function PanduanView() {
   const reference = useActiveReference();
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <Reveal>
-        <Card className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-[-0.015em]">Urutan kerja di lokasi</h2>
-          <ol className="list-decimal space-y-2.5 pl-5">
-            <li><strong>Catat kejadian</strong>: tanggal, jam, lokasi, jenis objek, penyebab, korban. Jika ada yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.</li>
-            <li><strong>Tambahkan aset yang terdampak</strong>: bangunan, isi bangunan, kendaraan, mesin, stok. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.</li>
-            <li><strong>Pilih pita kerusakan</strong> dari gambar di bawah. Tidak perlu menghitung persen: aplikasi memakai nilai tengah pita. Bila Anda dapat memperkirakan lebih tepat, isi persentase sendiri di dalam pita itu.</li>
-            <li><strong>Periksa hasil dan catat basisnya</strong>: dari mana nilai itu berasal, dan apakah ada bukti selain keterangan pemilik. Hasil memisahkan bangunan dan isi, dengan total di bawahnya, serta nilai sebelum kejadian dan aset yang diselamatkan.</li>
-            <li><strong>Ajukan</strong> agar ditinjau validator. Nilai final baru ada setelah validator menetapkannya.</li>
+        <Card className="space-y-5">
+          <CardHeader
+            eyebrow="Tahapan Utama"
+            title="Urutan kerja di lokasi"
+            description="Ikuti lima langkah berurutan berikut saat mendata kejadian di lapangan."
+          />
+          <ol className="space-y-3">
+            {FIELD_STEPS.map((step) => (
+              <li
+                key={step.code}
+                className="flex items-start gap-3.5 rounded-[3px] border border-border/80 bg-background/70 p-4"
+              >
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[2px] border border-primary/40 bg-primary/15 font-mono text-xs font-semibold text-primary">
+                  {step.code}
+                </span>
+                <div className="space-y-1">
+                  <p className="font-semibold text-foreground">{step.title}</p>
+                  <p className="text-sm leading-relaxed text-muted sm:text-base">{step.detail}</p>
+                </div>
+              </li>
+            ))}
           </ol>
         </Card>
       </Reveal>
 
       <Reveal>
-        <Card className="space-y-4">
-          <h2 className="text-xl font-semibold tracking-[-0.015em]">Memilih pita kerusakan</h2>
-          <p className="text-muted">Jika ragu di antara dua pita, pilih yang lebih ringan dan tulis alasannya. Persentase manual harus berada di dalam pita yang dipilih; hasil tetap berupa rentang. Validator akan menilai ulang.</p>
+        <Card className="space-y-5">
+          <CardHeader
+            eyebrow="Kategori Kerusakan"
+            title="Memilih pita kerusakan"
+            description="Cocokkan kondisi fisik di lokasi dengan lima pita persentase berikut."
+          />
+          <Alert tone="info" title="Catatan saat ragu">
+            Jika ragu di antara dua pita, pilih yang lebih ringan dan tulis alasannya. Persentase manual harus berada di
+            dalam pita yang dipilih; hasil tetap berupa rentang. Validator akan menilai ulang.
+          </Alert>
           <ul className="grid gap-3 sm:grid-cols-2">
             {TINGKAT_ORDER.map((t) => {
               const k = reference.kerusakan.find((x) => x.tingkat === t);
               return (
-                <li key={t} className="flex items-center gap-3 rounded-xl border border-border/85 bg-background/50 p-3.5">
-                  <span className="text-primary"><Pictogram tingkat={t} /></span>
-                  <span>
-                    <span className="block font-medium">{TINGKAT_LABEL[t]}{k ? <span className="ml-2 font-mono text-xs font-normal text-muted">{pct(k.min)} – {pct(k.max)}</span> : null}</span>
-                    <span className="block text-sm text-muted">{k?.deskripsi}</span>
+                <li
+                  key={t}
+                  className="flex items-start gap-3.5 rounded-[3px] border border-border/85 bg-background/65 p-4"
+                >
+                  <span className="mt-0.5 shrink-0 text-primary" aria-hidden="true">
+                    <Pictogram tingkat={t} />
                   </span>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{TINGKAT_LABEL[t]}</span>
+                      {k ? (
+                        <Badge tone="neutral">
+                          {pct(k.min)} – {pct(k.max)}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <p className="text-sm leading-relaxed text-muted">{k?.deskripsi}</p>
+                  </div>
                 </li>
               );
             })}
@@ -48,53 +112,108 @@ export function PanduanView() {
         </Card>
       </Reveal>
 
-      <Card className="space-y-3">
-        <h2 className="text-xl font-semibold">Mengisi data bangunan</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Luas terdampak</strong>: panjang × lebar bagian yang rusak, bukan seluruh persil. Contoh: 8 m × 10 m = 80 m². Untuk bangunan bertingkat, jumlahkan luas lantai yang terdampak.</li>
-          <li><strong>Umur bangunan</strong>: tanyakan kepada pemilik atau tetangga. Perkiraan boleh, asalkan jujur; validator dapat memeriksanya.</li>
-          <li><strong>Kelas bangunan</strong>: pilih yang paling mendekati kondisi sebelum kebakaran.</li>
-        </ul>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="space-y-4">
+          <CardHeader eyebrow="Aktivitas · Bangunan" title="Mengisi data bangunan" />
+          <ul className="space-y-3 text-sm leading-relaxed text-muted sm:text-base">
+            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+              <strong className="block font-medium text-foreground">Luas terdampak</strong>
+              Panjang × lebar bagian yang rusak, bukan seluruh persil. Contoh: 8 m × 10 m = 80 m². Untuk bangunan
+              bertingkat, jumlahkan luas lantai yang terdampak.
+            </li>
+            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+              <strong className="block font-medium text-foreground">Umur bangunan</strong>
+              Tanyakan kepada pemilik atau tetangga. Perkiraan boleh, asalkan jujur; validator dapat memeriksanya.
+            </li>
+            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+              <strong className="block font-medium text-foreground">Kelas bangunan</strong>
+              Pilih yang paling mendekati kondisi sebelum kebakaran.
+            </li>
+          </ul>
+        </Card>
+
+        <Card className="space-y-4">
+          <CardHeader eyebrow="Aktivitas · Aset & Isi" title="Isi bangunan, kendaraan, mesin, dan stok" />
+          <ul className="space-y-3 text-sm leading-relaxed text-muted sm:text-base">
+            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+              <strong className="block font-medium text-foreground">Satu baris per jenis barang</strong>
+              Catat nama, jumlah, dan <strong className="text-foreground">nilai pasar per unit</strong> (harga barang
+              sejenis dalam kondisi serupa sebelum kejadian, bukan harga baru).
+            </li>
+            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+              <strong className="block font-medium text-foreground">Contoh pengisian</strong>
+              “Lemari kayu · 2 unit · Rp1.500.000”.
+            </li>
+            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+              <strong className="block font-medium text-foreground">Usaha kecil tanpa catatan</strong>
+              Gunakan inventaris terpandu. Tanyakan barang dagangan, peralatan kerja, perabot, dan kendaraan usaha. Foto
+              nota bila ada.
+            </li>
+          </ul>
+        </Card>
+      </div>
+
+      <Card className="space-y-4">
+        <CardHeader eyebrow="Aktivitas · Nilai & Catatan" title="Nilai sebelum kejadian dan kerugian tidak langsung" />
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="rounded-[3px] border border-border/70 bg-background/55 p-4 space-y-1.5">
+            <p className="font-semibold text-foreground">Nilai sebelum kejadian</p>
+            <p className="text-sm leading-relaxed text-muted">
+              Dihitung otomatis dari data yang Anda isi. Ganti hanya bila ada angka yang lebih tepat, misalnya dari nota,
+              dokumen kepemilikan, atau laporan penilai; penggantian tercatat di riwayat.
+            </p>
+          </div>
+          <div className="rounded-[3px] border border-border/70 bg-background/55 p-4 space-y-1.5">
+            <p className="font-semibold text-foreground">Aset diselamatkan</p>
+            <p className="text-sm leading-relaxed text-muted">
+              Tidak perlu diisi: aplikasi menghitungnya sebagai nilai sebelum kejadian dikurangi kerugian.
+            </p>
+          </div>
+          <div className="rounded-[3px] border border-border/70 bg-background/55 p-4 space-y-1.5">
+            <p className="font-semibold text-foreground">Kerugian tidak langsung</p>
+            <p className="text-sm leading-relaxed text-muted">
+              Misalnya gangguan usaha atau biaya tempat tinggal sementara: cukup ditulis di kolom catatan dan tidak
+              dihitung dalam angka mana pun.
+            </p>
+          </div>
+        </div>
       </Card>
 
-      <Card className="space-y-3">
-        <h2 className="text-xl font-semibold">Mengisi isi bangunan, kendaraan, mesin, dan stok</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          <li>Catat satu baris per jenis barang: nama, jumlah, dan <strong>nilai pasar per unit</strong> (harga barang sejenis dalam kondisi serupa sebelum kejadian, bukan harga baru).</li>
-          <li>Contoh: “Lemari kayu · 2 unit · Rp1.500.000”.</li>
-          <li><strong>Usaha kecil tanpa catatan</strong>: gunakan inventaris terpandu. Tanyakan barang dagangan, peralatan kerja, perabot, dan kendaraan usaha. Foto nota bila ada.</li>
-        </ul>
-      </Card>
-
-      <Card className="space-y-3">
-        <h2 className="text-xl font-semibold">Nilai sebelum kejadian dan kerugian tidak langsung</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Nilai sebelum kejadian</strong> dihitung otomatis dari data yang Anda isi. Ganti hanya bila ada angka yang lebih tepat, misalnya dari nota, dokumen kepemilikan, atau laporan penilai; penggantian tercatat di riwayat.</li>
-          <li><strong>Aset diselamatkan</strong> tidak perlu diisi: aplikasi menghitungnya sebagai nilai sebelum kejadian dikurangi kerugian.</li>
-          <li><strong>Kerugian tidak langsung</strong> (misalnya gangguan usaha atau biaya tempat tinggal sementara) cukup ditulis di kolom catatan. Catatan ini tidak dihitung dalam angka mana pun.</li>
-        </ul>
-      </Card>
-
-      <Card className="space-y-3">
-        <h2 className="text-xl font-semibold">Keterangan pemilik atau terverifikasi?</h2>
-        <p className="text-muted">Keduanya sah dicatat. Yang penting, jenisnya jelas supaya validator dan pihak lain tahu seberapa kuat dasar nilainya.</p>
-        <ul className="space-y-2">
+      <Card className="space-y-4">
+        <CardHeader
+          eyebrow="Basis Penilaian"
+          title="Keterangan pemilik atau terverifikasi?"
+          description="Keduanya sah dicatat. Yang penting, jenisnya jelas supaya validator dan pihak lain tahu seberapa kuat dasar nilainya."
+        />
+        <ul className="grid gap-3 sm:grid-cols-2">
           {Object.keys(BASIS_LABEL).map((b) => (
-            <li key={b}>
-              <span className="font-medium">{BASIS_LABEL[b]}</span>{" "}
-              {b === "keterangan_pemilik" || b === "taksiran_cepat" ? <Badge tone="notice">Tidak dapat ditandai terverifikasi</Badge> : null}
-              <span className="block text-sm text-muted">{BASIS_HINT[b]}</span>
+            <li key={b} className="rounded-[3px] border border-border/80 bg-background/60 p-4 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-foreground">{BASIS_LABEL[b]}</span>
+                {b === "keterangan_pemilik" || b === "taksiran_cepat" ? (
+                  <Badge tone="notice">Tidak dapat ditandai terverifikasi</Badge>
+                ) : null}
+              </div>
+              <p className="text-sm leading-relaxed text-muted">{BASIS_HINT[b]}</p>
             </li>
           ))}
         </ul>
       </Card>
 
-      <Card className="space-y-2">
-        <h2 className="text-xl font-semibold">Bila sinyal buruk atau waktu terbatas</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          <li>Semua isian tersimpan otomatis di perangkat dan dikirim saat tersambung. Anda tidak perlu menunggu sinyal.</li>
-          <li><strong>Taksir cepat</strong> mencatat perkiraan awal dan menandainya untuk ditinjau validator. Lengkapi kemudian bila memungkinkan.</li>
-          <li>Jika kerugian belum selesai didata, tandai “Dalam pendataan” dan tentukan tanggal tindak lanjut; aplikasi akan mengingatkan.</li>
+      <Card className="space-y-4">
+        <CardHeader eyebrow="Kondisi Khusus Lapangan" title="Bila sinyal buruk atau waktu terbatas" />
+        <Alert tone="notice" title="Dapat bekerja tanpa sinyal">
+          Semua isian tersimpan otomatis di perangkat dan dikirim saat tersambung. Anda tidak perlu menunggu sinyal.
+        </Alert>
+        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
+          <li>
+            <strong className="text-foreground">Taksir cepat</strong> mencatat perkiraan awal dan menandainya untuk
+            ditinjau validator. Lengkapi kemudian bila memungkinkan.
+          </li>
+          <li>
+            Jika kerugian belum selesai didata, tandai “Dalam pendataan” dan tentukan tanggal tindak lanjut; aplikasi
+            akan mengingatkan.
+          </li>
         </ul>
       </Card>
     </div>
