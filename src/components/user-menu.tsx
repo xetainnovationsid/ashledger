@@ -128,9 +128,9 @@ export function UserMenu() {
       <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">
         <NavLinks role={role} signedIn={!!session} pathname={pathname} desktop />
         {ready && session ? (
-          <div className="ml-2 flex items-center gap-2.5 border-l border-border pl-3">
+          <div className="ml-2 flex shrink-0 items-center gap-2.5 border-l border-border pl-3">
             <SyncStatus />
-            <span className="text-sm leading-tight">
+            <span className="shrink-0 whitespace-nowrap text-sm leading-tight">
               <span className="font-medium text-foreground">{session.nama}</span>
               <span className="block text-xs text-muted">
                 {ROLE_LABEL[session.role]}{session.demo ? " · demo" : ""}
@@ -138,7 +138,7 @@ export function UserMenu() {
             </span>
             <Button
               variant="ghost"
-              className="min-h-10 px-2.5 text-sm text-muted hover:text-foreground"
+              className="min-h-10 shrink-0 whitespace-nowrap px-2.5 text-sm text-muted hover:text-foreground"
               onClick={() => {
                 clearSession();
                 router.push("/masuk");
