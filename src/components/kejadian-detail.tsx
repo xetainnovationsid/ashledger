@@ -8,7 +8,7 @@ import { AuditTable } from "@/components/audit-table";
 import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
 import { ReviewPanel } from "@/components/review-panel";
-import { Badge, Button, buttonClass, Card } from "@/components/ui";
+import { Alert, Badge, Button, buttonClass, Card, CardHeader } from "@/components/ui";
 import { can } from "@/lib/auth/permissions";
 import { assessIncident, KATEGORI_LABEL } from "@/lib/calc/assess";
 import { useActor, useReferenceFor } from "@/lib/db/hooks";
@@ -47,20 +47,28 @@ export function KejadianDetail({ id }: { id: string }) {
   const finals = k.komponen.filter((c) => c.keputusan === "ditaksir" && c.nilaiFinal !== null);
   const totalFinal = finals.reduce((s, c) => s + (c.nilaiFinal as number), 0);
   const row = (label: string, value: string) => (
-    <div><dt className="text-sm text-muted">{label}</dt><dd>{value}</dd></div>
+    <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
+      <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">{label}</dt>
+      <dd className="mt-1 text-sm text-foreground sm:text-base">{value}</dd>
+    </div>
   );
+  const statusTone =
+    k.status === "diajukan" ? "info" : k.status === "dikembalikan" ? "notice" : k.status === "divalidasi" ? "success" : "neutral";
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold">{jenisLabel(k.jenisObjek)}</h1>
-          <Badge tone={k.status === "draft" ? "neutral" : "info"}>{STATUS_LABEL[k.status]}</Badge>
+      <header className="space-y-3 border-b border-border/80 pb-6">
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-primary">Detail Kejadian</p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{jenisLabel(k.jenisObjek)}</h1>
+          <Badge tone={statusTone}>{STATUS_LABEL[k.status]}</Badge>
           {k.pendataanBerlanjut ? <Badge tone="notice">Dalam pendataan</Badge> : null}
           {k.isDummy ? <Badge tone="notice">Data contoh</Badge> : null}
         </div>
         {k.status === "dikembalikan" && k.catatanPengembalian ? (
-          <p className="rounded-lg bg-notice-bg p-3 text-notice-fg">Catatan validator: {k.catatanPengembalian}</p>
+          <Alert tone="notice" title="Catatan validator">
+            {k.catatanPengembalian}
+          </Alert>
         ) : null}
         {k.snapshot ? (
           <p className="text-sm text-muted">
@@ -71,19 +79,26 @@ export function KejadianDetail({ id }: { id: string }) {
       </header>
 
       {k.syncState === "konflik" && session ? (
-        <Card className="space-y-3 bg-notice-bg text-notice-fg">
-          <h2 className="text-lg font-semibold">Perubahan di server dan di perangkat ini berbeda</h2>
-          <p className="text-sm">
-            Record ini diubah di dua tempat. Tidak ada yang ditimpa. Pilih versi yang dipakai; versi lainnya tidak dikirim.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={() => resolve(session, k.id, "server")}>Pakai versi server</Button>
-            <Button variant="secondary" onClick={() => resolve(session, k.id, "perangkat")}>Pertahankan versi perangkat ini</Button>
-          </div>
-        </Card>
+        <Alert
+          tone="notice"
+          title="Perubahan di server dan di perangkat ini berbeda"
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "server")}>
+                Pakai versi server
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "perangkat")}>
+                Pertahankan perangkat ini
+              </Button>
+            </div>
+          }
+        >
+          Record ini diubah di dua tempat. Tidak ada yang ditimpa. Pilih versi yang dipakai; versi lainnya tidak dikirim.
+        </Alert>
       ) : null}
 
-      <Card>
+      <Card className="space-y-4">
+        <CardHeader eyebrow="Data Kejadian" title="Informasi lokasi dan peristiwa" />
         <dl className="grid gap-3 sm:grid-cols-2">
           {row("Tanggal", k.tanggal)}
           {row("Jam", k.jam ?? `Tidak diisi${k.kolomTidakDiisi.jam ? `: ${k.kolomTidakDiisi.jam}` : ""}`)}
@@ -101,36 +116,46 @@ export function KejadianDetail({ id }: { id: string }) {
       <ResultView components={k.komponen} assessment={assessment} taksirCepat={k.taksirCepat} catatanTidakLangsung={k.catatanTidakLangsung} />
 
       {finals.length > 0 ? (
-        <Card className="space-y-3">
-          <h2 className="text-xl font-semibold">Nilai final tervalidasi</h2>
-          <ul className="space-y-2">
+        <Card className="space-y-4">
+          <CardHeader eyebrow="Hasil Validasi" title="Nilai final tervalidasi" />
+          <ul className="space-y-2.5">
             {finals.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg bg-background p-3">
+              <li
+                key={c.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 rounded-[3px] border border-border/80 bg-background/70 p-3.5"
+              >
                 <span>
-                  <span className="font-medium">{KATEGORI_LABEL[c.kategori]}</span>
+                  <span className="font-medium text-foreground">{KATEGORI_LABEL[c.kategori]}</span>
                   <span className="block text-sm text-muted">
                     {c.validatorNama} · {c.tanggalValidasi ? new Date(c.tanggalValidasi).toLocaleDateString("id-ID") : ""}
                     {c.alasanRevisi ? ` · revisi: ${c.alasanRevisi}` : ""}
                   </span>
                 </span>
-                <span className="tabular-nums font-semibold">{formatRupiah(c.nilaiFinal as number)}</span>
+                <span className="font-mono font-semibold tabular-nums text-foreground">
+                  {formatRupiah(c.nilaiFinal as number)}
+                </span>
               </li>
             ))}
           </ul>
-          <p className="tabular-nums">Total nilai final: <span className="font-semibold">{formatRupiah(totalFinal)}</span></p>
+          <div className="flex items-center justify-between border-t border-border/70 pt-3 font-mono text-sm tabular-nums">
+            <span className="uppercase tracking-[0.08em] text-muted">Total nilai final</span>
+            <span className="text-lg font-semibold text-primary">{formatRupiah(totalFinal)}</span>
+          </div>
         </Card>
       ) : null}
 
       {can(actor.role, "validasi.tinjau") ? <ReviewPanel k={k} reference={reference} actor={actor} /> : null}
 
       {komentar && komentar.length > 0 ? (
-        <Card className="space-y-2">
-          <h2 className="text-xl font-semibold">Catatan</h2>
-          <ul className="space-y-2">
+        <Card className="space-y-4">
+          <CardHeader eyebrow="Komunikasi" title="Catatan" />
+          <ul className="space-y-2.5">
             {komentar.map((c) => (
-              <li key={c.id} className="rounded-lg bg-background p-3">
-                <p className="text-sm text-muted">{c.penulisNama} · {new Date(c.waktu).toLocaleString("id-ID")}</p>
-                <p>{c.isi}</p>
+              <li key={c.id} className="rounded-[3px] border border-border/75 bg-background/65 p-3.5 space-y-1">
+                <p className="font-mono text-xs text-muted">
+                  {c.penulisNama} · {new Date(c.waktu).toLocaleString("id-ID")}
+                </p>
+                <p className="text-sm leading-relaxed text-foreground sm:text-base">{c.isi}</p>
               </li>
             ))}
           </ul>

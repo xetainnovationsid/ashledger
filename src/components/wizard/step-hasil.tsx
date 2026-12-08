@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Card, Field, inputClass } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, Field, inputClass, selectClass, textareaClass } from "@/components/ui";
 import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
 import {
@@ -32,10 +32,11 @@ export function StepHasil({ k, update, reference }: StepProps) {
 
       {ditaksir.length > 0 ? (
         <Card className="space-y-6">
-          <h2 className="text-xl font-semibold">Basis penilaian</h2>
-          <p className="text-sm text-muted">
-            Catat dasar setiap nilai. Penanda “terverifikasi” hanya dapat dipakai bila ada dukungan selain keterangan pemilik.
-          </p>
+          <CardHeader
+            eyebrow="Langkah 4 · Dasar Nilai"
+            title="Basis penilaian"
+            description="Catat dasar setiap nilai. Penanda “terverifikasi” hanya dapat dipakai bila ada dukungan selain keterangan pemilik."
+          />
           {ditaksir.map((c) => {
             const basisOptions = k.taksirCepat ? (["taksiran_cepat"] as BasisPenilaian[]) : BASIS_ORDER;
             const locked = c.basis !== null && BASIS_TIDAK_TERVERIFIKASI.includes(c.basis);
@@ -45,7 +46,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
                 <h3 className="text-lg font-semibold">{KATEGORI_LABEL[c.kategori]}</h3>
                 <Field label="Basis penilaian" htmlFor={`basis-${c.id}`} hint={c.basis ? BASIS_HINT[c.basis] : "Pilih dasar nilai yang dipakai."}>
                   <select
-                    id={`basis-${c.id}`} className={inputClass} value={k.taksirCepat ? "taksiran_cepat" : (c.basis ?? "")}
+                    id={`basis-${c.id}`} className={selectClass} value={k.taksirCepat ? "taksiran_cepat" : (c.basis ?? "")}
                     onChange={(e) => patch(c.id, { basis: (e.target.value || null) as BasisPenilaian | null })}
                   >
                     {k.taksirCepat ? null : <option value="">Pilih basis</option>}
@@ -100,14 +101,14 @@ export function StepHasil({ k, update, reference }: StepProps) {
       ) : null}
 
       <Card className="space-y-4">
-        <h2 className="text-xl font-semibold">Kerugian tidak langsung dan tindak lanjut</h2>
+        <CardHeader eyebrow="Langkah 4 · Catatan" title="Kerugian tidak langsung dan tindak lanjut" />
         <Field
           label="Kerugian tidak langsung (dicatat, tidak dihitung)" htmlFor="tidak-langsung"
           error={k.catatanTidakLangsung.length > 2000 ? "Catatan paling banyak 2000 karakter." : undefined}
           hint="Contoh: gangguan usaha, biaya tempat tinggal sementara. Hanya dicatat sebagai keterangan dan tidak masuk ke angka kerugian maupun total."
         >
           <textarea
-            id="tidak-langsung" rows={3} className={inputClass + " py-2"} value={k.catatanTidakLangsung}
+            id="tidak-langsung" rows={3} className={textareaClass} value={k.catatanTidakLangsung}
             onChange={(e) => update({ catatanTidakLangsung: e.target.value })}
           />
         </Field>
@@ -131,18 +132,19 @@ export function StepHasil({ k, update, reference }: StepProps) {
       <PhotoSection kejadianId={k.id} components={k.komponen} editable />
 
       {wajibKosong.length > 0 ? (
-        <p className="rounded-lg bg-notice-bg p-3 text-sm text-notice-fg">
+        <Alert tone="notice" title="Kolom wajib belum lengkap">
           Beberapa kolom wajib belum terisi dan belum diberi alasan. Pengajuan tetap dapat dilakukan, tetapi record tidak
           dapat ditutup sebelum kolom tersebut dilengkapi.
-        </p>
+        </Alert>
       ) : null}
       {assessment.belumSiap.length > 0 ? (
-        <div role="status" className="rounded-lg border border-border bg-surface p-4">
-          <h2 className="font-semibold">Yang perlu dilengkapi sebelum diajukan</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
-            {assessment.belumSiap.map((m) => <li key={m}>{describeBelumSiap(m, k.komponen)}</li>)}
+        <Alert tone="info" title="Yang perlu dilengkapi sebelum diajukan">
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
+            {assessment.belumSiap.map((m) => (
+              <li key={m}>{describeBelumSiap(m, k.komponen)}</li>
+            ))}
           </ul>
-        </div>
+        </Alert>
       ) : null}
     </div>
   );

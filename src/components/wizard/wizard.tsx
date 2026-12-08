@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LEDGER_EASE } from "@/components/motion";
-import { Badge, Button, buttonClass } from "@/components/ui";
+import { Alert, Badge, Button, buttonClass } from "@/components/ui";
 import { assessIncident, emptyComponent } from "@/lib/calc/assess";
 import { useActiveReference, useActor } from "@/lib/db/hooks";
 import { dapatDiubah, db, newId, saveKejadian, WorkflowError, type KejadianLocal } from "@/lib/db/local";
@@ -143,7 +143,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
                     active
                       ? "text-primary-foreground"
                       : done
-                        ? "bg-surface text-foreground hover:bg-[#11214e]"
+                        ? "bg-surface text-foreground hover:bg-surface-elevated"
                         : "bg-surface/60 text-muted"
                   } disabled:cursor-not-allowed disabled:opacity-50`}
                 >
@@ -166,8 +166,12 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <Badge tone="neutral">Tersimpan otomatis di perangkat</Badge>
           {k.taksirCepat ? <Badge tone="notice">Taksir cepat</Badge> : null}
-          {k.status === "dikembalikan" && k.catatanPengembalian ? <span>Catatan validator: {k.catatanPengembalian}</span> : null}
         </p>
+        {k.status === "dikembalikan" && k.catatanPengembalian ? (
+          <Alert tone="notice" title="Catatan validator">
+            {k.catatanPengembalian}
+          </Alert>
+        ) : null}
       </nav>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -188,9 +192,15 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
         </motion.div>
       </AnimatePresence>
 
-      {submitError ? <p role="alert" className="rounded-xl border border-notice-fg/20 bg-notice-bg p-3.5 text-notice-fg">{submitError}</p> : null}
+      {submitError ? <Alert tone="notice">{submitError}</Alert> : null}
       {step === 3 && extra.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-muted">{extra.map((m) => <li key={m}>{m}</li>)}</ul>
+        <Alert tone="neutral" title="Kelengkapan sebelum pengajuan">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+            {extra.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </Alert>
       ) : null}
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">

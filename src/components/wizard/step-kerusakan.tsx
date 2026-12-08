@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, Hint } from "@/components/ui";
+import { Alert, Button, Card, CardHeader, Hint } from "@/components/ui";
 import { DamagePicker, TINGKAT_LABEL } from "@/components/damage-picker";
 import { KATEGORI_LABEL, type ComponentDraft } from "@/lib/calc/assess";
 import { TINGKAT_ORDER } from "@/lib/calc/reference";
@@ -13,7 +13,11 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
   const ditaksir = k.komponen.filter((c) => c.keputusan === "ditaksir");
 
   if (ditaksir.length === 0) {
-    return <p className="rounded-lg border border-dashed border-border p-4 text-muted">Tidak ada komponen yang perlu dinilai tingkat kerusakannya. Lanjut ke hasil.</p>;
+    return (
+      <Alert tone="neutral">
+        Tidak ada komponen yang perlu dinilai tingkat kerusakannya. Lanjut ke hasil.
+      </Alert>
+    );
   }
 
   const setAllItems = (c: ComponentDraft, t: TingkatKerusakan) =>
@@ -32,7 +36,7 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
 
       {ditaksir.map((c) => (
         <Card key={c.id} className="space-y-4">
-          <h2 className="text-xl font-semibold">{KATEGORI_LABEL[c.kategori]}</h2>
+          <CardHeader eyebrow="Tingkat Kerusakan" title={KATEGORI_LABEL[c.kategori]} />
           {c.kategori === "bangunan" ? (
             <DamagePicker
               name={`tingkat-${c.id}`} reference={reference} value={c.tingkat} persenManualBp={c.persenManualBp}
@@ -46,11 +50,11 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted">Samakan semua item:</span>
                 {TINGKAT_ORDER.map((t) => (
-                  <Button key={t} variant="secondary" className="min-h-10 px-3" onClick={() => setAllItems(c, t)}>{TINGKAT_LABEL[t]}</Button>
+                  <Button key={t} variant="secondary" size="sm" onClick={() => setAllItems(c, t)}>{TINGKAT_LABEL[t]}</Button>
                 ))}
               </div>
               {c.items.map((it) => (
-                <div key={it.id} className="space-y-2 rounded-lg border border-border p-3">
+                <div key={it.id} className="space-y-2 rounded-[3px] border border-border/80 bg-background/60 p-4">
                   <p className="font-medium">{it.nama || "Item tanpa nama"} <span className="font-normal text-muted">· {it.jumlah} unit</span></p>
                   <DamagePicker
                     compact name={`tingkat-${it.id}`} reference={reference} value={it.tingkat} persenManualBp={it.persenManualBp}

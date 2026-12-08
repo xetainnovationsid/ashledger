@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TINGKAT_LABEL } from "@/components/damage-picker";
 import { NumberInput } from "@/components/wizard/number-input";
-import { Badge, Button, buttonClass, Card, Field, inputClass } from "@/components/ui";
+import { Badge, Button, buttonClass, Card, Field, inputClass, selectClass } from "@/components/ui";
 import {
   bpToPercent, JENIS_OBJEK_LIST, percentToBp, validateReference, type ReferenceData, type StatusReferensi,
 } from "@/lib/calc/reference";
@@ -23,7 +23,7 @@ const STATUS_OPTIONS: { value: StatusReferensi; label: string }[] = [
 
 function StatusSelect({ value, onChange, id }: { value: StatusReferensi; onChange: (v: StatusReferensi) => void; id: string }) {
   return (
-    <select id={id} className={inputClass} value={value} onChange={(e) => onChange(e.target.value as StatusReferensi)}>
+    <select id={id} className={selectClass} value={value} onChange={(e) => onChange(e.target.value as StatusReferensi)}>
       {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   );
@@ -183,7 +183,7 @@ function Editor({ initial }: { initial: RefVersiLocal }) {
                 <h3 className="font-semibold">{jenisLabel(j)}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Ketentuan" htmlFor={`a-${j}-k`}>
-                    <select id={`a-${j}-k`} className={inputClass} value={a.kewajiban} onChange={(e) => upd({ kewajiban: e.target.value as Kewajiban })}>
+                    <select id={`a-${j}-k`} className={selectClass} value={a.kewajiban} onChange={(e) => upd({ kewajiban: e.target.value as Kewajiban })}>
                       <option value="wajib">Wajib ditaksir</option>
                       <option value="opsional">Opsional</option>
                       <option value="tidak_ditaksir">Tidak ditaksir</option>

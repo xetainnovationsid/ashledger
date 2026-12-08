@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Field, inputClass } from "@/components/ui";
+import { Button, Card, CardHeader, Field, inputClass, selectClass } from "@/components/ui";
 import { jenisLabel, penyebabLabel } from "@/lib/labels";
 import { JENIS_OBJEK, PENYEBAB, type FieldWajib } from "@/lib/schemas/kejadian";
 import { NumberInput } from "./number-input";
@@ -59,7 +59,7 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
   return (
     <div className="space-y-6">
       <Card className="space-y-4">
-        <h2 className="text-xl font-semibold">Waktu dan tempat</h2>
+        <CardHeader eyebrow="Langkah 1 · Lokasi" title="Waktu dan tempat" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tanggal kejadian" htmlFor="tanggal" error={errors.tanggal}>
             <input id="tanggal" type="date" className={inputClass} value={k.tanggal} onChange={(e) => update({ tanggal: e.target.value })} />
@@ -103,10 +103,10 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-xl font-semibold">Objek dan penyebab</h2>
+        <CardHeader eyebrow="Langkah 1 · Kejadian" title="Objek dan penyebab" />
         <Field label="Jenis objek" htmlFor="jenis" error={errors.jenisObjek}>
           <select
-            id="jenis" className={inputClass} value={k.jenisObjek}
+            id="jenis" className={selectClass} value={k.jenisObjek}
             onChange={(e) => update({ jenisObjek: e.target.value as typeof k.jenisObjek })}
           >
             {JENIS_OBJEK.map((j) => <option key={j} value={j}>{jenisLabel(j)}</option>)}
@@ -115,7 +115,7 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
         <div>
           <Field label="Penyebab" htmlFor="penyebab" hint="Pilih “Dalam penyelidikan” bila penyebab belum dapat ditentukan. Pembaruan dilakukan setelah penyelidikan selesai.">
             <select
-              id="penyebab" className={inputClass} value={k.penyebab ?? ""}
+              id="penyebab" className={selectClass} value={k.penyebab ?? ""}
               onChange={(e) => update({ penyebab: (e.target.value || null) as typeof k.penyebab })}
             >
               <option value="">Belum dipilih</option>
@@ -141,11 +141,11 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-xl font-semibold">Petugas dan mode penilaian</h2>
+        <CardHeader eyebrow="Langkah 1 · Penilai" title="Petugas dan mode penilaian" />
         <Field label="Petugas penilai" htmlFor="penilai" hint="Diambil dari akun yang sedang masuk dan dicatat sebagai penilai pada setiap nilai.">
           <input id="penilai" className={inputClass} value={k.penilai} readOnly />
         </Field>
-        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
+        <label className="flex cursor-pointer items-start gap-3 rounded-[3px] border border-border/80 bg-background/60 p-3.5 transition-colors hover:border-foreground/35">
           <input type="checkbox" className="mt-1 size-5 accent-[var(--primary)]" checked={k.taksirCepat} onChange={(e) => update({ taksirCepat: e.target.checked })} />
           <span>
             <span className="block font-medium">Taksir cepat di lokasi</span>

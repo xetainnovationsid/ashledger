@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Field, inputClass } from "@/components/ui";
+import { Button, Card, CardHeader, Field, inputClass, selectClass } from "@/components/ui";
 import { KATEGORI_LABEL, type ComponentDraft } from "@/lib/calc/assess";
 import { useActor } from "@/lib/db/hooks";
 import { addFoto, db, removeFoto, type FotoLocal } from "@/lib/db/local";
@@ -21,7 +21,7 @@ function Thumb({ f, editable }: { f: FotoLocal; editable: boolean }) {
   return (
     <figure className="space-y-1">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt={f.keterangan || "Foto bukti"} className="aspect-square w-full rounded-lg border border-border object-cover" /> : null}
+      {url ? <img src={url} alt={f.keterangan || "Foto bukti"} className="aspect-square w-full rounded-[3px] border border-border object-cover" /> : null}
       <figcaption className="text-sm text-muted">{f.keterangan || "Tanpa keterangan"}</figcaption>
       {editable ? <Button variant="ghost" className="min-h-10 px-2" onClick={() => actor && removeFoto(f.id, actor)}>Hapus foto</Button> : null}
     </figure>
@@ -60,15 +60,18 @@ export function PhotoSection({
 
   return (
     <Card className="space-y-4">
-      <h2 className="text-xl font-semibold">Foto bukti</h2>
-      <p className="text-sm text-muted">Foto kondisi lokasi, nota, atau dokumen pendukung. Foto disimpan di perangkat dan dikirim saat tersambung.</p>
+      <CardHeader
+        eyebrow="Dokumentasi Visual"
+        title="Foto bukti"
+        description="Foto kondisi lokasi, nota, atau dokumen pendukung. Foto disimpan di perangkat dan dikirim saat tersambung."
+      />
       {editable ? (
         <div className="space-y-3">
           <Field label="Keterangan foto" htmlFor="ket-foto">
             <input id="ket-foto" className={inputClass} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} placeholder="Contoh: nota pembelian mesin jahit" />
           </Field>
           <Field label="Terkait komponen (opsional)" htmlFor="kmp-foto">
-            <select id="kmp-foto" className={inputClass} value={komponenId} onChange={(e) => setKomponenId(e.target.value)}>
+            <select id="kmp-foto" className={selectClass} value={komponenId} onChange={(e) => setKomponenId(e.target.value)}>
               <option value="">Seluruh kejadian</option>
               {components.map((c) => <option key={c.id} value={c.id}>{KATEGORI_LABEL[c.kategori]}</option>)}
             </select>

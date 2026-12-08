@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Card, Field, Hint, inputClass } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, cn, Field, Hint, inputClass, selectClass, textareaClass } from "@/components/ui";
 import {
   emptyComponent, KATEGORI_LABEL, type ComponentDraft, type ItemDraft, type KategoriAset,
 } from "@/lib/calc/assess";
@@ -45,7 +45,7 @@ function ItemEditor({ c, onChange }: { c: ComponentDraft; onChange: (patch: Part
         <Hint>Nilai pasar adalah harga barang sejenis dalam kondisi serupa sebelum kejadian, bukan harga baru. Lampirkan nota atau foto bila ada.</Hint>
       </p>
       {c.items.map((it, idx) => (
-        <div key={it.id} className="space-y-3 rounded-lg border border-border p-3">
+        <div key={it.id} className="space-y-3 rounded-[3px] border border-border/80 bg-background/60 p-4">
           <Field label={`Item ${idx + 1}`} htmlFor={`nama-${it.id}`}>
             <input id={`nama-${it.id}`} className={inputClass} value={it.nama} onChange={(e) => setItem(it.id, { nama: e.target.value })} />
           </Field>
@@ -97,7 +97,7 @@ function ComponentCard({
       <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">Keputusan penilaian</legend>
         {(["ditaksir", "tidak_ditaksir"] as const).map((v) => (
-          <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border p-3 ${c.keputusan === v ? "border-primary ring-2 ring-primary" : "border-border"}`}>
+          <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[3px] border p-3.5 transition-colors ${c.keputusan === v ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background/50 hover:border-foreground/35"}`}>
             <input type="radio" name={`keputusan-${c.id}`} className="size-5 accent-[var(--primary)]" checked={c.keputusan === v} onChange={() => onChange({ keputusan: v })} />
             {v === "ditaksir" ? "Ditaksir" : "Tidak ditaksir"}
           </label>
@@ -106,7 +106,7 @@ function ComponentCard({
 
       {c.keputusan === "tidak_ditaksir" ? (
         <Field label="Alasan tidak ditaksir" htmlFor={`alasan-${c.id}`} hint="Kekosongan dicatat sebagai keputusan, bukan data yang hilang. Contoh: lahan terbuka tanpa nilai ekonomi yang tercatat.">
-          <textarea id={`alasan-${c.id}`} rows={3} className={inputClass + " py-2"} value={c.alasanTidakDitaksir} onChange={(e) => onChange({ alasanTidakDitaksir: e.target.value })} />
+          <textarea id={`alasan-${c.id}`} rows={3} className={textareaClass} value={c.alasanTidakDitaksir} onChange={(e) => onChange({ alasanTidakDitaksir: e.target.value })} />
         </Field>
       ) : c.kategori === "bangunan" ? (
         <div className="space-y-4">
@@ -119,7 +119,7 @@ function ComponentCard({
             </Field>
           </div>
           <Field label="Kelas bangunan" htmlFor={`kelas-${c.id}`} hint="Pilih kelas yang paling mendekati. Harga satuan berasal dari tabel referensi (perlu divalidasi DPKP).">
-            <select id={`kelas-${c.id}`} className={inputClass} value={c.kelasBangunan ?? ""} onChange={(e) => onChange({ kelasBangunan: e.target.value || null })}>
+            <select id={`kelas-${c.id}`} className={selectClass} value={c.kelasBangunan ?? ""} onChange={(e) => onChange({ kelasBangunan: e.target.value || null })}>
               <option value="">Pilih kelas</option>
               {reference.hargaSatuan.map((h) => <option key={h.kelas} value={h.kelas}>{h.kelas} · {formatRupiah(h.hargaPerM2)}/m²</option>)}
             </select>
@@ -157,8 +157,8 @@ export function StepAset({ k, update, reference }: StepProps) {
       </p>
 
       {k.jenisObjek === "bangunan_umum_dagang" || k.jenisObjek === "bangunan_industri" ? (
-        <Card className="space-y-3 bg-background">
-          <h2 className="text-lg font-semibold">Usaha kecil tanpa catatan stok dan aset?</h2>
+        <Card className="space-y-3 bg-background/80">
+          <CardHeader eyebrow="Bantuan Pendataan" title="Usaha kecil tanpa catatan stok dan aset?" />
           <p className="text-sm text-muted">
             Inventaris terpandu membuat tiga bagian sekaligus: stok barang, mesin dan peralatan, serta bangunan. Tanyakan
             kepada pemilik: barang dagangan apa saja, peralatan kerja, perabot, dan kendaraan usaha. Tandai setiap item
@@ -182,7 +182,7 @@ export function StepAset({ k, update, reference }: StepProps) {
         {missing.map((m) => <Button key={m} variant="secondary" onClick={() => add(m)}>Tambah {KATEGORI_LABEL[m].toLowerCase()}</Button>)}
         {others.length > 0 ? (
           <select
-            aria-label="Kategori lain" className={inputClass + " w-auto"} value=""
+            aria-label="Kategori lain" className={cn(selectClass, "w-auto")} value=""
             onChange={(e) => { if (e.target.value) add(e.target.value as KategoriAset); }}
           >
             <option value="">Kategori lain…</option>
