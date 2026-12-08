@@ -1,11 +1,17 @@
 export type StatusKejadian = "draft" | "diajukan" | "divalidasi" | "dikembalikan" | "ditutup";
-export type Role = "petugas" | "validator" | "pimpinan" | "admin";
+export type Role = "petugas" | "validator" | "pimpinan" | "admin" | "system_admin";
 
 const TRANSITIONS: Record<StatusKejadian, Partial<Record<StatusKejadian, Role[]>>> = {
-  draft: { diajukan: ["petugas", "pimpinan", "admin"] },
-  diajukan: { divalidasi: ["validator", "pimpinan", "admin"], dikembalikan: ["validator", "pimpinan", "admin"] },
-  dikembalikan: { diajukan: ["petugas", "pimpinan", "admin"] },
-  divalidasi: { ditutup: ["validator", "pimpinan", "admin"], dikembalikan: ["validator", "pimpinan", "admin"] },
+  draft: { diajukan: ["petugas", "pimpinan", "admin", "system_admin"] },
+  diajukan: {
+    divalidasi: ["validator", "pimpinan", "admin", "system_admin"],
+    dikembalikan: ["validator", "pimpinan", "admin", "system_admin"],
+  },
+  dikembalikan: { diajukan: ["petugas", "pimpinan", "admin", "system_admin"] },
+  divalidasi: {
+    ditutup: ["validator", "pimpinan", "admin", "system_admin"],
+    dikembalikan: ["validator", "pimpinan", "admin", "system_admin"],
+  },
   ditutup: {},
 };
 

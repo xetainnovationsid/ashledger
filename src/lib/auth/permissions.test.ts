@@ -17,9 +17,17 @@ describe("can", () => {
   it("keeps reference data to pimpinan/admins and audit to reviewers", () => {
     expect(can("admin", "referensi.ubah")).toBe(true);
     expect(can("pimpinan", "referensi.ubah")).toBe(true);
+    expect(can("system_admin", "referensi.ubah")).toBe(true);
     expect(can("validator", "referensi.ubah")).toBe(false);
     expect(can("pimpinan", "audit.lihat")).toBe(true);
     expect(can("petugas", "audit.lihat")).toBe(false);
+  });
+  it("restricts user management to pimpinan and system_admin", () => {
+    expect(can("system_admin", "pengguna.kelola")).toBe(true);
+    expect(can("pimpinan", "pengguna.kelola")).toBe(true);
+    expect(can("admin", "pengguna.kelola")).toBe(false);
+    expect(can("validator", "pengguna.kelola")).toBe(false);
+    expect(can("petugas", "pengguna.kelola")).toBe(false);
   });
   it("denies everything without a role", () => {
     expect(can(null, "dashboard.lihat")).toBe(false);

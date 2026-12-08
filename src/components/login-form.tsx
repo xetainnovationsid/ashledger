@@ -39,7 +39,7 @@ export function LoginForm() {
               <button
                 type="button"
                 className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 bg-background/50 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-elevated"
-                onClick={() => { setSession(u); router.push(u.role === "validator" ? "/validasi" : u.role === "admin" ? "/admin/referensi" : "/kejadian"); }}
+                onClick={() => { setSession(u); router.push(u.role === "system_admin" ? "/admin/pengguna" : u.role === "validator" ? "/validasi" : u.role === "admin" ? "/admin/referensi" : "/kejadian"); }}
               >
                 <div>
                   <span className="block font-medium text-foreground">{u.nama}</span>
@@ -115,7 +115,7 @@ export function LoginForm() {
           try {
             const s = await signInWithPassword(email.trim(), password, captchaToken ?? undefined);
             setSession(s);
-            router.push(s.role === "validator" ? "/validasi" : s.role === "admin" ? "/admin/referensi" : "/kejadian");
+            router.push(s.role === "system_admin" ? "/admin/pengguna" : s.role === "validator" ? "/validasi" : s.role === "admin" ? "/admin/referensi" : "/kejadian");
           } catch (err) {
             setError(err instanceof Error ? err.message : "Masuk belum berhasil.");
             setCaptchaToken(null);

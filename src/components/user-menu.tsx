@@ -76,6 +76,7 @@ function NavLinks({
       {can(role, "dashboard.lihat") ? <NavItem href="/kualitas-data" active={isActive("/kualitas-data")} desktop={desktop} onNavigate={onNavigate}>Kualitas data</NavItem> : null}
       {can(role, "audit.lihat") ? <NavItem href="/audit" active={isActive("/audit")} desktop={desktop} onNavigate={onNavigate}>Riwayat</NavItem> : null}
       {can(role, "referensi.ubah") ? <NavItem href="/admin/referensi" active={isActive("/admin/referensi")} desktop={desktop} onNavigate={onNavigate}>Referensi</NavItem> : null}
+      {can(role, "pengguna.kelola") ? <NavItem href="/admin/pengguna" active={isActive("/admin/pengguna")} desktop={desktop} onNavigate={onNavigate}>Pengguna</NavItem> : null}
       <NavItem href="/kondisi-saat-ini" active={isActive("/kondisi-saat-ini")} desktop={desktop} onNavigate={onNavigate}>Kondisi Saat Ini</NavItem>
       {!signedIn ? (
         <>

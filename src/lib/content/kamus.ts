@@ -233,7 +233,7 @@ export const KAMUS: TabelKamus[] = [
     kolom: [
       { nama: "id", arti: "Sama dengan id akun masuk.", nilai: "UUID" },
       { nama: "nama", arti: "Nama tampilan.", nilai: "Teks" },
-      { nama: "role", arti: "Peran akun.", nilai: "petugas, validator, pimpinan, admin" },
+      { nama: "role", arti: "Peran akun.", nilai: "petugas, validator, pimpinan, admin, system_admin" },
       dibuat,
     ],
   },

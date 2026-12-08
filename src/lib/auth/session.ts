@@ -17,6 +17,7 @@ export const DEMO_USERS: Session[] = [
   { userId: "demo-validator", nama: "Validator Demo", role: "validator", demo: true },
   { userId: "demo-pimpinan", nama: "Pimpinan Demo", role: "pimpinan", demo: true },
   { userId: "demo-admin", nama: "Admin Demo", role: "admin", demo: true },
+  { userId: "demo-system-admin", nama: "System Admin Demo", role: "system_admin", demo: true },
 ];
 
 const KEY = "ashledger.session";
@@ -34,7 +35,7 @@ export function parseSession(text: string | null): Session | null {
   if (!text) return null;
   try {
     const s = JSON.parse(text) as Partial<Session>;
-    const roles: Role[] = ["petugas", "validator", "pimpinan", "admin"];
+    const roles: Role[] = ["petugas", "validator", "pimpinan", "admin", "system_admin"];
     if (typeof s.userId === "string" && typeof s.nama === "string" && roles.includes(s.role as Role)) {
       return { userId: s.userId, nama: s.nama, role: s.role as Role, demo: s.demo === true };
     }
