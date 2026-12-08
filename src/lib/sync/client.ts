@@ -5,7 +5,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useSession, type Session } from "../auth/session";
 import { db } from "../db/local";
 import { supabaseBrowser, supabaseConfigured } from "../supabase/client";
-import { resolveConflict, runSync, type SyncActor } from "./engine";
+import { isSyncEligible, resolveConflict, runSync, type SyncActor } from "./engine";
 import { supabaseRemote } from "./supabase-remote";
 
 const CURSOR_KEY = "ashledger.syncCursor";
@@ -69,15 +69,17 @@ export function useSync() {
   const s = useSyncExternalStore(subscribe, getState, getState);
   const counts = useLiveQuery(async () => {
     const all = await db().kejadian.toArray();
-    const real = all.filter((k) => !k.isDummy && (k.status !== "draft" || k.dibuatOleh === session?.userId));
+    const real = all.filter((k) => isSyncEligible(k, session?.userId));
     const pending = real.filter((k) => k.syncState === "menunggu");
+    const firstError = pending.find((k) => k.syncError)?.syncError ?? null;
     return {
       pending: pending.length,
       conflicts: real.filter((k) => k.syncState === "konflik").length,
       oldestPendingAt: pending.map((k) => k.updatedAt).sort()[0] ?? null,
       latestSyncedAt: real.map((k) => k.syncedAt).filter((v): v is string => !!v).sort().at(-1) ?? null,
+      recordError: firstError,
     };
-  }, [session?.userId], { pending: 0, conflicts: 0, oldestPendingAt: null, latestSyncedAt: null });
+  }, [session?.userId], { pending: 0, conflicts: 0, oldestPendingAt: null, latestSyncedAt: null, recordError: null });
 
   useEffect(() => {
     if (!session || !canSync(session)) return;

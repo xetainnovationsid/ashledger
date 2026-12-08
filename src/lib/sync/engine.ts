@@ -79,8 +79,9 @@ async function settleSync(id: string, localRevision: number, result: DraftSyncRe
   await d.transaction("rw", d.kejadian, async () => {
     const current = await d.kejadian.get(id);
     if (!current) return;
-    const unchanged = current.localRevision === localRevision && current.syncState !== "konflik";
+    const unchanged = (current.localRevision ?? 0) === localRevision && current.syncState !== "konflik";
     await d.kejadian.update(id, {
+      ...(current.localRevision === undefined ? { localRevision } : {}),
       serverRevision: result.serverRevision,
       remoteStamp: result.stamp,
       ...(unchanged ? { syncState: "tersinkron" as const, syncedAt: new Date().toISOString(), syncError: null } : {}),
@@ -88,12 +89,14 @@ async function settleSync(id: string, localRevision: number, result: DraftSyncRe
   });
 }
 
+/** Shared eligibility filter so the status badge and the sync runner always agree on which records can sync. */
+export function isSyncEligible(k: KejadianLocal, userId?: string | null): boolean {
+  return !k.isDummy && isUuid(k.id) && (k.status !== "draft" || (!!userId && k.dibuatOleh === userId));
+}
+
 /** Local drafts are eligible only for their owner; demo data is never uploaded. */
 export async function pendingRecords(userId?: string | null): Promise<KejadianLocal[]> {
-  return db().kejadian.filter((k) =>
-    k.syncState === "menunggu" && !k.isDummy && isUuid(k.id)
-      && (k.status !== "draft" || (!!userId && k.dibuatOleh === userId)),
-  ).toArray();
+  return db().kejadian.filter((k) => k.syncState === "menunggu" && isSyncEligible(k, userId)).toArray();
 }
 
 export async function pushDraft(k: KejadianLocal, remote: RemoteStore, actor: SyncActor): Promise<void> {

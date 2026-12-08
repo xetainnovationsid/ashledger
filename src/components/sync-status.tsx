@@ -10,11 +10,15 @@ export const STALE_SYNC_MS = 10 * 60 * 1000;
 
 function formatPendingDuration(elapsedMs: number): string {
   const totalMinutes = Math.max(1, Math.floor(elapsedMs / 60_000));
-  if (totalMinutes >= 60) {
-    const hours = Math.floor(totalMinutes / 60);
-    return `${hours} jam`;
-  }
-  return `${totalMinutes} menit`;
+  if (totalMinutes < 60) return `${totalMinutes} menit`;
+  const totalHours = Math.floor(totalMinutes / 60);
+  if (totalHours < 24) return `${totalHours} jam`;
+  const totalDays = Math.floor(totalHours / 24);
+  if (totalDays < 30) return `${totalDays} hari`;
+  const totalMonths = Math.floor(totalDays / 30);
+  if (totalMonths < 12) return `${totalMonths} bulan`;
+  const totalYears = Math.floor(totalMonths / 12);
+  return `${totalYears} tahun`;
 }
 
 /** Small status line: where this device's data stands relative to the server. */
@@ -62,10 +66,11 @@ export function SyncStatus() {
             ? `Tersinkron ${syncedTime}`
             : "Belum tersinkron";
 
+  const errDetail = s.recordError ?? s.lastError;
   const detailTitle = stale
-    ? `Ada ${s.pending} perubahan yang belum terkirim.`
-    : s.lastError
-      ? "Sinkronisasi belum berhasil. Klik Sinkron untuk mencoba lagi."
+    ? `Ada ${s.pending} perubahan yang belum terkirim.${errDetail ? ` (${errDetail})` : ""}`
+    : errDetail
+      ? `Sinkronisasi belum berhasil: ${errDetail}`
       : undefined;
 
   return (
