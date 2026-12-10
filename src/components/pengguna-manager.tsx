@@ -58,10 +58,19 @@ function friendlyError(message: string): string {
   if (message.includes("peran_tidak_diizinkan")) return "Hanya Pimpinan atau System Admin yang dapat melihat atau mengubah data pengguna.";
   if (message.includes("system_admin_terakhir")) return "Minimal harus ada satu Pimpinan atau System Admin aktif.";
   if (message.includes("tidak_boleh_ubah_peran_sendiri")) return "Anda tidak dapat mengubah peran akun Anda sendiri. Minta Pimpinan atau System Admin lain.";
+  if (message.includes("tidak_boleh_ubah_pimpinan")) return "Pimpinan tidak dapat mengubah peran Pimpinan lain. Hubungi System Admin.";
   if (message.includes("peran_tidak_tersedia")) return "Peran tersebut sudah tidak tersedia.";
   if (message.includes("nama_wajib")) return "Nama pengguna tidak boleh kosong.";
   if (message.includes("pengguna_tidak_ditemukan")) return "Pengguna tidak ditemukan.";
   return message;
+}
+
+/** Why this row's role is read-only for the signed-in user, or null when it can be changed. */
+function roleLockReason(actor: { userId: string; role: Role } | null | undefined, target: PenggunaRow): string | null {
+  if (!actor) return null;
+  if (target.id === actor.userId) return "Peran akun Anda sendiri tidak dapat diubah.";
+  if (actor.role === "pimpinan" && target.role === "pimpinan") return "Peran Pimpinan hanya dapat diubah oleh System Admin.";
+  return null;
 }
 
 export function PenggunaManager() {
@@ -173,7 +182,7 @@ export function PenggunaManager() {
   };
 
   const handleRoleChange = async (user: PenggunaRow, newRole: Role) => {
-    if (user.role === newRole || user.id === session?.userId) return;
+    if (user.role === newRole || roleLockReason(session, user)) return;
     setError(null);
     setNotice(null);
 
@@ -320,6 +329,7 @@ export function PenggunaManager() {
                 <TableBody>
                   {filtered.map((u) => {
                     const isSelf = u.id === session?.userId;
+                    const lockReason = roleLockReason(session, u);
                     const draftName = draftNames[u.id] ?? u.nama;
                     const nameDirty = draftName.trim() !== "" && draftName.trim() !== u.nama;
                     return (
@@ -360,8 +370,8 @@ export function PenggunaManager() {
                             aria-label={`Ubah peran untuk ${u.nama}`}
                             className={selectClass}
                             value={u.role === "admin" ? "system_admin" : u.role}
-                            disabled={savingId === u.id || isSelf}
-                            title={isSelf ? "Anda tidak dapat mengubah peran akun sendiri" : undefined}
+                            disabled={savingId === u.id || lockReason !== null}
+                            title={lockReason ?? undefined}
                             onChange={(e) => void handleRoleChange(u, e.target.value as Role)}
                           >
                             {ALL_ROLES.map((r) => (
@@ -382,6 +392,7 @@ export function PenggunaManager() {
             <ul className="space-y-3 md:hidden">
               {filtered.map((u) => {
                 const isSelf = u.id === session?.userId;
+                const lockReason = roleLockReason(session, u);
                 const draftName = draftNames[u.id] ?? u.nama;
                 const nameDirty = draftName.trim() !== "" && draftName.trim() !== u.nama;
                 return (
@@ -435,7 +446,7 @@ export function PenggunaManager() {
                         id={`role-m-${u.id}`}
                         className={selectClass}
                         value={u.role === "admin" ? "system_admin" : u.role}
-                        disabled={savingId === u.id || isSelf}
+                        disabled={savingId === u.id || lockReason !== null}
                         onChange={(e) => void handleRoleChange(u, e.target.value as Role)}
                       >
                         {ALL_ROLES.map((r) => (
@@ -444,7 +455,7 @@ export function PenggunaManager() {
                           </option>
                         ))}
                       </select>
-                      {isSelf ? <p className="text-xs text-muted">Peran akun Anda sendiri tidak dapat diubah.</p> : null}
+                      {lockReason ? <p className="text-xs text-muted">{lockReason}</p> : null}
                     </div>
                   </li>
                 );
