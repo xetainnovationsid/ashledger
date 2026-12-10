@@ -16,7 +16,6 @@ export const DEMO_USERS: Session[] = [
   { userId: "demo-petugas", nama: "Petugas Demo", role: "petugas", demo: true },
   { userId: "demo-validator", nama: "Validator Demo", role: "validator", demo: true },
   { userId: "demo-pimpinan", nama: "Pimpinan Demo", role: "pimpinan", demo: true },
-  { userId: "demo-admin", nama: "Admin Demo", role: "admin", demo: true },
   { userId: "demo-system-admin", nama: "System Admin Demo", role: "system_admin", demo: true },
 ];
 

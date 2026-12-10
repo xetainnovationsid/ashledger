@@ -53,7 +53,7 @@ export function closureOf(k: KejadianLocal, ref: ReferenceData, tutup: boolean):
   );
 }
 
-const isReviewer = (r: Role) => r === "validator" || r === "admin";
+const isReviewer = (r: Role) => r === "validator" || r === "admin" || r === "system_admin";
 
 function guardStatus(k: KejadianLocal, to: KejadianLocal["status"], role: Role) {
   if (k.status === "ditutup") throw new WorkflowError("record_sudah_ditutup", "Record sudah ditutup dan tidak dapat diubah.");

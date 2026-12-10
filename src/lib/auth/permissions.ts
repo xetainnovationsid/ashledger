@@ -33,6 +33,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   petugas: "Petugas Investigasi",
   validator: "Validator",
   pimpinan: "Pimpinan",
-  admin: "Admin",
+  admin: "System Admin", // legacy value; merged into system_admin
   system_admin: "System Admin",
 };

@@ -66,7 +66,7 @@ export class DraftConflictError extends Error {
   }
 }
 
-const isReviewer = (r: Role) => r === "validator" || r === "admin";
+const isReviewer = (r: Role) => r === "validator" || r === "admin" || r === "system_admin";
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 async function mark(id: string, patch: Partial<KejadianLocal>) {

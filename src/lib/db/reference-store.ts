@@ -47,7 +47,7 @@ export async function getActiveVersion(): Promise<RefVersiLocal | undefined> {
 }
 
 function requireAdmin(actorRole: string) {
-  if (actorRole !== "admin") throw new WorkflowError("peran_tidak_diizinkan", "Hanya admin yang dapat mengubah data referensi.");
+  if (actorRole !== "admin" && actorRole !== "system_admin") throw new WorkflowError("peran_tidak_diizinkan", "Hanya admin yang dapat mengubah data referensi.");
 }
 
 /** Copies a version into a new editable one. */

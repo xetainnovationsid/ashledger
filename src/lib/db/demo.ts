@@ -6,7 +6,7 @@ const now = () => new Date().toISOString();
 
 /** Loads the ten dummy incidents (idempotent: fixed ids). Admin only; every record is flagged as dummy data. */
 export async function loadDemoData(actor: Actor & { role: string }): Promise<number> {
-  if (actor.role !== "admin") throw new WorkflowError("peran_tidak_diizinkan", "Hanya admin yang dapat memuat data contoh.");
+  if (actor.role !== "admin" && actor.role !== "system_admin") throw new WorkflowError("peran_tidak_diizinkan", "Hanya admin yang dapat memuat data contoh.");
   const active = await getActiveVersion();
   if (!active) throw new WorkflowError("referensi_tidak_ada", "Data referensi belum tersedia.");
   const items = buildDemoIncidents(active.data, now());
@@ -24,7 +24,7 @@ export async function loadDemoData(actor: Actor & { role: string }): Promise<num
 
 /** Removes every incident flagged as dummy, with its photos and comments. */
 export async function removeDemoData(actor: Actor & { role: string }): Promise<number> {
-  if (actor.role !== "admin") throw new WorkflowError("peran_tidak_diizinkan", "Hanya admin yang dapat menghapus data contoh.");
+  if (actor.role !== "admin" && actor.role !== "system_admin") throw new WorkflowError("peran_tidak_diizinkan", "Hanya admin yang dapat menghapus data contoh.");
   const d = db();
   const dummies = await d.kejadian.filter((k) => k.isDummy).toArray();
   for (const k of dummies) {

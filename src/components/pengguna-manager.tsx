@@ -36,11 +36,12 @@ export interface PenggunaRow {
   last_sign_in_at: string | null;
 }
 
-const ALL_ROLES: Role[] = ["petugas", "validator", "pimpinan", "admin", "system_admin"];
+// Legacy "admin" is merged into System Admin and is no longer assignable.
+const ALL_ROLES: Role[] = ["petugas", "validator", "pimpinan", "system_admin"];
 
 function roleTone(r: Role): "neutral" | "info" | "notice" | "success" {
   if (r === "system_admin") return "notice";
-  if (r === "admin" || r === "pimpinan") return "info";
+  if (r === "pimpinan") return "info";
   if (r === "validator") return "success";
   return "neutral";
 }
@@ -56,6 +57,8 @@ function formatDateTime(iso: string | null): string {
 function friendlyError(message: string): string {
   if (message.includes("peran_tidak_diizinkan")) return "Hanya Pimpinan atau System Admin yang dapat melihat atau mengubah data pengguna.";
   if (message.includes("system_admin_terakhir")) return "Minimal harus ada satu Pimpinan atau System Admin aktif.";
+  if (message.includes("tidak_boleh_ubah_peran_sendiri")) return "Anda tidak dapat mengubah peran akun Anda sendiri. Minta Pimpinan atau System Admin lain.";
+  if (message.includes("peran_tidak_tersedia")) return "Peran tersebut sudah tidak tersedia.";
   if (message.includes("nama_wajib")) return "Nama pengguna tidak boleh kosong.";
   if (message.includes("pengguna_tidak_ditemukan")) return "Pengguna tidak ditemukan.";
   return message;
@@ -170,7 +173,7 @@ export function PenggunaManager() {
   };
 
   const handleRoleChange = async (user: PenggunaRow, newRole: Role) => {
-    if (user.role === newRole) return;
+    if (user.role === newRole || user.id === session?.userId) return;
     setError(null);
     setNotice(null);
 
@@ -207,14 +210,15 @@ export function PenggunaManager() {
       admin: 0,
       system_admin: 0,
     };
-    for (const r of rows) counts[r.role] += 1;
+    // Legacy "admin" accounts are shown and counted as System Admin.
+    for (const r of rows) counts[r.role === "admin" ? "system_admin" : r.role] += 1;
     return counts;
   }, [rows]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
-      if (roleFilter !== "semua" && r.role !== roleFilter) return false;
+      if (roleFilter !== "semua" && (r.role === "admin" ? "system_admin" : r.role) !== roleFilter) return false;
       if (!q) return true;
       return `${r.nama} ${r.email ?? ""} ${ROLE_LABEL[r.role]}`.toLowerCase().includes(q);
     });
@@ -355,8 +359,9 @@ export function PenggunaManager() {
                           <select
                             aria-label={`Ubah peran untuk ${u.nama}`}
                             className={selectClass}
-                            value={u.role}
-                            disabled={savingId === u.id}
+                            value={u.role === "admin" ? "system_admin" : u.role}
+                            disabled={savingId === u.id || isSelf}
+                            title={isSelf ? "Anda tidak dapat mengubah peran akun sendiri" : undefined}
                             onChange={(e) => void handleRoleChange(u, e.target.value as Role)}
                           >
                             {ALL_ROLES.map((r) => (
@@ -429,8 +434,8 @@ export function PenggunaManager() {
                       <select
                         id={`role-m-${u.id}`}
                         className={selectClass}
-                        value={u.role}
-                        disabled={savingId === u.id}
+                        value={u.role === "admin" ? "system_admin" : u.role}
+                        disabled={savingId === u.id || isSelf}
                         onChange={(e) => void handleRoleChange(u, e.target.value as Role)}
                       >
                         {ALL_ROLES.map((r) => (
@@ -439,6 +444,7 @@ export function PenggunaManager() {
                           </option>
                         ))}
                       </select>
+                      {isSelf ? <p className="text-xs text-muted">Peran akun Anda sendiri tidak dapat diubah.</p> : null}
                     </div>
                   </li>
                 );
