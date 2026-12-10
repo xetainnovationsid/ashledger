@@ -131,7 +131,7 @@ function SidebarContent({
   const onProfile = matches(pathname, "/profil");
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 pb-4 pt-1">
+    <div className="no-scrollbar flex h-full flex-col gap-5 overflow-y-auto px-3 pb-4 pt-1">
       {/* Account sits at the top: nothing important lives at the bottom edge of a sidebar. */}
       {session ? (
         <Link
@@ -270,11 +270,11 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "material-sidebar sticky top-3 m-3 mr-0 hidden h-[calc(100vh-1.5rem)] shrink-0 flex-col rounded-3xl border border-border/60 shadow-[var(--shadow-float)] transition-[width] duration-200 lg:flex",
+          "material-sidebar sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border/60 transition-[width] duration-200 lg:flex",
           collapsed ? "w-[84px]" : "w-64",
         )}
       >
-        <div className={cn("flex h-16 shrink-0 items-center gap-2 px-4", collapsed ? "justify-center px-2" : "justify-between")}>
+        <div className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-border/60 px-4 mb-3", collapsed ? "justify-center px-2" : "justify-between")}>
           {collapsed ? null : <Brand />}
           <button
             type="button"
@@ -343,7 +343,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.24, ease: LEDGER_EASE }}
-              className="fixed inset-y-0 left-0 z-50 material-sidebar flex w-[18rem] max-w-[85vw] flex-col rounded-r-3xl border-r border-border/60 shadow-[var(--shadow-float)] lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 material-sidebar flex w-[18rem] max-w-[85vw] flex-col border-r border-border/60 shadow-[var(--shadow-float)] lg:hidden"
             >
               <div className="flex h-16 shrink-0 items-center justify-between px-4">
                 <Brand />
