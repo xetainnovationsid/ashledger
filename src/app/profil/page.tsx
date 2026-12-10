@@ -12,7 +12,7 @@ export default function ProfilPage() {
         eyebrow="Akun"
         title="Profil saya"
         description="Lihat dan perbarui identitas, jabatan, dan foto Anda. Setiap perubahan tercatat pada riwayat."
-        back="/"
+        back="/kejadian"
       />
       <RequireSession>
         <ProfilManager />

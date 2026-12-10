@@ -12,7 +12,7 @@ export default function AuditPage() {
         eyebrow="Tata Kelola · Audit Trail"
         title="Riwayat perubahan"
         description="Setiap perubahan tercatat secara kronologis: siapa, kapan, nilai lama dan baru, serta versi referensi yang berlaku."
-        back="/"
+        back="/kejadian"
       />
       <RequireRole action="audit.lihat">
         <AuditTable />

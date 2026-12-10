@@ -25,7 +25,7 @@ export function RequireRole({ action, children }: { action: Action; children: Re
     return (
       <div className="space-y-4">
         <p>Halaman ini tidak tersedia untuk peran {ROLE_LABEL[session.role]}.</p>
-        <Link href="/" className={buttonClass("secondary")}>Kembali ke beranda</Link>
+        <Link href="/kejadian" className={buttonClass("secondary")}>Kembali ke daftar kejadian</Link>
       </div>
     );
   }
