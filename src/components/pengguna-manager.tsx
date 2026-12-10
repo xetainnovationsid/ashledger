@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -62,6 +62,11 @@ function friendlyError(message: string): string {
   if (message.includes("peran_tidak_tersedia")) return "Peran tersebut sudah tidak tersedia.";
   if (message.includes("hanya_nama_sendiri")) return "Nama hanya dapat diubah oleh pemilik akun itu sendiri.";
   if (message.includes("nama_wajib")) return "Nama pengguna tidak boleh kosong.";
+  if (message.includes("email_wajib")) return "Email pengguna wajib diisi.";
+  if (message.includes("akun_belum_terdaftar_auth")) {
+    return "Email tersebut belum pernah masuk/mendaftar dengan Google atau belum ada di sistem autentikasi.";
+  }
+  if (message.includes("pengguna_sudah_terdaftar")) return "Pengguna dengan email tersebut sudah terdaftar.";
   if (message.includes("pengguna_tidak_ditemukan")) return "Pengguna tidak ditemukan.";
   return message;
 }
@@ -84,6 +89,10 @@ export function PenggunaManager() {
   const [draftNames, setDraftNames] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "semua">("semua");
+  const [newEmail, setNewEmail] = useState("");
+  const [newNama, setNewNama] = useState("");
+  const [newRole, setNewRole] = useState<Role>("petugas");
+  const [registering, setRegistering] = useState(false);
 
   const fetchRows = useCallback(async (): Promise<{ rows: PenggunaRow[]; error: string | null }> => {
     if (!supabaseConfigured || session?.demo) {
@@ -212,6 +221,60 @@ export function PenggunaManager() {
     }
   };
 
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = newEmail.trim().toLowerCase();
+    const nama = newNama.trim();
+    if (!email) {
+      setError("Email pengguna wajib diisi.");
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+
+    if (!supabaseConfigured || session?.demo) {
+      if (rows.some((r) => r.email?.toLowerCase() === email)) {
+        setError("Pengguna dengan email tersebut sudah terdaftar.");
+        return;
+      }
+      const created: PenggunaRow = {
+        id: `demo-${Date.now()}`,
+        nama: nama || email,
+        email,
+        role: newRole,
+        created_at: new Date().toISOString(),
+        last_sign_in_at: null,
+      };
+      setRows((prev) => [created, ...prev]);
+      setNewEmail("");
+      setNewNama("");
+      setNewRole("petugas");
+      setNotice(`Pengguna ${created.nama} (${ROLE_LABEL[newRole]}) ditambahkan (mode demo lokal).`);
+      return;
+    }
+
+    setRegistering(true);
+    try {
+      const sb = supabaseBrowser();
+      const { error: rpcErr } = await sb.rpc("daftarkan_pengguna", {
+        p_email: email,
+        p_role: newRole,
+        p_nama: nama || null,
+      });
+      if (rpcErr) throw new Error(rpcErr.message);
+      setNewEmail("");
+      setNewNama("");
+      setNewRole("petugas");
+      await load();
+      setNotice(`Pengguna ${email} berhasil didaftarkan sebagai ${ROLE_LABEL[newRole]}.`);
+    } catch (err) {
+      setError(friendlyError(err instanceof Error ? err.message : "Gagal mendaftarkan pengguna."));
+    } finally {
+      setRegistering(false);
+    }
+  };
+
   const roleCounts = useMemo(() => {
     const counts: Record<Role, number> = {
       petugas: 0,
@@ -259,6 +322,69 @@ export function PenggunaManager() {
           detail="Pengelola penuh & hak akses"
         />
       </section>
+
+      <Card className="space-y-4">
+        <CardHeader
+          eyebrow="Pendaftaran Manual"
+          title="Daftarkan pengguna baru"
+          description="Pengguna yang baru masuk/mendaftar dengan Google belum memiliki peran apa pun sampai didaftarkan secara manual oleh System Admin."
+        />
+        <form onSubmit={(e) => void handleRegister(e)} className="grid gap-3 sm:grid-cols-12 sm:items-end">
+          <div className="space-y-1.5 sm:col-span-5">
+            <label htmlFor="daftar-email" className="block text-sm font-medium text-foreground">
+              Email akun
+            </label>
+            <input
+              id="daftar-email"
+              type="email"
+              required
+              disabled={registering}
+              className={inputClass}
+              placeholder="petugas@surabaya.go.id"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-3">
+            <label htmlFor="daftar-nama" className="block text-sm font-medium text-foreground">
+              Nama <span className="text-xs text-muted">(opsional)</span>
+            </label>
+            <input
+              id="daftar-nama"
+              type="text"
+              disabled={registering}
+              className={inputClass}
+              placeholder="Nama lengkap"
+              value={newNama}
+              onChange={(e) => setNewNama(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <label htmlFor="daftar-peran" className="block text-sm font-medium text-foreground">
+              Peran
+            </label>
+            <select
+              id="daftar-peran"
+              disabled={registering}
+              className={selectClass}
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as Role)}
+            >
+              {ALL_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" className="w-full" disabled={registering}>
+              <UserPlus className="size-4" aria-hidden="true" />
+              <span>{registering ? "Menyimpan…" : "Daftarkan"}</span>
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       <Card className="space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

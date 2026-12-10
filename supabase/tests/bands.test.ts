@@ -62,6 +62,7 @@ beforeAll(async () => {
   await migrate();
   for (const [name, id] of Object.entries(U)) {
     await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, JSON.stringify({ nama: name })]);
+    await db.query(`insert into profiles (id, nama, role) values ($1, $2, 'petugas')`, [id, name]);
   }
   await db.query(`update profiles set role = 'validator' where id = $1`, [U.validator]);
   await db.query(`update profiles set role = 'admin' where id = $1`, [U.admin]);

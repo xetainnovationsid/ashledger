@@ -128,7 +128,12 @@ beforeAll(async () => {
   await migrate(db);
   await db.exec(read("seed/baseline_statistik.sql"));
   for (const [name, id] of Object.entries(U)) {
-    await db.query(`insert into auth.users (id, raw_user_meta_data) values ($1, $2)`, [id, JSON.stringify({ nama: name })]);
+    await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [
+      id,
+      `${name}@test.local`,
+      JSON.stringify({ nama: name }),
+    ]);
+    await db.query(`insert into profiles (id, nama, role) values ($1, $2, 'petugas')`, [id, name]);
   }
   await db.query(`update profiles set role = 'validator' where id = $1`, [U.validator]);
   await db.query(`update profiles set role = 'pimpinan' where id = $1`, [U.pimpinan]);
@@ -142,9 +147,24 @@ describe("migrations", () => {
     expect(await q(`select count(*)::int as n from ref_harga_satuan`)).toEqual(before);
   });
 
-  it("creates profiles with the default role, ignoring user metadata", async () => {
-    const [p] = await q<{ role: string }>(`select role from profiles where id = $1`, [U.petugas]);
-    expect(p.role).toBe("petugas");
+  it("does not auto-create a profile or assign any role when a user signs up in auth.users", async () => {
+    const newId = "00000000-0000-0000-0000-000000000099";
+    await db.query(
+      `insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
+      [newId, "baru@test.local", JSON.stringify({ nama: "Pengguna Baru", role: "admin" })],
+    );
+    const rows = await q<{ role: string }>(`select role from profiles where id = $1`, [newId]);
+    expect(rows).toHaveLength(0);
+
+    // Non-admin cannot register the user manually
+    await expect(
+      as("petugas", () => q(`select daftarkan_pengguna($1, 'petugas', $2)`, ["baru@test.local", "Pengguna Baru"])),
+    ).rejects.toThrow(/peran_tidak_diizinkan/);
+
+    // Pimpinan / System Admin can register the user manually
+    await as("pimpinan", () => q(`select daftarkan_pengguna($1, 'petugas', $2)`, ["baru@test.local", "Pengguna Baru"]));
+    const [registered] = await q<{ nama: string; role: string }>(`select nama, role from profiles where id = $1`, [newId]);
+    expect(registered).toEqual({ nama: "Pengguna Baru", role: "petugas" });
   });
 
   it("ships reference data only as an active, flagged-for-validation placeholder", async () => {

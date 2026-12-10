@@ -27,9 +27,9 @@ interface ProfileHead {
  * does not exist yet (migration not applied), so signing in keeps working.
  */
 async function fetchProfileHead(sb: ReturnType<typeof supabaseBrowser>, userId: string) {
-  const full = await sb.from("profiles").select("nama, role, dinonaktifkan_pada").eq("id", userId).single();
+  const full = await sb.from("profiles").select("nama, role, dinonaktifkan_pada").eq("id", userId).maybeSingle();
   if (!full.error && full.data) return { data: full.data as ProfileHead, error: null };
-  const basic = await sb.from("profiles").select("nama, role").eq("id", userId).single();
+  const basic = await sb.from("profiles").select("nama, role").eq("id", userId).maybeSingle();
   if (basic.error || !basic.data) return { data: null, error: basic.error ?? full.error };
   return { data: { ...(basic.data as Omit<ProfileHead, "dinonaktifkan_pada">), dinonaktifkan_pada: null } as ProfileHead, error: null };
 }
@@ -52,7 +52,10 @@ export async function signInWithPassword(
   });
   if (error || !data.user) throw new Error("Email atau kata sandi tidak sesuai.");
   const { data: profile, error: pErr } = await fetchProfileHead(sb, data.user.id);
-  if (pErr || !profile) throw new Error("Profil pengguna belum tersedia. Hubungi admin.");
+  if (pErr || !profile || !profile.role) {
+    await sb.auth.signOut();
+    throw new Error("Akun Anda belum didaftarkan oleh System Admin. Hubungi System Admin untuk mendapatkan akses.");
+  }
   if (profile.dinonaktifkan_pada) {
     await sb.auth.signOut();
     throw new Error("Akun ini sudah dinonaktifkan. Hubungi System Admin bila perlu diaktifkan kembali.");
@@ -90,7 +93,10 @@ export async function completeOAuthSignIn(code: string | null): Promise<Session>
     }
     if (uErr || !data.user) throw new Error("Akun Google belum terautentikasi.");
     const { data: profile, error: pErr } = await fetchProfileHead(sb, data.user.id);
-    if (pErr || !profile) throw new Error("Profil pengguna belum tersedia. Pastikan trigger database sudah aktif.");
+    if (pErr || !profile || !profile.role) {
+      await sb.auth.signOut();
+      throw new Error("Akun Anda belum didaftarkan oleh System Admin. Hubungi System Admin untuk mendapatkan akses.");
+    }
     if (profile.dinonaktifkan_pada) {
       await sb.auth.signOut();
       throw new Error("Akun ini sudah dinonaktifkan. Hubungi System Admin bila perlu diaktifkan kembali.");

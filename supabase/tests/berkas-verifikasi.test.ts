@@ -156,9 +156,7 @@ describe("berkas_verifikasi (published verified documents)", () => {
 
     for (const [name, id] of Object.entries(U)) {
       await q(`insert into auth.users (id, email) values ($1, $2)`, [id, `${name}@test.local`]);
-    }
-    for (const [name, id] of Object.entries(U)) {
-      await q(`update profiles set nama = $1, role = $2 where id = $3`, [name, name, id]);
+      await q(`insert into profiles (id, nama, role) values ($1, $2, $3)`, [id, name, name]);
     }
   });
 
