@@ -288,7 +288,7 @@ export function ProfilManager() {
               <input id="p-konfirmasi" className={inputClass} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
             </Field>
             <div className="flex flex-wrap gap-3">
-              <Button disabled={busy !== null || confirmText.trim() !== CONFIRM_WORD} onClick={() => void handleDeactivate()}>
+              <Button variant="danger" disabled={busy !== null || confirmText.trim() !== CONFIRM_WORD} onClick={() => void handleDeactivate()}>
                 {busy === "nonaktif" ? "Memproses…" : "Nonaktifkan akun saya"}
               </Button>
               <Button
@@ -304,7 +304,7 @@ export function ProfilManager() {
             </div>
           </div>
         ) : (
-          <Button variant="secondary" onClick={() => setConfirming(true)}>Nonaktifkan akun…</Button>
+          <Button variant="danger-outline" onClick={() => setConfirming(true)}>Nonaktifkan akun…</Button>
         )}
       </Card>
     </div>

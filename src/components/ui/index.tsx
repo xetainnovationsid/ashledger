@@ -24,6 +24,8 @@ const button = cva(
         primary: "bg-primary text-primary-foreground hover:bg-primary/90",
         secondary: "border border-border bg-surface text-foreground hover:border-foreground/35 hover:bg-surface-elevated",
         ghost: "text-primary hover:bg-primary/10",
+        danger: "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
+        "danger-outline": "border border-[#ef4444] bg-[#ef4444]/10 text-[#fca5a5] hover:bg-[#ef4444]/20",
       },
       size: {
         md: "min-h-12 px-5 text-base",
