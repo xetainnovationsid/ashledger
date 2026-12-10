@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DraftConflictError, type FotoUpload, type KomentarRow, type RemoteStore } from "./engine";
+import { pullFloor } from "./cursor";
 import type { KejadianRow, KomponenRow, RemoteBundle } from "./mappers";
 
 const must = <T>(res: { data: T; error: { message: string; code?: string } | null }): T => {
@@ -112,7 +113,9 @@ export function supabaseRemote(sb: SupabaseClient): RemoteStore {
     async changedSince(cursor) {
       let kq = sb.from("kejadian").select("id, updated_at");
       let cq = sb.from("komponen_kerugian").select("kejadian_id, updated_at");
-      if (cursor) { kq = kq.gt("updated_at", cursor); cq = cq.gt("updated_at", cursor); }
+      // Re-read a short overlap window: rows can commit after the cursor already passed their timestamp.
+      const floor = pullFloor(cursor);
+      if (floor) { kq = kq.gte("updated_at", floor); cq = cq.gte("updated_at", floor); }
       const ks = must(await kq) as { id: string; updated_at: string }[];
       const cs = must(await cq) as { kejadian_id: string; updated_at: string }[];
       const ids = [...new Set([...ks.map((k) => k.id), ...cs.map((c) => c.kejadian_id)])];

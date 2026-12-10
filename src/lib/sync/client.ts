@@ -5,6 +5,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useSession, type Session } from "../auth/session";
 import { db } from "../db/local";
 import { supabaseBrowser, supabaseConfigured } from "../supabase/client";
+import { cursorStorageKey } from "./cursor";
 import { isSyncEligible, resolveConflict, runSync, type SyncActor } from "./engine";
 import { supabaseRemote } from "./supabase-remote";
 
@@ -38,7 +39,7 @@ export async function syncNow(session: Session): Promise<void> {
   set({ busy: true });
   try {
     const actor: SyncActor = { userId: session.userId, role: session.role };
-    const cursorKey = `${CURSOR_KEY}.${session.userId}`;
+    const cursorKey = cursorStorageKey(CURSOR_KEY, session.userId, session.role);
     const cursor = localStorage.getItem(cursorKey);
     const r = await runSync(supabaseRemote(supabaseBrowser()), actor, cursor);
     if (r.cursor) localStorage.setItem(cursorKey, r.cursor);
@@ -85,7 +86,9 @@ export function useSync() {
     if (!session || !canSync(session)) return;
     void syncNow(session);
     const t = setInterval(() => {
-      if (navigator.onLine && counts.pending > 0) void syncNow(session);
+      // Always poll (not only when something is pending), otherwise a device that has nothing to send never
+      // learns about records submitted or validated by other people.
+      if (navigator.onLine && document.visibilityState === "visible") void syncNow(session);
     }, INTERVAL_MS);
     const onOnline = () => void syncNow(session);
     const onVisible = () => {
