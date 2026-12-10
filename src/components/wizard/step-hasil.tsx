@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, Badge, Button, Card, CardHeader, Field, inputClass, selectClass, textareaClass } from "@/components/ui";
+import { DatePicker } from "@/components/ui/date-time-picker";
 import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
 import {
@@ -124,7 +125,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
         </label>
         {k.pendataanBerlanjut ? (
           <Field label="Tanggal tindak lanjut" htmlFor="tl" error={k.tindakLanjutTanggal ? undefined : "Tentukan tanggal pengingat."}>
-            <input id="tl" type="date" className={inputClass} value={k.tindakLanjutTanggal ?? ""} onChange={(e) => update({ tindakLanjutTanggal: e.target.value || null })} />
+            <DatePicker id="tl" clearable value={k.tindakLanjutTanggal ?? ""} onChange={(v) => update({ tindakLanjutTanggal: v || null })} />
           </Field>
         ) : null}
       </Card>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card, CardHeader, Field, inputClass, selectClass } from "@/components/ui";
+import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
 import { jenisLabel, penyebabLabel } from "@/lib/labels";
 import { JENIS_OBJEK, PENYEBAB, type FieldWajib } from "@/lib/schemas/kejadian";
 import { NumberInput } from "./number-input";
@@ -62,11 +63,11 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
         <CardHeader eyebrow="Langkah 1 · Lokasi" title="Waktu dan tempat" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tanggal kejadian" htmlFor="tanggal" error={errors.tanggal}>
-            <input id="tanggal" type="date" className={inputClass} value={k.tanggal} onChange={(e) => update({ tanggal: e.target.value })} />
+            <DatePicker id="tanggal" value={k.tanggal} onChange={(v) => update({ tanggal: v })} />
           </Field>
           <div>
             <Field label="Jam kejadian" htmlFor="jam" error={errors.jam} hint="Isi perkiraan terbaik dari saksi atau laporan. Jika tidak diketahui, kosongkan dan catat alasannya.">
-              <input id="jam" type="time" className={inputClass} value={k.jam ?? ""} onChange={(e) => update({ jam: e.target.value || null })} />
+              <TimePicker id="jam" value={k.jam ?? ""} onChange={(v) => update({ jam: v || null })} />
             </Field>
             {reason("jam")}
           </div>
