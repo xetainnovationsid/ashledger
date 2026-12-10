@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn, inputClass } from "@/components/ui";
 import {
@@ -184,46 +184,21 @@ export function DatePicker({
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const MINUTE_STEPS = Array.from({ length: 12 }, (_, i) => i * 5);
 
-function TimeColumn({
-  label,
-  values,
-  selected,
-  onPick,
-}: {
-  label: string;
-  values: number[];
-  selected: number | null;
-  onPick: (n: number) => void;
-}) {
+function TimeCell({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
-    <div className="flex-1">
-      <p className="pb-1.5 text-center font-mono text-[11px] uppercase tracking-wider text-muted">{label}</p>
-      <div role="listbox" aria-label={label} className="h-52 space-y-0.5 overflow-y-auto pr-1">
-        {values.map((n) => {
-          const on = n === selected;
-          return (
-            <button
-              key={n}
-              type="button"
-              role="option"
-              aria-selected={on}
-              ref={(el) => {
-                if (el && on) el.scrollIntoView({ block: "center" });
-              }}
-              onClick={() => onPick(n)}
-              className={cn(
-                "flex min-h-10 w-full cursor-pointer items-center justify-center rounded-[3px] text-sm tabular-nums transition-colors",
-                on ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-surface",
-              )}
-            >
-              {String(n).padStart(2, "0")}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-10 cursor-pointer items-center justify-center rounded-[3px] text-sm tabular-nums transition-colors",
+        on ? "bg-primary font-semibold text-primary-foreground" : "bg-background/40 hover:bg-surface",
+      )}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -250,18 +225,57 @@ export function TimePicker({
     onChange(formatTime(next.h, next.min));
   };
 
+  /** Moves by whole minutes, wrapping around midnight. */
+  const step = (delta: number) => {
+    const cur = parsed ?? { h: 0, min: 0 };
+    const total = (((cur.h * 60 + cur.min + delta) % 1440) + 1440) % 1440;
+    onChange(formatTime(Math.floor(total / 60), total % 60));
+  };
+
   return (
     <div ref={ref} className="relative">
       <Trigger id={id} open={open} onClick={() => setOpen(!open)} placeholder={placeholder} icon={<Clock className="size-5" />}>
         {parsed ? formatTime(parsed.h, parsed.min) : ""}
       </Trigger>
       {open ? (
-        <div role="dialog" aria-label="Pilih jam" className={cn(panel, "w-60 max-w-[calc(100vw-2rem)]")}>
-          <div className="flex gap-3">
-            <TimeColumn label="Jam" values={HOURS} selected={parsed?.h ?? null} onPick={(n) => setPart("h", n)} />
-            <TimeColumn label="Menit" values={MINUTES} selected={parsed?.min ?? null} onPick={(n) => setPart("min", n)} />
+        <div role="dialog" aria-label="Pilih jam" className={cn(panel, "w-[19.5rem] max-w-[calc(100vw-2rem)]")}>
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-[3px] bg-background/50 px-3 py-2">
+            <button
+              type="button"
+              aria-label="Kurangi satu menit"
+              onClick={() => step(-1)}
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] hover:bg-surface"
+            >
+              <Minus className="size-5" aria-hidden="true" />
+            </button>
+            <p className="font-mono text-3xl font-semibold tabular-nums tracking-wider" aria-live="polite">
+              {parsed ? formatTime(parsed.h, parsed.min) : "--:--"}
+            </p>
+            <button
+              type="button"
+              aria-label="Tambah satu menit"
+              onClick={() => step(1)}
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] hover:bg-surface"
+            >
+              <Plus className="size-5" aria-hidden="true" />
+            </button>
           </div>
-          <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+
+          <p className="pb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted">Jam</p>
+          <div className="grid grid-cols-6 gap-1">
+            {HOURS.map((h) => (
+              <TimeCell key={h} label={String(h).padStart(2, "0")} on={parsed?.h === h} onClick={() => setPart("h", h)} />
+            ))}
+          </div>
+
+          <p className="pb-1.5 pt-3 font-mono text-[11px] uppercase tracking-wider text-muted">Menit</p>
+          <div className="grid grid-cols-6 gap-1">
+            {MINUTE_STEPS.map((m) => (
+              <TimeCell key={m} label={String(m).padStart(2, "0")} on={parsed?.min === m} onClick={() => setPart("min", m)} />
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
             {clearable && value ? (
               <button
                 type="button"
