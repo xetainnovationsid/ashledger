@@ -60,6 +60,7 @@ function friendlyError(message: string): string {
   if (message.includes("tidak_boleh_ubah_peran_sendiri")) return "Anda tidak dapat mengubah peran akun Anda sendiri. Minta Pimpinan atau System Admin lain.";
   if (message.includes("tidak_boleh_ubah_pimpinan")) return "Pimpinan tidak dapat mengubah peran Pimpinan lain. Hubungi System Admin.";
   if (message.includes("peran_tidak_tersedia")) return "Peran tersebut sudah tidak tersedia.";
+  if (message.includes("hanya_nama_sendiri")) return "Nama hanya dapat diubah oleh pemilik akun itu sendiri.";
   if (message.includes("nama_wajib")) return "Nama pengguna tidak boleh kosong.";
   if (message.includes("pengguna_tidak_ditemukan")) return "Pengguna tidak ditemukan.";
   return message;
@@ -141,7 +142,7 @@ export function PenggunaManager() {
       setError("Nama pengguna tidak boleh kosong.");
       return;
     }
-    if (trimmed === user.nama) return;
+    if (trimmed === user.nama || user.id !== session?.userId) return;
 
     setError(null);
     setNotice(null);
@@ -304,7 +305,7 @@ export function PenggunaManager() {
         <CardHeader
           eyebrow="Daftar Akun"
           title="Pengguna terdaftar dan riwayat login"
-          description="Perubahan peran langsung disimpan ke database dan dicatat pada log audit."
+          description="Perubahan peran langsung disimpan ke database dan dicatat pada log audit. Nama hanya dapat diubah oleh pemilik akunnya sendiri."
         />
 
         {loading && rows.length === 0 ? (
@@ -336,6 +337,7 @@ export function PenggunaManager() {
                       <TableRow key={u.id}>
                         <Td>
                           <div className="flex flex-wrap items-center gap-2">
+                            {isSelf ? (
                             <input
                               type="text"
                               aria-label={`Nama untuk ${u.email ?? u.nama}`}
@@ -347,6 +349,9 @@ export function PenggunaManager() {
                                 if (e.key === "Enter" && nameDirty) void handleNameSave(u);
                               }}
                             />
+                            ) : (
+                              <span className="py-2 text-sm font-medium text-foreground">{u.nama}</span>
+                            )}
                             {nameDirty ? (
                               <Button
                                 size="sm"
@@ -413,6 +418,7 @@ export function PenggunaManager() {
                     <p className="font-mono text-xs text-muted">
                       Login terakhir: <span className="text-foreground">{formatDateTime(u.last_sign_in_at)}</span>
                     </p>
+                    {isSelf ? (
                     <div className="space-y-1">
                       <label htmlFor={`nama-m-${u.id}`} className="block text-xs font-medium text-muted">
                         Ubah nama
@@ -438,6 +444,7 @@ export function PenggunaManager() {
                         ) : null}
                       </div>
                     </div>
+                    ) : null}
                     <div className="space-y-1">
                       <label htmlFor={`role-m-${u.id}`} className="block text-xs font-medium text-muted">
                         Ubah peran
