@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { clsx, type ClassValue } from "clsx";
-import { ArrowLeft, Search, X } from "lucide-react";
-import Link from "next/link";
+import { Search, X } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { twMerge } from "tailwind-merge";
 import type {
   ButtonHTMLAttributes,
@@ -50,21 +50,7 @@ export const buttonClass = (
   size: VariantProps<typeof button>["size"] = "md",
 ) => button({ variant, size });
 
-export function BackButton({ href = "/" }: { href?: string }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        button({ variant: "secondary", size: "sm" }),
-        "inline-flex gap-1.5",
-      )}
-      aria-label="Kembali"
-    >
-      <ArrowLeft className="size-4" />
-      <span>Kembali</span>
-    </Link>
-  );
-}
+export { BackButton };
 
 /** Uniform input, select dropdown, and textarea styling with generous 48px field touch targets. */
 export const inputClass =

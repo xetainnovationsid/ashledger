@@ -13,7 +13,7 @@ export default function ReferensiPage() {
         eyebrow="Administrasi · Data Referensi"
         title="Data referensi dan aturan"
         description="Kelola versi harga satuan bangunan, faktor depresiasi umur, pita persentase kerusakan, dan aturan kewajiban taksiran."
-        back="/admin/pengguna"
+        back="/kejadian"
       />
       <RequireRole action="referensi.ubah">
         <div className="space-y-6">
