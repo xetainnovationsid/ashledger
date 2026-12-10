@@ -309,7 +309,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               <span className="text-muted">Dashboard</span> / <span className="font-medium">{title}</span>
             </p>
             <div className="min-w-0 leading-tight lg:hidden">
-              <p className="text-xs font-semibold text-primary">Ashledger</p>
+              <p className="text-sm font-semibold text-primary">Ashledger</p>
               <p className="truncate text-base font-semibold text-foreground">{title}</p>
             </div>
           </div>

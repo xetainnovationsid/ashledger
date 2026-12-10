@@ -315,7 +315,7 @@ export function StatCard({
   return (
     <div className={cn(statCard({ tone }), className)}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-semibold text-muted">{label}</p>
+        <p className="text-sm font-medium text-muted">{label}</p>
         {icon ? <span className="text-muted" aria-hidden="true">{icon}</span> : null}
       </div>
       <p

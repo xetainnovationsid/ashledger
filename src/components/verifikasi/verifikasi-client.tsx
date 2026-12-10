@@ -163,7 +163,7 @@ export function VerifikasiClient() {
             <div className="border-t border-border/60 pt-4">
               <dl className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5 space-y-2">
                 <div>
-                  <dt className="text-xs font-semibold text-muted">Nomor berkas</dt>
+                  <dt className="text-sm font-medium text-muted">Nomor berkas</dt>
                   <dd className="mt-1 text-sm font-semibold text-foreground sm:text-base">{result.nomorBerkas}</dd>
                 </div>
               </dl>
@@ -174,21 +174,21 @@ export function VerifikasiClient() {
             <dl className="border-t border-border/60 pt-4 space-y-3">
               {result.diterbitkanPada && (
                 <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="text-xs font-semibold text-muted">Diterbitkan pada</dt>
+                  <dt className="text-sm font-medium text-muted">Diterbitkan pada</dt>
                   <dd className="mt-1 text-sm text-foreground sm:text-base">{result.diterbitkanPada}</dd>
                 </div>
               )}
 
               {result.tanggalValidasi && (
                 <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="text-xs font-semibold text-muted">Tanggal validasi</dt>
+                  <dt className="text-sm font-medium text-muted">Tanggal validasi</dt>
                   <dd className="mt-1 text-sm text-foreground sm:text-base">{result.tanggalValidasi}</dd>
                 </div>
               )}
 
               {result.peranValidator && (
                 <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="text-xs font-semibold text-muted">Divalidasi oleh</dt>
+                  <dt className="text-sm font-medium text-muted">Divalidasi oleh</dt>
                   <dd className="mt-1 text-sm text-foreground sm:text-base">{result.peranValidator}</dd>
                 </div>
               )}
@@ -200,15 +200,15 @@ export function VerifikasiClient() {
               <p className="text-sm font-medium text-foreground">Rentang nilai kerugian</p>
               <dl className="grid gap-2 sm:grid-cols-3">
                 <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="text-xs font-semibold text-muted">Minimum</dt>
+                  <dt className="text-sm font-medium text-muted">Minimum</dt>
                   <dd className="mt-1 font-mono font-semibold text-foreground">{result.nilaiMin}</dd>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="text-xs font-semibold text-muted">Nilai akhir</dt>
+                  <dt className="text-sm font-medium text-muted">Nilai akhir</dt>
                   <dd className="mt-1 font-mono font-semibold text-foreground">{result.nilaiFinal}</dd>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="text-xs font-semibold text-muted">Maksimum</dt>
+                  <dt className="text-sm font-medium text-muted">Maksimum</dt>
                   <dd className="mt-1 font-mono font-semibold text-foreground">{result.nilaiMax}</dd>
                 </div>
               </dl>

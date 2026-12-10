@@ -264,7 +264,7 @@ export function RekapDashboard() {
               <dl className="grid gap-3 sm:grid-cols-3">
                 {KELOMPOK_ORDER.map((kunci) => (
                   <div key={kunci} className="rounded-xl border border-border/80 bg-background/65 p-4">
-                    <dt className="text-xs font-semibold text-muted">
+                    <dt className="text-sm font-medium text-muted">
                       {KELOMPOK_LABEL[kunci]}
                     </dt>
                     <dd className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-foreground">

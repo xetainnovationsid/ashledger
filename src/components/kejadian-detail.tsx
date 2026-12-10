@@ -63,7 +63,7 @@ export function KejadianDetail({ id }: { id: string }) {
     k.syncState === "tersinkron";
   const row = (label: string, value: string) => (
     <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
-      <dt className="text-xs font-semibold text-muted">{label}</dt>
+      <dt className="text-sm font-medium text-muted">{label}</dt>
       <dd className="mt-1 text-sm text-foreground sm:text-base">{value}</dd>
     </div>
   );
@@ -73,7 +73,7 @@ export function KejadianDetail({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <header className="space-y-3 border-b border-border/80 pb-6">
-        <p className="text-xs font-semibold text-primary">Detail Kejadian</p>
+        <p className="text-sm font-semibold text-primary">Detail Kejadian</p>
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{jenisLabel(k.jenisObjek)}</h1>
           <Badge tone={statusTone}>{STATUS_LABEL[k.status]}</Badge>

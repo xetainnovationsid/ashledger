@@ -137,19 +137,19 @@ export function HomeHero({
 
           <dl className="grid grid-cols-2 gap-3">
             <div className="col-span-2 min-w-0 rounded-xl border border-primary/40 bg-surface/95 p-4">
-              <dt className="text-xs font-semibold text-muted">Taksiran agregat</dt>
+              <dt className="text-sm font-medium text-muted">Taksiran agregat</dt>
               <dd className="mt-2 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
                 {formatRupiahRingkas(totalTaksiran)}
               </dd>
             </div>
             <div className="min-w-0 rounded-xl border border-border/85 bg-surface/95 p-4">
-              <dt className="text-xs font-semibold text-muted">Kejadian tercatat</dt>
+              <dt className="text-sm font-medium text-muted">Kejadian tercatat</dt>
               <dd className="mt-2 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
                 {formatNumber(totalKejadian)}
               </dd>
             </div>
             <div className="min-w-0 rounded-xl border border-notice-fg/35 bg-notice-bg/75 p-4">
-              <dt className="text-xs font-semibold text-muted">Kelipatan Rp500 rb</dt>
+              <dt className="text-sm font-medium text-muted">Kelipatan Rp500 rb</dt>
               <dd
                 aria-label={`${formatNumber(jumlahBulat)} dari ${formatNumber(totalBulanRound)} bulan`}
                 className="mt-2 text-[1.2rem] leading-none text-notice-fg sm:text-[1.35rem]"
@@ -258,7 +258,7 @@ export function ValuationSheet() {
           {/* Output readout + full-width calibrated proportion ruler */}
           <div className="space-y-6 p-6 sm:p-8 lg:p-10">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
-              <span className="text-xs font-semibold text-primary">
+              <span className="text-sm font-semibold text-primary">
                 Hasil Estimasi
               </span>
               <Badge tone="info">{includeContents ? "Bangunan + Isi" : "Bangunan"}</Badge>

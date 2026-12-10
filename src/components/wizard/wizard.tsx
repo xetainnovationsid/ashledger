@@ -139,7 +139,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
   return (
     <div className="space-y-6">
       <nav aria-label="Langkah" className="space-y-2.5">
-        <ol className="grid grid-cols-2 border border-border bg-surface/95 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border">
+        <ol className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-elevated p-1 sm:grid-cols-4">
           {STEPS.map((s, i) => {
             const active = i === step;
             const done = i < step;
@@ -148,22 +148,22 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
                 <button
                   type="button" onClick={() => (i <= step ? goTo(i) : undefined)} disabled={i > step}
                   aria-current={active ? "step" : undefined}
-                  className={`relative w-full min-h-14 overflow-hidden px-3.5 py-2.5 text-left text-sm leading-tight transition-colors ${
+                  className={`relative min-h-14 w-full cursor-pointer overflow-hidden rounded-xl px-3.5 py-2.5 text-left text-sm leading-tight transition-colors ${
                     active
                       ? "text-primary-foreground"
                       : done
-                        ? "bg-surface text-foreground hover:bg-surface-elevated"
-                        : "bg-surface/60 text-muted"
+                        ? "text-foreground hover:bg-foreground/[0.06]"
+                        : "text-muted"
                   } disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   {active ? (
                     <motion.span
                       layoutId="wizard-step-bg"
                       transition={{ type: "spring", stiffness: 360, damping: 32 }}
-                      className="absolute inset-0 bg-primary"
+                      className="absolute inset-0 rounded-xl bg-primary shadow-[var(--shadow-card)]"
                     />
                   ) : null}
-                  <span className={`relative z-10 block font-mono text-[11px] ${active ? "opacity-85" : done ? "text-primary" : "opacity-75"}`}>
+                  <span className={`relative z-10 block text-xs font-medium ${active ? "opacity-85" : done ? "text-primary" : "opacity-75"}`}>
                     0{i + 1}{done ? " · Selesai" : ""}
                   </span>
                   <span className="relative z-10 mt-0.5 block truncate font-medium">{s}</span>
@@ -212,7 +212,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
         </Alert>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+      <div className="material-chrome sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-full border border-border/60 px-3 py-2 shadow-[var(--shadow-float)]">
         <Button
           variant="secondary"
           onClick={() => (step === 0 ? router.push("/kejadian") : goTo(step - 1))}
