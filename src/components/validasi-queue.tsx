@@ -111,7 +111,7 @@ export function ValidasiQueue() {
   return (
     <div className="space-y-8">
       <section aria-label="Ringkasan antrean validasi" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <a href="#menunggu-validasi" className="block transition-transform hover:-translate-y-0.5">
+        <a href="#menunggu-validasi" className="block h-full transition-transform hover:-translate-y-0.5">
           <StatCard
             tone={diajukan.length > 0 ? "primary" : "default"}
             label="Menunggu validasi"
@@ -119,14 +119,14 @@ export function ValidasiQueue() {
             detail="Perlu peninjauan & penetapan nilai final"
           />
         </a>
-        <a href="#menunggu-penutupan" className="block transition-transform hover:-translate-y-0.5">
+        <a href="#menunggu-penutupan" className="block h-full transition-transform hover:-translate-y-0.5">
           <StatCard
             label="Menunggu penutupan"
             value={divalidasi.length}
             detail="Sudah divalidasi, siap ditutup"
           />
         </a>
-        <a href="#dikembalikan" className="block transition-transform hover:-translate-y-0.5">
+        <a href="#dikembalikan" className="block h-full transition-transform hover:-translate-y-0.5">
           <StatCard
             tone={dikembalikan.length > 0 ? "notice" : "default"}
             label="Dikembalikan"
@@ -134,7 +134,7 @@ export function ValidasiQueue() {
             detail="Sedang diperbaiki oleh petugas"
           />
         </a>
-        <a href="#dalam-pendataan" className="block transition-transform hover:-translate-y-0.5">
+        <a href="#dalam-pendataan" className="block h-full transition-transform hover:-translate-y-0.5">
           <StatCard
             tone={berlanjut.length > 0 ? "notice" : "default"}
             label="Dalam pendataan"

@@ -286,7 +286,7 @@ export function PageHeader({
   );
 }
 
-const statCard = cva("rounded-2xl border p-4 shadow-[var(--shadow-card)] sm:p-5", {
+const statCard = cva("h-full rounded-2xl border p-4 shadow-[var(--shadow-card)] sm:p-5", {
   variants: {
     tone: {
       default: "border-border/70 bg-surface",
