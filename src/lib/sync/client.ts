@@ -13,6 +13,13 @@ const CURSOR_KEY = "ashledger.syncCursor";
 const INTERVAL_MS = 30_000;
 const DEBOUNCE_MS = 7_000;
 
+export interface SyncItem {
+  id: string;
+  tanggal: string;
+  objek: string;
+  alasan: string | null;
+}
+
 interface State {
   busy: boolean;
   lastSyncAt: string | null;
@@ -76,11 +83,17 @@ export function useSync() {
     return {
       pending: pending.length,
       conflicts: real.filter((k) => k.syncState === "konflik").length,
+      conflictItems: real
+        .filter((k) => k.syncState === "konflik")
+        .map((k) => ({ id: k.id, tanggal: k.tanggal, objek: k.jenisObjek, alasan: k.syncError })),
+      pendingItems: pending
+        .filter((k) => k.syncError)
+        .map((k) => ({ id: k.id, tanggal: k.tanggal, objek: k.jenisObjek, alasan: k.syncError })),
       oldestPendingAt: pending.map((k) => k.updatedAt).sort()[0] ?? null,
       latestSyncedAt: real.map((k) => k.syncedAt).filter((v): v is string => !!v).sort().at(-1) ?? null,
       recordError: firstError,
     };
-  }, [session?.userId], { pending: 0, conflicts: 0, oldestPendingAt: null, latestSyncedAt: null, recordError: null });
+  }, [session?.userId], { pending: 0, conflicts: 0, conflictItems: [] as SyncItem[], pendingItems: [] as SyncItem[], oldestPendingAt: null, latestSyncedAt: null, recordError: null });
 
   useEffect(() => {
     if (!session || !canSync(session)) return;

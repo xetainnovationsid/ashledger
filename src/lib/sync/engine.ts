@@ -9,6 +9,7 @@
  */
 import type { Role } from "../calc/status";
 import { db, type KejadianLocal } from "../db/local";
+import { STATUS_LABEL } from "../labels";
 import { fromBundle, statusPath, toKejadianRow, toKomponenRows, type RemoteBundle } from "./mappers";
 
 export interface FotoUpload {
@@ -65,6 +66,15 @@ export class DraftConflictError extends Error {
     this.name = "DraftConflictError";
   }
 }
+
+/** Plain-language reasons, shown to the person who has to resolve the conflict. */
+export const CONFLICT_REASON = {
+  serverChanged: "Record ini diubah orang lain di server setelah terakhir diperbarui di perangkat ini, sementara perangkat ini juga punya perubahan yang belum terkirim.",
+  bothChanged: "Record ini berubah di server dan juga di perangkat ini.",
+  draftRevision: "Draf ini sudah diperbarui dari perangkat atau sesi lain, jadi revisinya tidak lagi sama dengan yang ada di perangkat ini.",
+  statusPath: (server: string, local: string) =>
+    `Status di server (${STATUS_LABEL[server] ?? server}) tidak dapat disusul dari status di perangkat ini (${STATUS_LABEL[local] ?? local}). Kemungkinan record sudah diproses orang lain.`,
+} as const;
 
 const isReviewer = (r: Role) => r === "validator" || r === "admin" || r === "system_admin";
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -132,7 +142,10 @@ export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: S
     current = "draft";
   } else {
     // Changed on the server since this device last saw it: do not overwrite.
-    if (existing.stamp !== k.remoteStamp) return "konflik";
+    if (existing.stamp !== k.remoteStamp) {
+      await mark(k.id, { syncError: CONFLICT_REASON.serverChanged });
+      return "konflik";
+    }
     current = existing.row.status;
     if (current === "draft" || current === "dikembalikan") {
       await remote.updateFields({
@@ -154,7 +167,10 @@ export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: S
   }
 
   const path = statusPath(current, k.status);
-  if (path === null) return "konflik";
+  if (path === null) {
+    await mark(k.id, { syncError: CONFLICT_REASON.statusPath(current, k.status) });
+    return "konflik";
+  }
 
   const applyFinals = async () => {
     if (!isReviewer(actor.role)) return;
@@ -196,7 +212,7 @@ export async function pullChanges(remote: RemoteStore, cursor: string | null): P
     if (local && local.remoteStamp === b.stamp) continue; // nothing new
     if (local?.syncState === "konflik") continue; // waiting for a person to choose; never overwrite
     if (local && local.syncState === "menunggu") {
-      await mark(local.id, { syncState: "konflik", syncError: "Record ini berubah di server dan juga di perangkat ini." });
+      await mark(local.id, { syncState: "konflik", syncError: CONFLICT_REASON.bothChanged });
       conflicts += 1;
       continue;
     }
@@ -220,7 +236,7 @@ export async function runSync(remote: RemoteStore, actor: SyncActor, cursor: str
       } catch (e) {
         if (e instanceof DraftConflictError || (e instanceof Error && e.message.includes("draft_revision_conflict"))) {
           conflicts += 1;
-          await mark(k.id, { syncState: "konflik", syncError: "Record ini berubah di server dan juga di perangkat ini." });
+          await mark(k.id, { syncState: "konflik", syncError: CONFLICT_REASON.draftRevision });
         } else {
           errors += 1;
           await mark(k.id, { syncError: e instanceof Error ? e.message : "Pengiriman belum berhasil." });
@@ -233,7 +249,8 @@ export async function runSync(remote: RemoteStore, actor: SyncActor, cursor: str
       if (r === "ok") pushed += 1;
       else {
         conflicts += 1;
-        await mark(k.id, { syncState: "konflik", syncError: "Record ini berubah di server dan juga di perangkat ini." });
+        // pushRecord already stored the specific reason; only flip the state here.
+        await mark(k.id, { syncState: "konflik" });
       }
     } catch (e) {
       errors += 1;

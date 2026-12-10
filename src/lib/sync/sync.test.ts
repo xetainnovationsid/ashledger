@@ -364,6 +364,8 @@ describe("sync engine", () => {
     const k = (await db().kejadian.get(id)) as KejadianLocal;
     await saveKejadian({ ...k, korbanLuka: 3 }, PET);
     expect(await pushRecord((await db().kejadian.get(id)) as KejadianLocal, new FakeRemote(server, PET), asSync(PET))).toBe("konflik");
+    // The person must be told why, not just that a conflict exists.
+    expect(((await db().kejadian.get(id)) as KejadianLocal).syncError).toContain("diubah orang lain di server");
     await resolveConflict(id, "perangkat", new FakeRemote(server, PET));
     expect(((await db().kejadian.get(id)) as KejadianLocal).syncState).toBe("menunggu");
     expect(await pushRecord((await db().kejadian.get(id)) as KejadianLocal, new FakeRemote(server, PET), asSync(PET))).toBe("ok");
