@@ -1,15 +1,13 @@
 "use client";
 
-import { LogOut, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LEDGER_EASE } from "@/components/motion";
-import { SyncStatus } from "@/components/sync-status";
-import { Button, buttonClass, cn } from "@/components/ui";
-import { ROLE_LABEL } from "@/lib/auth/permissions";
-import { clearSession, useSession } from "@/lib/auth/session";
+import { buttonClass, cn } from "@/components/ui";
+import { useSession } from "@/lib/auth/session";
 
 function NavItem({
   href,
@@ -78,11 +76,11 @@ function NavLinks({
  * and a full-width smooth slide-down drawer on mobile with comfortable 48px touch targets.
  */
 export function UserMenu() {
-  const router = useRouter();
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
-  const mobileOpen = openPath === pathname;
   const { session, ready } = useSession();
+  const isSignedIn = ready && Boolean(session);
+  const mobileOpen = !isSignedIn && openPath === pathname;
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -96,33 +94,25 @@ export function UserMenu() {
   const close = () => setOpenPath(null);
   const toggle = () => setOpenPath((prev) => (prev === pathname ? null : pathname));
 
+  if (isSignedIn) {
+    return (
+      <nav aria-label="Navigasi utama" className="flex items-center">
+        <Link
+          href="/kejadian"
+          className={cn(buttonClass("primary", "sm"), "px-4 font-semibold")}
+        >
+          Dashboard
+        </Link>
+      </nav>
+    );
+  }
+
   return (
     <>
       {/* Desktop navigation */}
       <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">
         <NavLinks pathname={pathname} desktop />
-        {ready && session ? (
-          <div className="ml-2 flex shrink-0 items-center gap-2.5 border-l border-border pl-3">
-            <SyncStatus />
-            <span className="shrink-0 whitespace-nowrap text-sm leading-tight">
-              <span className="font-medium text-foreground">{session.nama}</span>
-              <span className="block text-xs text-muted">
-                {ROLE_LABEL[session.role]}{session.demo ? " · demo" : ""}
-              </span>
-            </span>
-            <Button
-              variant="ghost"
-              className="min-h-10 shrink-0 whitespace-nowrap px-2.5 text-sm text-muted hover:text-foreground"
-              onClick={() => {
-                clearSession();
-                router.push("/masuk");
-              }}
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              <span>Keluar</span>
-            </Button>
-          </div>
-        ) : ready ? (
+        {ready ? (
           <Link
             href="/masuk"
             className={cn(
@@ -139,7 +129,7 @@ export function UserMenu() {
 
       {/* Mobile & tablet trigger button */}
       <div className="flex items-center gap-2 lg:hidden">
-        {ready && !session ? (
+        {ready ? (
           <Link href="/masuk" className={buttonClass("primary", "sm")}>
             Masuk
           </Link>
@@ -180,31 +170,6 @@ export function UserMenu() {
             >
               <div className="mx-auto max-w-[90rem] space-y-1">
                 <NavLinks pathname={pathname} onNavigate={close} />
-                {ready && session ? (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <SyncStatus />
-                      <span className="text-sm leading-tight">
-                        <span className="font-medium text-foreground">{session.nama}</span>
-                        <span className="block text-xs text-muted">
-                          {ROLE_LABEL[session.role]}{session.demo ? " · demo" : ""}
-                        </span>
-                      </span>
-                    </div>
-                    <Button
-                      variant="secondary"
-                      className="min-h-11 px-4 text-sm"
-                      onClick={() => {
-                        close();
-                        clearSession();
-                        router.push("/masuk");
-                      }}
-                    >
-                      <LogOut className="size-4" aria-hidden="true" />
-                      <span>Keluar</span>
-                    </Button>
-                  </div>
-                ) : null}
               </div>
             </motion.nav>
           </>
