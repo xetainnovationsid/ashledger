@@ -23,10 +23,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { LEDGER_EASE, ScrollProgress } from "@/components/motion";
 import { SyncStatus } from "@/components/sync-status";
+import { UserAvatar } from "@/components/user-avatar";
 import { UserMenu } from "@/components/user-menu";
 import { cn } from "@/components/ui";
 import { can, ROLE_LABEL, type Action } from "@/lib/auth/permissions";
 import { clearSession, useSession } from "@/lib/auth/session";
+import { useMyAvatar } from "@/lib/db/profil";
 
 interface NavEntry {
   href: string;
@@ -62,7 +64,7 @@ const isPublicPath = (pathname: string) =>
 const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 function pageTitle(pathname: string): string {
-  const all = [...WORKSPACE_NAV, ...GUIDE_NAV];
+  const all = [...WORKSPACE_NAV, ...GUIDE_NAV, { href: "/profil", label: "Profil saya" }];
   const hit = all.filter((e) => matches(pathname, e.href)).sort((a, b) => b.href.length - a.href.length)[0];
   return hit?.label ?? "Ashledger";
 }
@@ -125,6 +127,7 @@ function SidebarContent({
   const router = useRouter();
   const { session } = useSession();
   const role = session?.role;
+  const avatarUrl = useMyAvatar(session);
   const items = WORKSPACE_NAV.filter((e) => !e.action || can(role, e.action));
 
   return (
@@ -152,14 +155,31 @@ function SidebarContent({
       )}
 
       <div className="mt-auto space-y-3 border-t border-border pt-4">
-        {session && !collapsed ? (
-          <div className="px-1 leading-tight">
-            <p className="text-base font-semibold text-foreground">{session.nama}</p>
-            <p className="mt-0.5 text-xs text-muted">
-              {ROLE_LABEL[session.role]}
-              {session.demo ? " · demo" : ""}
-            </p>
-          </div>
+        {session ? (
+          <Link
+            href="/profil"
+            onClick={onNavigate}
+            aria-current={matches(pathname, "/profil") ? "page" : undefined}
+            title={collapsed ? `Profil saya · ${session.nama}` : "Buka profil saya"}
+            className={cn(
+              "flex items-center gap-3 rounded-[3px] px-1 py-1.5 transition-colors hover:bg-surface",
+              collapsed && "justify-center",
+              matches(pathname, "/profil") && "bg-surface",
+            )}
+          >
+            <UserAvatar nama={session.nama} url={avatarUrl} size="sm" />
+            {collapsed ? (
+              <span className="sr-only">Profil saya</span>
+            ) : (
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-base font-semibold text-foreground">{session.nama}</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  {ROLE_LABEL[session.role]}
+                  {session.demo ? " · demo" : ""}
+                </span>
+              </span>
+            )}
+          </Link>
         ) : null}
         <button
           type="button"
