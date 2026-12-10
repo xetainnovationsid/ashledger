@@ -39,9 +39,9 @@ interface NavEntry {
 }
 
 const WORKSPACE_NAV: NavEntry[] = [
+  { href: "/dashboard", label: "Rekap", icon: BarChart3, action: "dashboard.lihat" },
   { href: "/kejadian", label: "Kejadian", icon: LayoutGrid },
   { href: "/validasi", label: "Validasi", icon: CheckSquare, action: "validasi.tinjau" },
-  { href: "/dashboard", label: "Rekap", icon: BarChart3, action: "dashboard.lihat" },
   { href: "/kualitas-data", label: "Kualitas data", icon: ListFilter, action: "dashboard.lihat" },
   { href: "/audit", label: "Riwayat", icon: History, action: "audit.lihat" },
   { href: "/admin/referensi", label: "Referensi", icon: FileText, action: "referensi.ubah" },
