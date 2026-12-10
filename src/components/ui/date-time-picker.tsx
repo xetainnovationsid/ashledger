@@ -75,9 +75,9 @@ function Trigger({
 }
 
 const panel =
-  "absolute left-0 top-full z-50 mt-2 rounded-[3px] border border-border bg-surface-elevated p-3 shadow-[0_12px_32px_rgba(3,10,38,0.55)]";
+  "absolute left-0 top-full z-50 mt-2 rounded-xl border border-border bg-surface-elevated p-3 shadow-[0_12px_32px_rgba(3,10,38,0.55)]";
 const footerBtn =
-  "min-h-10 rounded-[3px] px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10";
+  "min-h-10 rounded-xl px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10";
 
 export function DatePicker({
   id,
@@ -125,7 +125,7 @@ export function DatePicker({
               type="button"
               aria-label="Bulan sebelumnya"
               onClick={() => setView((v) => shiftMonth(v.y, v.m, -1))}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] hover:bg-surface"
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-surface"
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
@@ -136,7 +136,7 @@ export function DatePicker({
               type="button"
               aria-label="Bulan berikutnya"
               onClick={() => setView((v) => shiftMonth(v.y, v.m, 1))}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] hover:bg-surface"
+              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-surface"
             >
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
@@ -158,7 +158,7 @@ export function DatePicker({
                   aria-current={c.iso === today ? "date" : undefined}
                   onClick={() => pick(c.iso)}
                   className={cn(
-                    "inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] text-sm transition-colors",
+                    "inline-flex size-10 cursor-pointer items-center justify-center rounded-xl text-sm transition-colors",
                     selected ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-surface",
                     !c.inMonth && !selected && "text-muted/55",
                     c.iso === today && !selected && "border border-primary/60 text-primary",

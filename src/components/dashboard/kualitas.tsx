@@ -29,12 +29,12 @@ function Bar({ label, persen, detail }: { label: string; persen: number; detail?
         <span className="font-mono font-semibold tabular-nums text-primary">{formatNumber(p, 1)}%</span>
       </div>
       <div
-        className="h-2.5 overflow-hidden rounded-[2px] bg-border/50"
+        className="h-2.5 overflow-hidden rounded-full bg-border/50"
         role="img"
         aria-label={`${label}: ${formatNumber(p, 1)} persen`}
       >
         <div
-          className="h-full rounded-[2px] bg-primary transition-[width] duration-300"
+          className="h-full rounded-full bg-primary transition-[width] duration-300"
           style={{ width: `${Math.min(100, Math.max(0, p))}%` }}
         />
       </div>
@@ -118,7 +118,7 @@ export function KualitasDashboard() {
             <Bar label="Komponen dengan nilai final tervalidasi" persen={q.persenTervalidasi} />
           </ul>
           <div className="space-y-2 border-t border-border/70 pt-4">
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">Selisih nilai awal dan nilai final</p>
+            <p className="text-xs font-semibold text-muted">Selisih nilai awal dan nilai final</p>
             {q.rataSelisihAbsolut === null ? (
               <p className="text-sm text-muted">Belum ada komponen yang memiliki nilai awal dan nilai final.</p>
             ) : (

@@ -57,7 +57,7 @@ function FinalValueRow({
   const differs = value !== null && value !== snap.nilaiAwal;
 
   return (
-    <div className="space-y-4 rounded-[3px] border border-border/80 bg-background/65 p-4 sm:p-5">
+    <div className="space-y-4 rounded-xl border border-border/80 bg-background/65 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold text-foreground sm:text-lg">{KATEGORI_LABEL[c.kategori]}</h3>
@@ -70,15 +70,15 @@ function FinalValueRow({
         {c.nilaiFinal !== null ? <Badge tone="success">Nilai final ditetapkan</Badge> : <Badge tone="neutral">Belum ditetapkan</Badge>}
       </div>
 
-      <div className="grid gap-2 rounded-[3px] border border-border/60 bg-surface/75 px-3.5 py-2.5 text-sm sm:grid-cols-2">
+      <div className="grid gap-2 rounded-xl border border-border/60 bg-surface/75 px-3.5 py-2.5 text-sm sm:grid-cols-2">
         <div>
-          <span className="block font-mono text-xs uppercase tracking-[0.08em] text-muted">Rentang penilai</span>
+          <span className="block text-xs font-semibold text-muted">Rentang penilai</span>
           <span className="font-mono font-medium tabular-nums text-foreground">
             {formatRupiah(snap.nilaiMin ?? 0)} – {formatRupiah(snap.nilaiMax ?? 0)}
           </span>
         </div>
         <div>
-          <span className="block font-mono text-xs uppercase tracking-[0.08em] text-muted">Nilai awal (tengah)</span>
+          <span className="block text-xs font-semibold text-muted">Nilai awal (tengah)</span>
           <span className="font-mono font-semibold tabular-nums text-primary">{formatRupiah(snap.nilaiAwal ?? 0)}</span>
         </div>
       </div>
@@ -88,7 +88,7 @@ function FinalValueRow({
           <span>Lihat rincian rumus</span>
           <ChevronDown className="size-4 transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <ul className="mt-2 space-y-1 rounded-[3px] border border-border/60 bg-background/80 p-3 font-mono text-xs text-muted">
+        <ul className="mt-2 space-y-1 rounded-xl border border-border/60 bg-background/80 p-3 font-mono text-xs text-muted">
           {snap.rincian.map((l, i) => (
             <li key={i}>
               <strong className="text-foreground">{l.label}:</strong> {l.rumus}
@@ -203,7 +203,7 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
         />
 
         {k.status === "diajukan" ? (
-          <div className="space-y-3 rounded-[3px] border border-border/80 bg-background/60 p-4">
+          <div className="space-y-3 rounded-xl border border-border/80 bg-background/60 p-4">
             <Button
               disabled={busy || ownRecord || !cekValidasi.siap}
               onClick={() => run(() => validasi(k.id, actor))}
@@ -212,7 +212,7 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
             </Button>
             {!cekValidasi.siap ? (
               <div className="space-y-1.5">
-                <p className="font-mono text-xs uppercase tracking-[0.08em] text-notice-fg">
+                <p className="text-xs font-semibold text-notice-fg">
                   Syarat validasi belum terpenuhi
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
@@ -224,13 +224,13 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
             ) : null}
           </div>
         ) : (
-          <div className="space-y-3 rounded-[3px] border border-border/80 bg-background/60 p-4">
+          <div className="space-y-3 rounded-xl border border-border/80 bg-background/60 p-4">
             <Button disabled={busy || !cekTutup.siap} onClick={() => run(() => tutup(k.id, actor))}>
               Tutup record
             </Button>
             {!cekTutup.siap ? (
               <div className="space-y-1.5">
-                <p className="font-mono text-xs uppercase tracking-[0.08em] text-notice-fg">
+                <p className="text-xs font-semibold text-notice-fg">
                   Syarat penutupan belum terpenuhi
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted">

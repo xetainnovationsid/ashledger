@@ -79,7 +79,7 @@ function Examples({ reference }: { reference: ReferenceData }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+      <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="info">Langkah 1</Badge>
           <p className="font-medium text-foreground">
@@ -103,7 +103,7 @@ function Examples({ reference }: { reference: ReferenceData }) {
         </div>
       </div>
 
-      <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+      <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="info">Langkah 2</Badge>
           <p className="font-medium text-foreground">
@@ -119,7 +119,7 @@ function Examples({ reference }: { reference: ReferenceData }) {
         </div>
       </div>
 
-      <div className="rounded-[3px] border border-primary/60 bg-primary/10 p-4 space-y-2.5">
+      <div className="rounded-xl border border-primary/60 bg-primary/10 p-4 space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="info">Langkah 3</Badge>
           <p className="font-semibold text-foreground">Total (bangunan + isi, dengan persentase bawaan)</p>
@@ -147,7 +147,7 @@ export function MetodologiView() {
           <a
             key={s.id}
             href={`#${s.id}`}
-            className="inline-flex min-h-9 items-center rounded-[3px] border border-border bg-surface px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-primary/50 hover:text-foreground"
+            className="inline-flex min-h-9 items-center rounded-xl border border-border bg-surface px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-primary/50 hover:text-foreground"
           >
             {s.label}
           </a>
@@ -166,7 +166,7 @@ export function MetodologiView() {
               "Setiap perubahan tercatat: siapa, kapan, nilai lama dan baru, serta versi referensi yang berlaku.",
             ].map((item, idx) => (
               <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-foreground sm:text-base">
-                <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-[2px] border border-border bg-background font-mono text-xs text-primary">
+                <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background font-mono text-xs text-primary">
                   {idx + 1}
                 </span>
                 <span>{item}</span>
@@ -185,7 +185,7 @@ export function MetodologiView() {
           />
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+            <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">Bangunan</p>
                 <Badge tone="neutral">Rumus utama</Badge>
@@ -199,7 +199,7 @@ export function MetodologiView() {
               </p>
             </div>
 
-            <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+            <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">Isi bangunan, kendaraan, mesin, stok</p>
                 <Badge tone="neutral">Rumus utama</Badge>
@@ -214,7 +214,7 @@ export function MetodologiView() {
             </div>
           </div>
 
-          <div className="rounded-[3px] border border-border/80 bg-background/85 p-4 space-y-3">
+          <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
             <p className="font-semibold text-foreground">Nilai sebelum kejadian dan aset diselamatkan</p>
             <div className="overflow-x-auto border-y border-border/60 py-2.5 space-y-1">
               <Formula display tex={"\\text{nilai sebelum kejadian} = \\text{luas} \\times \\text{harga satuan} \\times \\text{faktor depresiasi} \\quad (\\text{item: jumlah} \\times \\text{nilai pasar})"} />
@@ -227,7 +227,7 @@ export function MetodologiView() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-[3px] border border-border/70 bg-background/60 p-4 space-y-2">
+            <div className="rounded-xl border border-border/70 bg-background/60 p-4 space-y-2">
               <p className="font-semibold text-foreground">Persentase kerusakan: pita &amp; manual</p>
               <p className="text-sm leading-relaxed text-muted">
                 Kerusakan dipilih sebagai pita persentase (tidak ada kerusakan, terdampak, ringan, berat, hancur). Nilai
@@ -237,7 +237,7 @@ export function MetodologiView() {
               </p>
             </div>
 
-            <div className="rounded-[3px] border border-border/70 bg-background/60 p-4 space-y-2">
+            <div className="rounded-xl border border-border/70 bg-background/60 p-4 space-y-2">
               <p className="font-semibold text-foreground">Bangunan, isi, dan total</p>
               <p className="text-sm leading-relaxed text-muted">
                 Ringkasan memisahkan <strong className="text-foreground">bangunan</strong> dan{" "}
@@ -248,7 +248,7 @@ export function MetodologiView() {
               </p>
             </div>
 
-            <div className="rounded-[3px] border border-border/70 bg-background/60 p-4 space-y-2">
+            <div className="rounded-xl border border-border/70 bg-background/60 p-4 space-y-2">
               <p className="font-semibold text-foreground">Kerugian tidak langsung</p>
               <p className="text-sm leading-relaxed text-muted">
                 Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan{" "}
@@ -354,7 +354,7 @@ export function MetodologiView() {
           <h3 className="text-base font-semibold text-foreground">Aturan kapan taksiran wajib</h3>
           <ul className="grid gap-3 sm:grid-cols-2">
             {reference.aturan.map((a) => (
-              <li key={a.jenisObjek} className="rounded-[3px] border border-border/80 bg-background/60 p-3.5 space-y-1">
+              <li key={a.jenisObjek} className="rounded-xl border border-border/80 bg-background/60 p-3.5 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-foreground">{jenisLabel(a.jenisObjek)}</span>
                   <Badge tone={a.kewajiban === "wajib" ? "info" : a.kewajiban === "opsional" ? "neutral" : "notice"}>
@@ -378,7 +378,7 @@ export function MetodologiView() {
         <CardHeader eyebrow="04 · Bukti & Sumber" title="Basis penilaian" />
         <ul className="grid gap-3 sm:grid-cols-2">
           {Object.keys(BASIS_LABEL).map((b) => (
-            <li key={b} className="rounded-[3px] border border-border/80 bg-background/60 p-3.5 space-y-1">
+            <li key={b} className="rounded-xl border border-border/80 bg-background/60 p-3.5 space-y-1">
               <span className="block font-medium text-foreground">{BASIS_LABEL[b]}</span>
               <span className="block text-sm leading-relaxed text-muted">{BASIS_HINT[b]}</span>
             </li>
@@ -393,7 +393,7 @@ export function MetodologiView() {
       <div id="alur" className="scroll-mt-24 grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4">
           <CardHeader eyebrow="05 · Tata Kelola" title="Alur dan validasi" />
-          <div className="flex flex-wrap items-center gap-1.5 rounded-[3px] border border-border/70 bg-background/70 px-3.5 py-2.5 font-mono text-xs text-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-background/70 px-3.5 py-2.5 font-mono text-xs text-foreground">
             <Badge tone="neutral">Draft</Badge>
             <span className="text-muted">→</span>
             <Badge tone="info">Diajukan</Badge>

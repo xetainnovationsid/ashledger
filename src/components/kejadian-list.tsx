@@ -144,7 +144,7 @@ export function KejadianList() {
           Ubah kata kunci pencarian atau pilih status lain untuk melihat catatan kejadian.
         </Alert>
       ) : (
-        <ul className="divide-y divide-border/80 rounded-[3px] border border-border/85 bg-surface/95">
+        <ul className="divide-y divide-border/80 rounded-xl border border-border/85 bg-surface/95">
           {filtered.map((k) => {
             const reminder = reminderState(
               { pendataan_berlanjut: k.pendataanBerlanjut, tindak_lanjut_tanggal: k.tindakLanjutTanggal },

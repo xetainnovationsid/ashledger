@@ -71,7 +71,7 @@ export function ReferensiList() {
           <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">Daftar versi referensi</h2>
           <Badge tone="neutral">{sorted.length} versi</Badge>
         </div>
-        <ul className="divide-y divide-border/80 rounded-[3px] border border-border/85 bg-surface/95">
+        <ul className="divide-y divide-border/80 rounded-xl border border-border/85 bg-surface/95">
           {sorted.map((v) => (
             <li key={v.id}>
               <Link

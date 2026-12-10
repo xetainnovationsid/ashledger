@@ -66,7 +66,7 @@ export function KamusView() {
         </div>
 
         <div className="space-y-2 border-t border-border/70 pt-4">
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">Filter kategori tabel</p>
+          <p className="text-xs font-semibold text-muted">Filter kategori tabel</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kategori tabel">
             <FilterChip
               active={selectedTable === "semua"}
@@ -100,12 +100,12 @@ export function KamusView() {
           <details
             key={t.tabel}
             open={query !== "" || selectedTable !== "semua" || undefined}
-            className="group rounded-[3px] border border-border/85 bg-surface/95"
+            className="group rounded-xl border border-border/85 bg-surface/95"
           >
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-surface-elevated/60 [&::-webkit-details-marker]:hidden">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-base font-semibold text-foreground sm:text-lg">{t.judul}</span>
-                <code className="rounded-[2px] border border-border bg-background/80 px-2 py-0.5 font-mono text-xs text-primary">
+                <code className="rounded-full border border-border bg-background/80 px-2 py-0.5 font-mono text-xs text-primary">
                   {t.tabel}
                 </code>
                 <Badge tone="neutral">{t.kolom.length} kolom</Badge>
@@ -133,7 +133,7 @@ export function KamusView() {
                     {t.kolom.map((k) => (
                       <TableRow key={k.nama}>
                         <Td>
-                          <code className="inline-block rounded-[2px] border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary">
+                          <code className="inline-block rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary">
                             {k.nama}
                           </code>
                         </Td>
@@ -157,9 +157,9 @@ export function KamusView() {
                 {t.kolom.map((k) => (
                   <li
                     key={k.nama}
-                    className="space-y-2 rounded-[3px] border border-border/80 bg-background/70 p-4"
+                    className="space-y-2 rounded-xl border border-border/80 bg-background/70 p-4"
                   >
-                    <code className="inline-block rounded-[2px] border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary">
+                    <code className="inline-block rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary">
                       {k.nama}
                     </code>
                     <p className="text-sm leading-relaxed text-foreground">{k.arti}</p>

@@ -21,7 +21,7 @@ function Thumb({ f, editable }: { f: FotoLocal; editable: boolean }) {
   return (
     <figure className="space-y-1">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt={f.keterangan || "Foto bukti"} className="aspect-square w-full rounded-[3px] border border-border object-cover" /> : null}
+      {url ? <img src={url} alt={f.keterangan || "Foto bukti"} className="aspect-square w-full rounded-xl border border-border object-cover" /> : null}
       <figcaption className="text-sm text-muted">{f.keterangan || "Tanpa keterangan"}</figcaption>
       {editable ? <Button variant="ghost" className="min-h-10 px-2" onClick={() => actor && removeFoto(f.id, actor)}>Hapus foto</Button> : null}
     </figure>

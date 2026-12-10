@@ -45,7 +45,7 @@ function ItemEditor({ c, onChange }: { c: ComponentDraft; onChange: (patch: Part
         <Hint>Nilai pasar adalah harga barang sejenis dalam kondisi serupa sebelum kejadian, bukan harga baru. Lampirkan nota atau foto bila ada.</Hint>
       </p>
       {c.items.map((it, idx) => (
-        <div key={it.id} className="space-y-3 rounded-[3px] border border-border/80 bg-background/60 p-4">
+        <div key={it.id} className="space-y-3 rounded-xl border border-border/80 bg-background/60 p-4">
           <Field label={`Item ${idx + 1}`} htmlFor={`nama-${it.id}`}>
             <input id={`nama-${it.id}`} className={inputClass} value={it.nama} onChange={(e) => setItem(it.id, { nama: e.target.value })} />
           </Field>
@@ -97,7 +97,7 @@ function ComponentCard({
       <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">Keputusan penilaian</legend>
         {(["ditaksir", "tidak_ditaksir"] as const).map((v) => (
-          <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[3px] border p-3.5 transition-colors ${c.keputusan === v ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background/50 hover:border-foreground/35"}`}>
+          <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors ${c.keputusan === v ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border bg-background/50 hover:border-foreground/35"}`}>
             <input type="radio" name={`keputusan-${c.id}`} className="size-5 accent-[var(--primary)]" checked={c.keputusan === v} onChange={() => onChange({ keputusan: v })} />
             {v === "ditaksir" ? "Ditaksir" : "Tidak ditaksir"}
           </label>

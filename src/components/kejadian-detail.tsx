@@ -62,8 +62,8 @@ export function KejadianDetail({ id }: { id: string }) {
     (k.status === "divalidasi" || k.status === "ditutup") &&
     k.syncState === "tersinkron";
   const row = (label: string, value: string) => (
-    <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-      <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">{label}</dt>
+    <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+      <dt className="text-xs font-semibold text-muted">{label}</dt>
       <dd className="mt-1 text-sm text-foreground sm:text-base">{value}</dd>
     </div>
   );
@@ -73,7 +73,7 @@ export function KejadianDetail({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <header className="space-y-3 border-b border-border/80 pb-6">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-primary">Detail Kejadian</p>
+        <p className="text-xs font-semibold text-primary">Detail Kejadian</p>
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{jenisLabel(k.jenisObjek)}</h1>
           <Badge tone={statusTone}>{STATUS_LABEL[k.status]}</Badge>
@@ -137,7 +137,7 @@ export function KejadianDetail({ id }: { id: string }) {
             {finals.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-wrap items-baseline justify-between gap-2 rounded-[3px] border border-border/80 bg-background/70 p-3.5"
+                className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border/80 bg-background/70 p-3.5"
               >
                 <span>
                   <span className="font-medium text-foreground">{KATEGORI_LABEL[c.kategori]}</span>
@@ -153,7 +153,7 @@ export function KejadianDetail({ id }: { id: string }) {
             ))}
           </ul>
           <div className="flex items-center justify-between border-t border-border/70 pt-3 font-mono text-sm tabular-nums">
-            <span className="uppercase tracking-[0.08em] text-muted">Total nilai final</span>
+            <span className="font-semibold text-muted">Total nilai final</span>
             <span className="text-lg font-semibold text-primary">{formatRupiah(totalFinal)}</span>
           </div>
         </Card>
@@ -166,7 +166,7 @@ export function KejadianDetail({ id }: { id: string }) {
           <CardHeader eyebrow="Komunikasi" title="Catatan" />
           <ul className="space-y-2.5">
             {komentar.map((c) => (
-              <li key={c.id} className="rounded-[3px] border border-border/75 bg-background/65 p-3.5 space-y-1">
+              <li key={c.id} className="rounded-xl border border-border/75 bg-background/65 p-3.5 space-y-1">
                 <p className="font-mono text-xs text-muted">
                   {c.penulisNama} · {new Date(c.waktu).toLocaleString("id-ID")}
                 </p>

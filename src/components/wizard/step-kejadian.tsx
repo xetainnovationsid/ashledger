@@ -146,7 +146,7 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
         <Field label="Petugas penilai" htmlFor="penilai" hint="Diambil dari akun yang sedang masuk dan dicatat sebagai penilai pada setiap nilai.">
           <input id="penilai" className={inputClass} value={k.penilai} readOnly />
         </Field>
-        <label className="flex cursor-pointer items-start gap-3 rounded-[3px] border border-border/80 bg-background/60 p-3.5 transition-colors hover:border-foreground/35">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border/80 bg-background/60 p-3.5 transition-colors hover:border-foreground/35">
           <input type="checkbox" className="mt-1 size-5 accent-[var(--primary)]" checked={k.taksirCepat} onChange={(e) => update({ taksirCepat: e.target.checked })} />
           <span>
             <span className="block font-medium">Taksir cepat di lokasi</span>

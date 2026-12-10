@@ -28,8 +28,8 @@ import { BULAN_LABEL, formatNumber, jenisLabel, penyebabLabel } from "@/lib/labe
 import { formatRupiah, formatRupiahRingkas } from "@/lib/money";
 
 // Surabaya luminous cobalt & heraldic gold pair with WCAG graphic contrast on royal cobalt cards.
-const FINAL = "#7ca4ff";
-const AWAL = "#facc15";
+const FINAL = "var(--primary)";
+const AWAL = "var(--accent-gold)";
 
 function BucketChart({
   eyebrow,
@@ -60,21 +60,21 @@ function BucketChart({
           >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} layout={layout} margin={{ top: 8, left: vertical ? 24 : 0, right: 8, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#254396" vertical={vertical} horizontal={!vertical} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={vertical} horizontal={!vertical} />
                 {vertical ? (
                   <>
                     <XAxis
                       type="number"
                       tickFormatter={formatRupiahRingkas}
-                      tick={{ fontSize: 12, fill: "#b3c4eb" }}
-                      axisLine={{ stroke: "#254396" }}
+                      tick={{ fontSize: 12, fill: "var(--muted)" }}
+                      axisLine={{ stroke: "var(--border)" }}
                       tickLine={false}
                     />
                     <YAxis
                       type="category"
                       dataKey="nama"
                       width={115}
-                      tick={{ fontSize: 12, fill: "#b3c4eb" }}
+                      tick={{ fontSize: 12, fill: "var(--muted)" }}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -83,31 +83,31 @@ function BucketChart({
                   <>
                     <XAxis
                       dataKey="nama"
-                      tick={{ fontSize: 12, fill: "#b3c4eb" }}
-                      axisLine={{ stroke: "#254396" }}
+                      tick={{ fontSize: 12, fill: "var(--muted)" }}
+                      axisLine={{ stroke: "var(--border)" }}
                       tickLine={false}
                     />
                     <YAxis
                       tickFormatter={formatRupiahRingkas}
                       width={88}
-                      tick={{ fontSize: 12, fill: "#b3c4eb" }}
+                      tick={{ fontSize: 12, fill: "var(--muted)" }}
                       axisLine={false}
                       tickLine={false}
                     />
                   </>
                 )}
                 <Tooltip
-                  cursor={{ fill: "rgba(124, 164, 255, 0.1)" }}
+                  cursor={{ fill: "color-mix(in srgb, var(--primary) 12%, transparent)" }}
                   contentStyle={{
-                    backgroundColor: "#0f266e",
-                    borderColor: "#254396",
+                    backgroundColor: "var(--surface)",
+                    borderColor: "var(--border)",
                     borderRadius: "3px",
-                    color: "#f4f6fc",
+                    color: "var(--foreground)",
                     fontSize: "13px",
                   }}
                   formatter={(v) => formatRupiah(Number(v))}
                 />
-                <Legend wrapperStyle={{ fontSize: "12px", color: "#b3c4eb", paddingTop: "8px" }} />
+                <Legend wrapperStyle={{ fontSize: "12px", color: "var(--muted)", paddingTop: "8px" }} />
                 <Bar dataKey="final" name="Nilai final tervalidasi" stackId="a" fill={FINAL} />
                 <Bar dataKey="belumFinal" name="Taksiran awal (belum final)" stackId="a" fill={AWAL} />
               </BarChart>
@@ -263,8 +263,8 @@ export function RekapDashboard() {
               />
               <dl className="grid gap-3 sm:grid-cols-3">
                 {KELOMPOK_ORDER.map((kunci) => (
-                  <div key={kunci} className="rounded-[3px] border border-border/80 bg-background/65 p-4">
-                    <dt className="font-mono text-xs uppercase tracking-[0.1em] text-muted">
+                  <div key={kunci} className="rounded-xl border border-border/80 bg-background/65 p-4">
+                    <dt className="text-xs font-semibold text-muted">
                       {KELOMPOK_LABEL[kunci]}
                     </dt>
                     <dd className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-foreground">
@@ -274,7 +274,7 @@ export function RekapDashboard() {
                 ))}
               </dl>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 font-mono text-sm tabular-nums">
-                <span className="uppercase tracking-[0.1em] text-muted">Total seluruh kelompok</span>
+                <span className="font-semibold text-muted">Total seluruh kelompok</span>
                 <span className="text-lg font-semibold text-primary">
                   {formatRupiah(r.perKelompok.bangunan + r.perKelompok.isi + r.perKelompok.lainnya)}
                 </span>

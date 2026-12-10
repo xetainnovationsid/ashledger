@@ -74,7 +74,7 @@ const COLLAPSE_KEY = "ashledger.sidebar.collapsed";
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className="inline-flex items-center gap-3" aria-label="Ashledger, ke beranda">
-      <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center bg-[#facc15] text-[#071440]">
+      <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#facc15] text-[#071440]">
         <Image src="/logo-mark.png" alt="" width={26} height={26} className="size-6.5 object-contain" priority />
       </span>
       {compact ? null : <span className="text-lg font-semibold tracking-[-0.025em] text-foreground">Ashledger</span>}
@@ -104,12 +104,12 @@ function SidebarLink({
       aria-current={active ? "page" : undefined}
       title={collapsed ? children : undefined}
       className={cn(
-        "flex min-h-11 items-center gap-3 rounded-[3px] px-3 text-sm font-medium transition-colors",
+        "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors active:scale-[0.98]",
         collapsed && "justify-center px-0",
-        active ? "bg-primary text-primary-foreground" : "text-foreground/90 hover:bg-surface",
+        active ? "bg-primary/14 font-semibold text-primary" : "font-medium text-foreground hover:bg-foreground/[0.06]",
       )}
     >
-      {Icon ? <Icon className="size-5 shrink-0" aria-hidden="true" /> : null}
+      {Icon ? <Icon className={cn("size-5 shrink-0", !active && "text-primary")} aria-hidden="true" /> : null}
       {collapsed ? <span className="sr-only">{children}</span> : <span>{children}</span>}
     </Link>
   );
@@ -124,18 +124,44 @@ function SidebarContent({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const router = useRouter();
   const { session } = useSession();
   const role = session?.role;
   const avatarUrl = useMyAvatar(session);
   const items = WORKSPACE_NAV.filter((e) => !e.action || can(role, e.action));
+  const onProfile = matches(pathname, "/profil");
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pb-5 pt-5">
+    <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 pb-4 pt-1">
+      {/* Account sits at the top: nothing important lives at the bottom edge of a sidebar. */}
+      {session ? (
+        <Link
+          href="/profil"
+          onClick={onNavigate}
+          aria-current={onProfile ? "page" : undefined}
+          title={collapsed ? `Profil saya · ${session.nama}` : "Buka profil saya"}
+          className={cn(
+            "flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-foreground/[0.06]",
+            collapsed && "justify-center",
+            onProfile && "bg-primary/14",
+          )}
+        >
+          <UserAvatar nama={session.nama} url={avatarUrl} size="sm" />
+          {collapsed ? (
+            <span className="sr-only">Profil saya</span>
+          ) : (
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{session.nama}</span>
+              <span className="mt-0.5 block truncate text-xs text-muted">
+                {ROLE_LABEL[session.role]}
+                {session.demo ? " · demo" : ""}
+              </span>
+            </span>
+          )}
+        </Link>
+      ) : null}
+
       <nav aria-label="Navigasi utama" className="space-y-1">
-        {collapsed ? null : (
-          <p className="px-1 pb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Ruang kerja</p>
-        )}
+        {collapsed ? null : <p className="px-3 pb-1 text-xs font-semibold text-muted">Ruang kerja</p>}
         {items.map((e) => (
           <SidebarLink key={e.href} href={e.href} icon={e.icon} active={matches(pathname, e.href)} collapsed={collapsed} onNavigate={onNavigate}>
             {e.label}
@@ -144,8 +170,8 @@ function SidebarContent({
       </nav>
 
       {collapsed ? null : (
-        <nav aria-label="Panduan" className="rounded-[3px] border border-border bg-surface/60 p-2">
-          <p className="px-2 pb-1 pt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Panduan</p>
+        <nav aria-label="Panduan" className="space-y-1">
+          <p className="px-3 pb-1 text-xs font-semibold text-muted">Panduan</p>
           {GUIDE_NAV.map((e) => (
             <SidebarLink key={e.href} href={e.href} active={matches(pathname, e.href)} onNavigate={onNavigate}>
               {e.label}
@@ -153,58 +179,31 @@ function SidebarContent({
           ))}
         </nav>
       )}
-
-      <div className="mt-auto space-y-3 border-t border-border pt-4">
-        {session ? (
-          <Link
-            href="/profil"
-            onClick={onNavigate}
-            aria-current={matches(pathname, "/profil") ? "page" : undefined}
-            title={collapsed ? `Profil saya · ${session.nama}` : "Buka profil saya"}
-            className={cn(
-              "flex items-center gap-3 rounded-[3px] px-1 py-1.5 transition-colors hover:bg-surface",
-              collapsed && "justify-center",
-              matches(pathname, "/profil") && "bg-surface",
-            )}
-          >
-            <UserAvatar nama={session.nama} url={avatarUrl} size="sm" />
-            {collapsed ? (
-              <span className="sr-only">Profil saya</span>
-            ) : (
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-base font-semibold text-foreground">{session.nama}</span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  {ROLE_LABEL[session.role]}
-                  {session.demo ? " · demo" : ""}
-                </span>
-              </span>
-            )}
-          </Link>
-        ) : null}
-        <button
-          type="button"
-          title={collapsed ? "Keluar" : undefined}
-          onClick={() => {
-            onNavigate?.();
-            clearSession();
-            router.push("/masuk");
-          }}
-          className={cn(
-            "flex min-h-11 w-full items-center gap-3 rounded-[3px] px-3 text-sm font-medium text-foreground/90 transition-colors hover:bg-surface",
-            collapsed && "justify-center px-0",
-          )}
-        >
-          <LogOut className="size-5 shrink-0" aria-hidden="true" />
-          {collapsed ? <span className="sr-only">Keluar</span> : <span>Keluar</span>}
-        </button>
-      </div>
     </div>
+  );
+}
+
+function SignOutButton() {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        clearSession();
+        router.push("/masuk");
+      }}
+      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 active:scale-[0.97]"
+    >
+      <LogOut className="size-5 shrink-0" aria-hidden="true" />
+      <span className="hidden sm:inline">Keluar</span>
+      <span className="sr-only sm:hidden">Keluar</span>
+    </button>
   );
 }
 
 function PublicChrome({ children }: { children: ReactNode }) {
   return (
-    <>
+    <div data-theme="dark" className="flex min-h-screen flex-1 flex-col bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-background/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
           <Brand />
@@ -229,7 +228,7 @@ function PublicChrome({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
 
@@ -271,8 +270,8 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-[#071440] transition-[width] duration-200 lg:flex",
-          collapsed ? "w-[84px]" : "w-60",
+          "material-sidebar sticky top-3 m-3 mr-0 hidden h-[calc(100vh-1.5rem)] shrink-0 flex-col rounded-3xl border border-border/60 shadow-[var(--shadow-float)] transition-[width] duration-200 lg:flex",
+          collapsed ? "w-[84px]" : "w-64",
         )}
       >
         <div className={cn("flex h-16 shrink-0 items-center gap-2 px-4", collapsed ? "justify-center px-2" : "justify-between")}>
@@ -282,7 +281,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
             onClick={toggleCollapsed}
             aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
             aria-expanded={!collapsed}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-[3px] bg-surface text-primary transition-colors hover:bg-surface-elevated"
+            className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10 active:scale-[0.96]"
           >
             {collapsed ? <ChevronsRight className="size-5" aria-hidden="true" /> : <ChevronsLeft className="size-5" aria-hidden="true" />}
           </button>
@@ -294,7 +293,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar: breadcrumb on desktop, menu trigger + title on mobile */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-[#071440] px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 material-chrome border-b border-border/60 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -302,7 +301,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               aria-expanded={drawerOpen}
               aria-controls="mobile-sidebar"
               aria-label={drawerOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-[3px] bg-surface text-foreground transition-colors hover:bg-surface-elevated lg:hidden"
+              className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/[0.06] lg:hidden"
             >
               {drawerOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
             </button>
@@ -310,11 +309,14 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               <span className="text-muted">Dashboard</span> / <span className="font-medium">{title}</span>
             </p>
             <div className="min-w-0 leading-tight lg:hidden">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary">Ashledger</p>
+              <p className="text-xs font-semibold text-primary">Ashledger</p>
               <p className="truncate text-base font-semibold text-foreground">{title}</p>
             </div>
           </div>
-          <SyncStatus />
+          <div className="flex shrink-0 items-center gap-1">
+            <SyncStatus />
+            <SignOutButton />
+          </div>
         </header>
 
         <main id="isi" className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -333,7 +335,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setOpenPath(null)}
-              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden"
             />
             <motion.aside
               id="mobile-sidebar"
@@ -341,7 +343,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.24, ease: LEDGER_EASE }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[18rem] max-w-[85vw] flex-col border-r border-border bg-[#071440] lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 material-sidebar flex w-[18rem] max-w-[85vw] flex-col rounded-r-3xl border-r border-border/60 shadow-[var(--shadow-float)] lg:hidden"
             >
               <div className="flex h-16 shrink-0 items-center justify-between px-4">
                 <Brand />
@@ -349,7 +351,7 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
                   type="button"
                   onClick={() => setOpenPath(null)}
                   aria-label="Tutup menu navigasi"
-                  className="inline-flex size-11 items-center justify-center rounded-[3px] bg-surface text-foreground"
+                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-foreground hover:bg-foreground/[0.06]"
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>

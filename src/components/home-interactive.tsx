@@ -136,20 +136,20 @@ export function HomeHero({
           </div>
 
           <dl className="grid grid-cols-2 gap-3">
-            <div className="col-span-2 min-w-0 rounded-[3px] border border-primary/40 bg-surface/95 p-4">
-              <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Taksiran agregat</dt>
+            <div className="col-span-2 min-w-0 rounded-xl border border-primary/40 bg-surface/95 p-4">
+              <dt className="text-xs font-semibold text-muted">Taksiran agregat</dt>
               <dd className="mt-2 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
                 {formatRupiahRingkas(totalTaksiran)}
               </dd>
             </div>
-            <div className="min-w-0 rounded-[3px] border border-border/85 bg-surface/95 p-4">
-              <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Kejadian tercatat</dt>
+            <div className="min-w-0 rounded-xl border border-border/85 bg-surface/95 p-4">
+              <dt className="text-xs font-semibold text-muted">Kejadian tercatat</dt>
               <dd className="mt-2 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground sm:text-3xl">
                 {formatNumber(totalKejadian)}
               </dd>
             </div>
-            <div className="min-w-0 rounded-[3px] border border-notice-fg/35 bg-notice-bg/75 p-4">
-              <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Kelipatan Rp500 rb</dt>
+            <div className="min-w-0 rounded-xl border border-notice-fg/35 bg-notice-bg/75 p-4">
+              <dt className="text-xs font-semibold text-muted">Kelipatan Rp500 rb</dt>
               <dd
                 aria-label={`${formatNumber(jumlahBulat)} dari ${formatNumber(totalBulanRound)} bulan`}
                 className="mt-2 text-[1.2rem] leading-none text-notice-fg sm:text-[1.35rem]"
@@ -222,7 +222,7 @@ export function ValuationSheet() {
           </div>
 
           {/* Mode toggle: Bangunan vs Bangunan + Isi */}
-          <div className="flex overflow-hidden rounded-[3px] border border-border bg-surface" role="tablist" aria-label="Cakupan simulasi">
+          <div className="flex overflow-hidden rounded-xl border border-border bg-surface" role="tablist" aria-label="Cakupan simulasi">
             {[
               { id: "bangunan", label: "Bangunan", value: false },
               { id: "semua", label: "Bangunan + Isi", value: true },
@@ -254,11 +254,11 @@ export function ValuationSheet() {
           </div>
         </div>
 
-        <div className="divide-y divide-border overflow-hidden rounded-[3px] border border-border/85 bg-surface/95">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border/85 bg-surface/95">
           {/* Output readout + full-width calibrated proportion ruler */}
           <div className="space-y-6 p-6 sm:p-8 lg:p-10">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
-              <span className="font-mono text-xs uppercase tracking-[0.12em] text-primary">
+              <span className="text-xs font-semibold text-primary">
                 Hasil Estimasi
               </span>
               <Badge tone="info">{includeContents ? "Bangunan + Isi" : "Bangunan"}</Badge>
@@ -350,7 +350,7 @@ export function ValuationSheet() {
           {/* 3-column precision controls */}
           <div className="bg-[#0b2060]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-6 py-3 sm:px-7">
-              <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
+              <span className="text-xs font-semibold text-muted">
                 Parameter Masukan
               </span>
               <span className="text-xs text-muted">Ubah pita kerusakan, luas, umur, atau kelas konstruksi</span>
@@ -485,7 +485,7 @@ export function ValuationSheet() {
                       <button
                         type="button"
                         onClick={() => setManualBp(null)}
-                        className="min-h-7 cursor-pointer rounded-[2px] px-1.5 text-muted underline underline-offset-2 transition-colors hover:bg-surface hover:text-foreground"
+                        className="min-h-7 cursor-pointer rounded-full px-1.5 text-muted underline underline-offset-2 transition-colors hover:bg-surface hover:text-foreground"
                       >
                         Reset
                       </button>
@@ -1072,7 +1072,7 @@ export function BaselineChartSection({
           </Link>
         </div>
 
-        <div className="rounded-[3px] border border-border/85 bg-surface/95 p-6 sm:p-8">
+        <div className="rounded-xl border border-border/85 bg-surface/95 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2.5">

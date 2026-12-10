@@ -1,7 +1,67 @@
 @import "tailwindcss";
 
-/* True Surabaya royal cobalt & heraldic gold civic palette (WCAG AA high contrast across all pairs). */
+/*
+ * Design tokens follow the Apple Human Interface Guidelines:
+ *  - semantic colors with light, dark and increased-contrast variants (the app follows the system appearance)
+ *  - system font stack (SF Pro on Apple devices), text styles instead of ad-hoc sizes
+ *  - 44 pt minimum hit regions, press states, concentric rounded shapes
+ *  - translucent "material" chrome (sidebar, toolbar) above the content layer
+ * Brand colors are kept: Surabaya cobalt is the accent, gold is used only as a small highlight.
+ */
+
+/* ---- Light appearance (default) ---- */
 :root {
+  color-scheme: light dark;
+  --background: #f2f3f8; /* grouped background */
+  --surface: #ffffff; /* cards, grouped rows */
+  --surface-elevated: #eceef6; /* hover / pressed fill, secondary fill */
+  --foreground: #14161f; /* label */
+  --muted: #596078; /* secondary label (>= 4.5:1 on surface and background) */
+  --border: #d9dcea; /* separator */
+  --primary: #1c47c8; /* accent */
+  --primary-foreground: #ffffff;
+  --notice-bg: #fff3d1;
+  --notice-fg: #6b4300;
+  --success-bg: #def5e5;
+  --success-fg: #0f5f2a;
+  --danger: #c4231b;
+  --danger-foreground: #ffffff;
+  --danger-bg: #fde4e1;
+  --accent-gold: #b87700;
+  --material: rgba(255, 255, 255, 0.72);
+  --shadow-card: 0 1px 2px rgba(20, 30, 70, 0.05), 0 0 0 0.5px rgba(20, 30, 70, 0.04);
+  --shadow-float: 0 10px 30px rgba(20, 30, 70, 0.16), 0 0 0 0.5px rgba(20, 30, 70, 0.08);
+  --sidebar-bg: rgba(255, 255, 255, 0.72);
+}
+
+/* ---- Dark appearance ---- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #060b20;
+    --surface: #0f1936;
+    --surface-elevated: #18254d;
+    --foreground: #f4f6ff;
+    --muted: #a9b5d8;
+    --border: #25346a;
+    --primary: #7ca4ff;
+    --primary-foreground: #05103a;
+    --notice-bg: #2a2108;
+    --notice-fg: #ffd666;
+    --success-bg: #0b2a20;
+    --success-fg: #6ee7b7;
+    --danger: #ff7b72;
+    --danger-foreground: #3a0b08;
+    --danger-bg: #3a1513;
+    --accent-gold: #facc15;
+    --material: rgba(15, 25, 54, 0.7);
+    --shadow-card: none;
+    --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(140, 173, 255, 0.18);
+    --sidebar-bg: rgba(15, 25, 54, 0.72);
+  }
+}
+
+/* Public pages (home, sign-in) keep their dark presentation in every system appearance. */
+[data-theme="dark"] {
   color-scheme: dark;
   --background: #091b54;
   --surface: #0f266e;
@@ -15,7 +75,28 @@
   --notice-fg: #fde047;
   --success-bg: #082d26;
   --success-fg: #6ee7b7;
+  --danger: #ff7b72;
+  --danger-foreground: #3a0b08;
+  --danger-bg: #3a1513;
   --accent-gold: #facc15;
+  --material: rgba(9, 27, 84, 0.72);
+  --shadow-card: none;
+  --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.5);
+  --sidebar-bg: rgba(7, 20, 64, 0.8);
+}
+
+/* ---- Increased contrast ---- */
+@media (prefers-contrast: more) {
+  :root {
+    --border: #8f95ad;
+    --muted: #3d4358;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --border: #7886c0;
+    --muted: #d3dcf5;
+  }
 }
 
 @theme inline {
@@ -31,9 +112,12 @@
   --color-notice-fg: var(--notice-fg);
   --color-success-bg: var(--success-bg);
   --color-success-fg: var(--success-fg);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-bg: var(--danger-bg);
   --color-accent-gold: var(--accent-gold);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -42,42 +126,61 @@
   }
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.6;
+  font-family: var(--font-sans);
+  font-size: 1rem; /* Body */
+  line-height: 1.5;
+  letter-spacing: -0.003em;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Single uninterrupted, symmetrically centered 48px grid over pure Surabaya royal cobalt */
-.bg-page-grid {
-  background-image:
-    linear-gradient(to right, rgba(179, 196, 235, 0.11) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(179, 196, 235, 0.11) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: center 64px;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgba(250, 204, 21, 0.28);
-  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 28%, transparent);
+  color: inherit;
 }
 
+/* Material: translucent chrome that floats above the content layer. */
+.material-chrome {
+  background-color: var(--material);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+}
+.material-sidebar {
+  background-color: var(--sidebar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .material-chrome,
+  .material-sidebar {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Focus ring in the accent color, visible in every appearance. */
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #facc15;
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-/* Precision architectural range slider */
+/* Range slider */
 input[type="range"].ledger-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -86,38 +189,42 @@ input[type="range"].ledger-slider {
 }
 
 input[type="range"].ledger-slider::-webkit-slider-runnable-track {
-  height: 3px;
+  height: 4px;
+  border-radius: 999px;
   background: var(--border);
 }
 
 input[type="range"].ledger-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 20px;
-  margin-top: -8.5px;
-  border-radius: 1px;
-  border: 1.5px solid #091b54;
-  background: #facc15;
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 input[type="range"].ledger-slider:hover::-webkit-slider-thumb,
 input[type="range"].ledger-slider:active::-webkit-slider-thumb {
-  transform: scaleY(1.12);
+  transform: scale(1.08);
 }
 
 input[type="range"].ledger-slider::-moz-range-track {
-  height: 3px;
+  height: 4px;
+  border-radius: 999px;
   background: var(--border);
 }
 
 input[type="range"].ledger-slider::-moz-range-thumb {
-  width: 14px;
-  height: 20px;
-  border-radius: 1px;
-  border: 1.5px solid #091b54;
-  background: #facc15;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .no-scrollbar {
@@ -128,12 +235,12 @@ input[type="range"].ledger-slider::-moz-range-thumb {
   display: none;
 }
 
-/* Uniform custom chevron for native select dropdowns */
+/* Uniform chevron for native select dropdowns */
 .select-ledger {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b3c4eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a90a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.85rem center;
+  background-position: right 0.9rem center;
   background-size: 1rem 1rem;
   padding-right: 2.5rem;
 }
@@ -153,8 +260,3 @@ input[type="range"].ledger-slider::-moz-range-thumb {
     animation: step-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
-
-
-
-
-

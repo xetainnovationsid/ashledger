@@ -37,7 +37,7 @@ function Group({
       <section id={id} className="scroll-mt-24 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border/80 pb-2.5">
           <div className="space-y-0.5">
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">{eyebrow}</p>
+            <p className="text-xs font-semibold text-muted">{eyebrow}</p>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground sm:text-xl">{title}</h2>
           </div>
           <Badge tone="neutral">{rows.length} catatan</Badge>
@@ -47,7 +47,7 @@ function Group({
             <p className="text-sm text-muted">Tidak ada antrean pada kelompok ini.</p>
           </Card>
         ) : (
-          <ul className="divide-y divide-border/80 rounded-[3px] border border-border/85 bg-surface/95">
+          <ul className="divide-y divide-border/80 rounded-xl border border-border/85 bg-surface/95">
             {rows.map((k) => {
               const due =
                 reminderState(

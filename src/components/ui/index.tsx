@@ -15,21 +15,25 @@ import type {
 
 export const cn = (...v: ClassValue[]) => twMerge(clsx(v));
 
-/** Large touch targets (min 48px) for field use, crisp architectural geometry without glow or bloat. */
+/**
+ * Buttons follow the Apple HIG: hit regions of at least 44 pt, a visible press state, and style (not size) carries
+ * hierarchy. "primary" is the prominent style (use one or two per view), "secondary" a gray fill, "ghost" plain text,
+ * "danger" is the destructive role and is never the prominent action.
+ */
 const button = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[3px] font-medium transition-colors duration-150 active:translate-y-[0.5px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45",
+  "inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,opacity,transform] duration-150 active:scale-[0.97] active:opacity-85 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-        secondary: "border border-border bg-surface text-foreground hover:border-foreground/35 hover:bg-surface-elevated",
+        primary: "bg-primary text-primary-foreground hover:brightness-110",
+        secondary: "bg-surface-elevated text-foreground hover:brightness-95 dark:hover:brightness-125",
         ghost: "text-primary hover:bg-primary/10",
-        danger: "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
-        "danger-outline": "border border-[#ef4444] bg-[#ef4444]/10 text-[#fca5a5] hover:bg-[#ef4444]/20",
+        danger: "bg-danger text-danger-foreground hover:brightness-110",
+        "danger-outline": "bg-danger-bg text-danger hover:brightness-95 dark:hover:brightness-125",
       },
       size: {
-        md: "min-h-12 px-5 text-base",
-        sm: "min-h-10 px-3.5 text-sm",
+        md: "min-h-12 px-6 text-base",
+        sm: "min-h-11 px-4 text-sm",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },
@@ -54,7 +58,7 @@ export { BackButton };
 
 /** Uniform input, select dropdown, and textarea styling with generous 48px field touch targets. */
 export const inputClass =
-  "min-h-12 w-full rounded-[3px] border border-border bg-background/90 px-3.5 text-base text-foreground transition-colors placeholder:text-muted/70 hover:border-foreground/35 focus:border-primary disabled:cursor-not-allowed disabled:opacity-55";
+  "min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-foreground transition-[border-color,box-shadow] placeholder:text-muted/60 hover:border-muted/60 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:opacity-70";
 
 export const selectClass = cn(inputClass, "select-ledger cursor-pointer");
 
@@ -89,7 +93,7 @@ export function SearchInput({
           type="button"
           onClick={onClear}
           aria-label={clearLabel}
-          className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-surface hover:text-foreground"
+          className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-foreground"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
@@ -114,10 +118,10 @@ export function FilterChip({
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm font-medium transition-colors",
+        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors active:scale-[0.97]",
         active
           ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-background/70 text-muted hover:border-foreground/35 hover:text-foreground",
+          : "border-border bg-surface text-muted hover:text-foreground",
         className,
       )}
       {...props}
@@ -171,11 +175,11 @@ export function Hint({ children }: { children: ReactNode }) {
     <details className="group relative inline-block font-normal">
       <summary
         aria-label="Penjelasan"
-        className="inline-flex size-6 cursor-pointer list-none items-center justify-center rounded-[2px] border border-border bg-surface font-mono text-xs text-muted transition-colors hover:border-foreground/40 hover:text-foreground group-open:border-primary group-open:bg-primary group-open:text-primary-foreground [&::-webkit-details-marker]:hidden"
+        className="inline-flex size-6 cursor-pointer list-none items-center justify-center rounded-full border border-border bg-surface font-mono text-xs text-muted transition-colors hover:border-foreground/40 hover:text-foreground group-open:border-primary group-open:bg-primary group-open:text-primary-foreground [&::-webkit-details-marker]:hidden"
       >
         ?
       </summary>
-      <div className="animate-step-enter absolute left-0 z-20 mt-2 w-72 max-w-[80vw] rounded-[3px] border border-border bg-surface p-3.5 text-sm font-normal leading-relaxed text-foreground shadow-lg">
+      <div className="animate-step-enter absolute left-0 z-20 mt-2 w-72 max-w-[80vw] rounded-xl border border-border bg-surface p-3.5 text-sm font-normal leading-relaxed text-foreground shadow-lg">
         {children}
       </div>
     </details>
@@ -183,14 +187,14 @@ export function Hint({ children }: { children: ReactNode }) {
 }
 
 const badge = cva(
-  "inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-xs font-medium tracking-tight",
+  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
   {
     variants: {
       tone: {
-        neutral: "border-border bg-background text-muted",
-        info: "border-primary/35 bg-primary/10 text-primary",
-        notice: "border-notice-fg/30 bg-notice-bg text-notice-fg",
-        success: "border-success-fg/30 bg-success-bg text-success-fg",
+        neutral: "border-transparent bg-surface-elevated text-muted",
+        info: "border-transparent bg-primary/12 text-primary",
+        notice: "border-transparent bg-notice-bg text-notice-fg",
+        success: "border-transparent bg-success-bg text-success-fg",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -209,7 +213,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLEleme
   return (
     <section
       className={cn(
-        "rounded-[3px] border border-border/85 bg-surface/95 p-5 sm:p-6",
+        "rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6",
         className,
       )}
       {...props}
@@ -237,9 +241,9 @@ export function CardHeader({
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="space-y-1">
         {eyebrow ? (
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">{eyebrow}</p>
+          <p className="text-sm font-medium text-muted">{eyebrow}</p>
         ) : null}
-        <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground sm:text-xl">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-[-0.015em] text-foreground">{title}</h2>
         {description ? <p className="max-w-3xl text-sm leading-relaxed text-muted">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -264,14 +268,14 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("border-b border-border/80 pb-6", className)}>
+    <header className={cn("pb-2", className)}>
       {back && <div className="mb-4"><BackButton href={back} /></div>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           {eyebrow ? (
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-primary">{eyebrow}</p>
+            <p className="text-sm font-semibold text-primary">{eyebrow}</p>
           ) : null}
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">{title}</h1>
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em] text-foreground sm:text-[2.125rem]">{title}</h1>
           {description ? (
             <p className="max-w-3xl text-base leading-relaxed text-muted">{description}</p>
           ) : null}
@@ -282,12 +286,12 @@ export function PageHeader({
   );
 }
 
-const statCard = cva("rounded-[3px] border p-4 sm:p-5", {
+const statCard = cva("rounded-2xl border p-4 shadow-[var(--shadow-card)] sm:p-5", {
   variants: {
     tone: {
-      default: "border-border/85 bg-surface/95",
-      primary: "border-primary/40 bg-surface/95",
-      notice: "border-notice-fg/35 bg-notice-bg/75",
+      default: "border-border/70 bg-surface",
+      primary: "border-primary/40 bg-surface",
+      notice: "border-notice-fg/30 bg-notice-bg",
     },
   },
   defaultVariants: { tone: "default" },
@@ -311,12 +315,12 @@ export function StatCard({
   return (
     <div className={cn(statCard({ tone }), className)}>
       <div className="flex items-start justify-between gap-2">
-        <p className="font-mono text-xs uppercase tracking-[0.1em] text-muted">{label}</p>
+        <p className="text-xs font-semibold text-muted">{label}</p>
         {icon ? <span className="text-muted" aria-hidden="true">{icon}</span> : null}
       </div>
       <p
         className={cn(
-          "mt-2 font-mono text-2xl font-semibold tracking-[-0.02em] tabular-nums sm:text-3xl",
+          "mt-2 text-2xl font-bold tracking-[-0.02em] tabular-nums sm:text-3xl",
           tone === "notice" ? "text-notice-fg" : "text-foreground",
         )}
       >
@@ -328,14 +332,14 @@ export function StatCard({
 }
 
 const alertStyles = cva(
-  "flex flex-col gap-3 rounded-[3px] border border-l-2 px-5 py-4 text-sm leading-relaxed sm:flex-row sm:items-center sm:justify-between sm:text-base",
+  "flex flex-col gap-3 rounded-2xl border px-5 py-4 text-sm leading-relaxed sm:flex-row sm:items-center sm:justify-between sm:text-base",
   {
     variants: {
       tone: {
-        neutral: "border-border border-l-muted bg-surface/95 text-foreground",
-        info: "border-primary/35 border-l-primary bg-primary/10 text-foreground",
-        notice: "border-notice-fg/30 border-l-accent-gold bg-notice-bg text-notice-fg",
-        success: "border-success-fg/30 border-l-success-fg bg-success-bg text-success-fg",
+        neutral: "border-border/70 bg-surface text-foreground",
+        info: "border-primary/25 bg-primary/10 text-foreground",
+        notice: "border-notice-fg/25 bg-notice-bg text-notice-fg",
+        success: "border-success-fg/25 bg-success-bg text-success-fg",
       },
     },
     defaultVariants: { tone: "info" },
@@ -376,7 +380,7 @@ export function Table({
   ...props
 }: TableHTMLAttributes<HTMLTableElement> & { wrapperClassName?: string }) {
   return (
-    <div className={cn("overflow-x-auto rounded-[3px] border border-border/85 bg-surface/95", wrapperClassName)}>
+    <div className={cn("overflow-x-auto rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]", wrapperClassName)}>
       <table className={cn("w-full border-collapse text-left text-sm sm:text-base", className)} {...props}>
         {children}
       </table>
@@ -387,7 +391,7 @@ export function Table({
 export function TableHead({ className, children, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead
-      className={cn("border-b border-border bg-background/65 font-mono text-xs uppercase tracking-[0.08em] text-muted", className)}
+      className={cn("border-b border-border bg-surface-elevated/60 text-xs font-semibold text-muted", className)}
       {...props}
     >
       {children}
@@ -405,7 +409,7 @@ export function TableBody({ className, children, ...props }: HTMLAttributes<HTML
 
 export function TableRow({ className, children, ...props }: HTMLAttributes<HTMLTableRowElement>) {
   return (
-    <tr className={cn("transition-colors hover:bg-background/35", className)} {...props}>
+    <tr className={cn("transition-colors hover:bg-surface-elevated/50", className)} {...props}>
       {children}
     </tr>
   );

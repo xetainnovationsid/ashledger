@@ -54,7 +54,7 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
                 ))}
               </div>
               {c.items.map((it) => (
-                <div key={it.id} className="space-y-2 rounded-[3px] border border-border/80 bg-background/60 p-4">
+                <div key={it.id} className="space-y-2 rounded-xl border border-border/80 bg-background/60 p-4">
                   <p className="font-medium">{it.nama || "Item tanpa nama"} <span className="font-normal text-muted">· {it.jumlah} unit</span></p>
                   <DamagePicker
                     compact name={`tingkat-${it.id}`} reference={reference} value={it.tingkat} persenManualBp={it.persenManualBp}

@@ -161,9 +161,9 @@ export function VerifikasiClient() {
 
           {result.nomorBerkas && (
             <div className="border-t border-border/60 pt-4">
-              <dl className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5 space-y-2">
+              <dl className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5 space-y-2">
                 <div>
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Nomor berkas</dt>
+                  <dt className="text-xs font-semibold text-muted">Nomor berkas</dt>
                   <dd className="mt-1 text-sm font-semibold text-foreground sm:text-base">{result.nomorBerkas}</dd>
                 </div>
               </dl>
@@ -173,22 +173,22 @@ export function VerifikasiClient() {
           {(result.diterbitkanPada || result.tanggalValidasi || result.peranValidator) && (
             <dl className="border-t border-border/60 pt-4 space-y-3">
               {result.diterbitkanPada && (
-                <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Diterbitkan pada</dt>
+                <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+                  <dt className="text-xs font-semibold text-muted">Diterbitkan pada</dt>
                   <dd className="mt-1 text-sm text-foreground sm:text-base">{result.diterbitkanPada}</dd>
                 </div>
               )}
 
               {result.tanggalValidasi && (
-                <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Tanggal validasi</dt>
+                <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+                  <dt className="text-xs font-semibold text-muted">Tanggal validasi</dt>
                   <dd className="mt-1 text-sm text-foreground sm:text-base">{result.tanggalValidasi}</dd>
                 </div>
               )}
 
               {result.peranValidator && (
-                <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Divalidasi oleh</dt>
+                <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+                  <dt className="text-xs font-semibold text-muted">Divalidasi oleh</dt>
                   <dd className="mt-1 text-sm text-foreground sm:text-base">{result.peranValidator}</dd>
                 </div>
               )}
@@ -199,22 +199,22 @@ export function VerifikasiClient() {
             <div className="border-t border-border/60 pt-4 space-y-3">
               <p className="text-sm font-medium text-foreground">Rentang nilai kerugian</p>
               <dl className="grid gap-2 sm:grid-cols-3">
-                <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Minimum</dt>
+                <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+                  <dt className="text-xs font-semibold text-muted">Minimum</dt>
                   <dd className="mt-1 font-mono font-semibold text-foreground">{result.nilaiMin}</dd>
                 </div>
-                <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Nilai akhir</dt>
+                <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+                  <dt className="text-xs font-semibold text-muted">Nilai akhir</dt>
                   <dd className="mt-1 font-mono font-semibold text-foreground">{result.nilaiFinal}</dd>
                 </div>
-                <div className="rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-muted">Maksimum</dt>
+                <div className="rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
+                  <dt className="text-xs font-semibold text-muted">Maksimum</dt>
                   <dd className="mt-1 font-mono font-semibold text-foreground">{result.nilaiMax}</dd>
                 </div>
               </dl>
             </div>
           ) : result.nomorBerkas && !result.tampilNilai ? (
-            <div className="border-t border-border/60 pt-4 rounded-[3px] border border-border/60 bg-background/55 px-3.5 py-2.5">
+            <div className="border-t border-border/60 pt-4 rounded-xl border border-border/60 bg-background/55 px-3.5 py-2.5">
               <p className="text-sm text-muted">Nilai kerugian tidak ditampilkan pada halaman publik.</p>
             </div>
           ) : null}

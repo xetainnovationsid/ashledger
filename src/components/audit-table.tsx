@@ -57,7 +57,7 @@ function Changes({ a }: { a: AuditView }) {
     <ul className="mt-1.5 space-y-1">
       {shown.map((k) => (
         <li key={k} className="break-words text-xs leading-relaxed sm:text-sm">
-          <code className="rounded-[2px] bg-background/80 px-1 py-0.5 font-mono text-xs text-primary">{k}</code>:{" "}
+          <code className="rounded-full bg-background/80 px-1 py-0.5 font-mono text-xs text-primary">{k}</code>:{" "}
           <span className="text-muted">{fmt(a.nilaiLama?.[k])}</span>{" "}
           <span className="text-muted" aria-hidden="true">→</span>{" "}
           <span className="text-foreground">{fmt(a.nilaiBaru?.[k])}</span>

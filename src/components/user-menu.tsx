@@ -28,7 +28,7 @@ function NavItem({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center rounded-[3px] font-medium transition-colors",
+        "relative flex items-center rounded-xl font-medium transition-colors",
         desktop
           ? "whitespace-nowrap px-3 py-2 text-sm"
           : "min-h-12 justify-between px-3.5 py-2.5 text-base",
@@ -116,7 +116,7 @@ export function UserMenu() {
           <Link
             href="/masuk"
             className={cn(
-              "ml-2 inline-flex min-h-10 items-center rounded-[3px] px-4 text-sm font-semibold transition-colors",
+              "ml-2 inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-semibold transition-colors",
               pathname === "/masuk"
                 ? "bg-primary text-primary-foreground"
                 : "bg-primary text-primary-foreground hover:bg-primary/90",
@@ -140,7 +140,7 @@ export function UserMenu() {
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-sheet"
           aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-          className="inline-flex size-11 items-center justify-center rounded-[3px] border border-border bg-surface text-foreground transition-colors hover:bg-background"
+          className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-background"
         >
           {mobileOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>

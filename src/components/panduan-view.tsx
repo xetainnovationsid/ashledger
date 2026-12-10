@@ -57,9 +57,9 @@ export function PanduanView() {
             {FIELD_STEPS.map((step) => (
               <li
                 key={step.code}
-                className="flex items-start gap-3.5 rounded-[3px] border border-border/80 bg-background/70 p-4"
+                className="flex items-start gap-3.5 rounded-xl border border-border/80 bg-background/70 p-4"
               >
-                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[2px] border border-primary/40 bg-primary/15 font-mono text-xs font-semibold text-primary">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/15 font-mono text-xs font-semibold text-primary">
                   {step.code}
                 </span>
                 <div className="space-y-1">
@@ -89,7 +89,7 @@ export function PanduanView() {
               return (
                 <li
                   key={t}
-                  className="flex items-start gap-3.5 rounded-[3px] border border-border/85 bg-background/65 p-4"
+                  className="flex items-start gap-3.5 rounded-xl border border-border/85 bg-background/65 p-4"
                 >
                   <span className="mt-0.5 shrink-0 text-primary" aria-hidden="true">
                     <Pictogram tingkat={t} />
@@ -116,16 +116,16 @@ export function PanduanView() {
         <Card className="space-y-4">
           <CardHeader eyebrow="Aktivitas · Bangunan" title="Mengisi data bangunan" />
           <ul className="space-y-3 text-sm leading-relaxed text-muted sm:text-base">
-            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+            <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
               <strong className="block font-medium text-foreground">Luas terdampak</strong>
               Panjang × lebar bagian yang rusak, bukan seluruh persil. Contoh: 8 m × 10 m = 80 m². Untuk bangunan
               bertingkat, jumlahkan luas lantai yang terdampak.
             </li>
-            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+            <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
               <strong className="block font-medium text-foreground">Umur bangunan</strong>
               Tanyakan kepada pemilik atau tetangga. Perkiraan boleh, asalkan jujur; validator dapat memeriksanya.
             </li>
-            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+            <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
               <strong className="block font-medium text-foreground">Kelas bangunan</strong>
               Pilih yang paling mendekati kondisi sebelum kebakaran.
             </li>
@@ -135,16 +135,16 @@ export function PanduanView() {
         <Card className="space-y-4">
           <CardHeader eyebrow="Aktivitas · Aset & Isi" title="Isi bangunan, kendaraan, mesin, dan stok" />
           <ul className="space-y-3 text-sm leading-relaxed text-muted sm:text-base">
-            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+            <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
               <strong className="block font-medium text-foreground">Satu baris per jenis barang</strong>
               Catat nama, jumlah, dan <strong className="text-foreground">nilai pasar per unit</strong> (harga barang
               sejenis dalam kondisi serupa sebelum kejadian, bukan harga baru).
             </li>
-            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+            <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
               <strong className="block font-medium text-foreground">Contoh pengisian</strong>
               “Lemari kayu · 2 unit · Rp1.500.000”.
             </li>
-            <li className="rounded-[3px] border border-border/70 bg-background/55 p-3.5">
+            <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
               <strong className="block font-medium text-foreground">Usaha kecil tanpa catatan</strong>
               Gunakan inventaris terpandu. Tanyakan barang dagangan, peralatan kerja, perabot, dan kendaraan usaha. Foto
               nota bila ada.
@@ -156,20 +156,20 @@ export function PanduanView() {
       <Card className="space-y-4">
         <CardHeader eyebrow="Aktivitas · Nilai & Catatan" title="Nilai sebelum kejadian dan kerugian tidak langsung" />
         <div className="grid gap-3 md:grid-cols-3">
-          <div className="rounded-[3px] border border-border/70 bg-background/55 p-4 space-y-1.5">
+          <div className="rounded-xl border border-border/70 bg-background/55 p-4 space-y-1.5">
             <p className="font-semibold text-foreground">Nilai sebelum kejadian</p>
             <p className="text-sm leading-relaxed text-muted">
               Dihitung otomatis dari data yang Anda isi. Ganti hanya bila ada angka yang lebih tepat, misalnya dari nota,
               dokumen kepemilikan, atau laporan penilai; penggantian tercatat di riwayat.
             </p>
           </div>
-          <div className="rounded-[3px] border border-border/70 bg-background/55 p-4 space-y-1.5">
+          <div className="rounded-xl border border-border/70 bg-background/55 p-4 space-y-1.5">
             <p className="font-semibold text-foreground">Aset diselamatkan</p>
             <p className="text-sm leading-relaxed text-muted">
               Tidak perlu diisi: aplikasi menghitungnya sebagai nilai sebelum kejadian dikurangi kerugian.
             </p>
           </div>
-          <div className="rounded-[3px] border border-border/70 bg-background/55 p-4 space-y-1.5">
+          <div className="rounded-xl border border-border/70 bg-background/55 p-4 space-y-1.5">
             <p className="font-semibold text-foreground">Kerugian tidak langsung</p>
             <p className="text-sm leading-relaxed text-muted">
               Misalnya gangguan usaha atau biaya tempat tinggal sementara: cukup ditulis di kolom catatan dan tidak
@@ -187,7 +187,7 @@ export function PanduanView() {
         />
         <ul className="grid gap-3 sm:grid-cols-2">
           {Object.keys(BASIS_LABEL).map((b) => (
-            <li key={b} className="rounded-[3px] border border-border/80 bg-background/60 p-4 space-y-1.5">
+            <li key={b} className="rounded-xl border border-border/80 bg-background/60 p-4 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium text-foreground">{BASIS_LABEL[b]}</span>
                 {b === "keterangan_pemilik" || b === "taksiran_cepat" ? (

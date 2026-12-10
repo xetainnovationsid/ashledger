@@ -34,28 +34,28 @@ function Chart({
       <div role="img" aria-label={`Grafik ${title}`} className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#254396" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 11, fill: "#b3c4eb" }}
+              tick={{ fontSize: 11, fill: "var(--muted)" }}
               interval="preserveStartEnd"
-              axisLine={{ stroke: "#254396" }}
+              axisLine={{ stroke: "var(--border)" }}
               tickLine={false}
             />
             <YAxis
               tickFormatter={format}
               width={dataKey === "taksiran" ? 88 : 40}
-              tick={{ fontSize: 12, fill: "#b3c4eb" }}
+              tick={{ fontSize: 12, fill: "var(--muted)" }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: "rgba(124, 164, 255, 0.1)" }}
+              cursor={{ fill: "color-mix(in srgb, var(--primary) 12%, transparent)" }}
               contentStyle={{
-                backgroundColor: "#0f266e",
-                borderColor: "#254396",
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
                 borderRadius: "3px",
-                color: "#f4f6fc",
+                color: "var(--foreground)",
                 fontSize: "13px",
               }}
               formatter={(v) =>
@@ -64,7 +64,7 @@ function Chart({
                   : [`${formatNumber(Number(v))} kejadian`, name]
               }
             />
-            <Legend wrapperStyle={{ fontSize: "12px", color: "#b3c4eb", paddingTop: "8px" }} />
+            <Legend wrapperStyle={{ fontSize: "12px", color: "var(--muted)", paddingTop: "8px" }} />
             <Bar dataKey={dataKey} name={name} fill={color} radius={[2, 2, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -85,7 +85,7 @@ export function BaselineCharts({ data }: { data: BaselinePoint[] }) {
         data={data}
         dataKey="kejadian"
         name="Jumlah kejadian"
-        color="#7ca4ff"
+        color="var(--primary)"
         format={(n) => String(n)}
       />
       <Chart
@@ -94,7 +94,7 @@ export function BaselineCharts({ data }: { data: BaselinePoint[] }) {
         data={data}
         dataKey="taksiran"
         name="Taksiran kerugian"
-        color="#facc15"
+        color="var(--accent-gold)"
         format={formatRupiahRingkas}
       />
     </div>

@@ -57,11 +57,11 @@ function BreakdownTable({
                 <Td>
                   <span className="block font-medium text-foreground">{labels[k] ?? k}</span>
                   <span
-                    className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-[2px] bg-border/45"
+                    className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-border/45"
                     aria-hidden="true"
                   >
                     <span
-                      className="block h-full rounded-[2px] bg-primary/80"
+                      className="block h-full rounded-full bg-primary/80"
                       style={{ width: `${Math.min(100, share)}%` }}
                     />
                   </span>

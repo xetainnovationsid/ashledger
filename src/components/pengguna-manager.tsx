@@ -529,7 +529,7 @@ export function PenggunaManager() {
                 return (
                   <li
                     key={u.id}
-                    className="space-y-3 rounded-[3px] border border-border/80 bg-background/65 p-4"
+                    className="space-y-3 rounded-xl border border-border/80 bg-background/65 p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>

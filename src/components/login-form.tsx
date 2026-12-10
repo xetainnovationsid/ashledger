@@ -33,7 +33,7 @@ export function LoginForm() {
           Supabase belum dikonfigurasi, sehingga aplikasi berjalan dengan penyimpanan lokal di perangkat ini. Akun demo
           di bawah hanya untuk menguji alur kerja tiap peran; bukan autentikasi produksi.
         </p>
-        <ul className="divide-y divide-border overflow-hidden rounded-[3px] border border-border">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
           {DEMO_USERS.map((u) => (
             <li key={u.userId}>
               <button
