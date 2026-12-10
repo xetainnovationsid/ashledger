@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Minus, Plus } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn, inputClass } from "@/components/ui";
 import {
@@ -183,22 +183,83 @@ export function DatePicker({
   );
 }
 
+const ITEM_H = 44; // px per wheel row
+const VISIBLE_ROWS = 5;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTE_STEPS = Array.from({ length: 12 }, (_, i) => i * 5);
+const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 
-function TimeCell({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+/** iOS-style wheel: scroll-snap column whose centered row is the value. */
+function WheelColumn({
+  label,
+  values,
+  selected,
+  onChange,
+}: {
+  label: string;
+  values: number[];
+  selected: number;
+  onChange: (n: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pad = ((VISIBLE_ROWS - 1) / 2) * ITEM_H;
+
+  // Keep the wheel in sync with the value (initial position and external changes).
+  useEffect(() => {
+    const el = ref.current;
+    if (el && Math.abs(el.scrollTop - selected * ITEM_H) > 1) el.scrollTop = selected * ITEM_H;
+  }, [selected]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const settle = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const el = ref.current;
+      if (!el) return;
+      const idx = Math.min(values.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
+      if (values[idx] !== selected) onChange(values[idx]);
+    }, 80);
+  };
+
+  const mask = "linear-gradient(to bottom, transparent, black 32%, black 68%, transparent)";
+
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-10 cursor-pointer items-center justify-center rounded-[3px] text-sm tabular-nums transition-colors",
-        on ? "bg-primary font-semibold text-primary-foreground" : "bg-background/40 hover:bg-surface",
-      )}
+    <div
+      ref={ref}
+      role="listbox"
+      aria-label={label}
+      tabIndex={0}
+      onScroll={settle}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const next = Math.min(values.length - 1, Math.max(0, selected + (e.key === "ArrowDown" ? 1 : -1)));
+          ref.current?.scrollTo({ top: next * ITEM_H, behavior: "smooth" });
+        }
+      }}
+      className="relative z-10 w-20 snap-y snap-mandatory overflow-y-auto [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
+      style={{ height: ITEM_H * VISIBLE_ROWS, paddingBlock: pad, WebkitMaskImage: mask, maskImage: mask }}
     >
-      {label}
-    </button>
+      {values.map((n) => {
+        const on = n === selected;
+        return (
+          <div
+            key={n}
+            role="option"
+            aria-selected={on}
+            onClick={() => ref.current?.scrollTo({ top: n * ITEM_H, behavior: "smooth" })}
+            style={{ height: ITEM_H }}
+            className={cn(
+              "flex cursor-pointer snap-center items-center justify-center tabular-nums transition-[color,font-size] duration-100",
+              on ? "text-2xl font-semibold text-foreground" : "text-xl text-muted/70",
+            )}
+          >
+            {String(n).padStart(2, "0")}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -218,65 +279,62 @@ export function TimePicker({
 }) {
   const { open, setOpen, ref } = usePopover();
   const parsed = parseTime(value);
+  const [draft, setDraft] = useState({ h: 0, min: 0 });
 
-  const setPart = (part: "h" | "min", n: number) => {
-    const cur = parsed ?? { h: 0, min: 0 };
-    const next = { ...cur, [part]: n };
-    onChange(formatTime(next.h, next.min));
+  const toggle = () => {
+    if (!open) {
+      const now = new Date();
+      setDraft(parsed ?? { h: now.getHours(), min: now.getMinutes() });
+    }
+    setOpen(!open);
   };
 
-  /** Moves by whole minutes, wrapping around midnight. */
-  const step = (delta: number) => {
-    const cur = parsed ?? { h: 0, min: 0 };
-    const total = (((cur.h * 60 + cur.min + delta) % 1440) + 1440) % 1440;
-    onChange(formatTime(Math.floor(total / 60), total % 60));
-  };
+  const circle =
+    "inline-flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors";
 
   return (
     <div ref={ref} className="relative">
-      <Trigger id={id} open={open} onClick={() => setOpen(!open)} placeholder={placeholder} icon={<Clock className="size-5" />}>
+      <Trigger id={id} open={open} onClick={toggle} placeholder={placeholder} icon={<Clock className="size-5" />}>
         {parsed ? formatTime(parsed.h, parsed.min) : ""}
       </Trigger>
       {open ? (
-        <div role="dialog" aria-label="Pilih jam" className={cn(panel, "w-[19.5rem] max-w-[calc(100vw-2rem)]")}>
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-[3px] bg-background/50 px-3 py-2">
+        <div role="dialog" aria-label="Pilih jam" className={cn(panel, "w-[17rem] max-w-[calc(100vw-2rem)] p-4")}>
+          <div className="flex items-center justify-between">
             <button
               type="button"
-              aria-label="Kurangi satu menit"
-              onClick={() => step(-1)}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] hover:bg-surface"
+              aria-label="Batal"
+              onClick={() => setOpen(false)}
+              className={cn(circle, "border border-border bg-background/60 text-foreground hover:bg-surface")}
             >
-              <Minus className="size-5" aria-hidden="true" />
+              <X className="size-5" aria-hidden="true" />
             </button>
-            <p className="font-mono text-3xl font-semibold tabular-nums tracking-wider" aria-live="polite">
-              {parsed ? formatTime(parsed.h, parsed.min) : "--:--"}
-            </p>
+            <p className="text-sm font-semibold">Jam kejadian</p>
             <button
               type="button"
-              aria-label="Tambah satu menit"
-              onClick={() => step(1)}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[3px] hover:bg-surface"
+              aria-label="Terapkan jam"
+              onClick={() => {
+                onChange(formatTime(draft.h, draft.min));
+                setOpen(false);
+              }}
+              className={cn(circle, "bg-primary text-primary-foreground hover:bg-primary/90")}
             >
-              <Plus className="size-5" aria-hidden="true" />
+              <Check className="size-5" aria-hidden="true" />
             </button>
           </div>
 
-          <p className="pb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted">Jam</p>
-          <div className="grid grid-cols-6 gap-1">
-            {HOURS.map((h) => (
-              <TimeCell key={h} label={String(h).padStart(2, "0")} on={parsed?.h === h} onClick={() => setPart("h", h)} />
-            ))}
+          <div className="relative mt-3 flex items-center justify-center gap-1" style={{ height: ITEM_H * VISIBLE_ROWS }}>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-[10px] border border-primary/35 bg-primary/15"
+              style={{ height: ITEM_H }}
+            />
+            <WheelColumn label="Jam" values={HOURS} selected={draft.h} onChange={(h) => setDraft((d) => ({ ...d, h }))} />
+            <span aria-hidden="true" className="relative z-10 pb-0.5 text-2xl font-semibold text-foreground">:</span>
+            <WheelColumn label="Menit" values={MINUTES} selected={draft.min} onChange={(min) => setDraft((d) => ({ ...d, min }))} />
           </div>
 
-          <p className="pb-1.5 pt-3 font-mono text-[11px] uppercase tracking-wider text-muted">Menit</p>
-          <div className="grid grid-cols-6 gap-1">
-            {MINUTE_STEPS.map((m) => (
-              <TimeCell key={m} label={String(m).padStart(2, "0")} on={parsed?.min === m} onClick={() => setPart("min", m)} />
-            ))}
-          </div>
-
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
-            {clearable && value ? (
+          {clearable && value ? (
+            <div className="mt-2 flex justify-center">
               <button
                 type="button"
                 className={footerBtn}
@@ -285,22 +343,10 @@ export function TimePicker({
                   setOpen(false);
                 }}
               >
-                Hapus
+                Hapus jam
               </button>
-            ) : (
-              <button
-                type="button"
-                className={footerBtn}
-                onClick={() => {
-                  const now = new Date();
-                  onChange(formatTime(now.getHours(), now.getMinutes()));
-                }}
-              >
-                Sekarang
-              </button>
-            )}
-            <button type="button" className={footerBtn} onClick={() => setOpen(false)}>Selesai</button>
-          </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
