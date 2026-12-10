@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   CardHeader,
-  cn,
   FilterChip,
   inputClass,
   SearchInput,
@@ -86,7 +85,6 @@ export function PenggunaManager() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [draftNames, setDraftNames] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "semua">("semua");
   const [newEmail, setNewEmail] = useState("");
@@ -143,53 +141,6 @@ export function PenggunaManager() {
       active = false;
     };
   }, [fetchRows]);
-
-  const handleNameSave = async (user: PenggunaRow) => {
-    const raw = draftNames[user.id] ?? user.nama;
-    const trimmed = raw.trim();
-    if (!trimmed) {
-      setError("Nama pengguna tidak boleh kosong.");
-      return;
-    }
-    if (trimmed === user.nama || user.id !== session?.userId) return;
-
-    setError(null);
-    setNotice(null);
-
-    if (!supabaseConfigured || session?.demo) {
-      setRows((prev) => prev.map((r) => (r.id === user.id ? { ...r, nama: trimmed } : r)));
-      setDraftNames((prev) => {
-        const next = { ...prev };
-        delete next[user.id];
-        return next;
-      });
-      if (session && user.id === session.userId) setSession({ ...session, nama: trimmed });
-      setNotice(`Nama pengguna diperbarui menjadi ${trimmed} (mode demo lokal).`);
-      return;
-    }
-
-    setSavingId(user.id);
-    try {
-      const sb = supabaseBrowser();
-      const { error: rpcErr } = await sb.rpc("set_pengguna_nama", {
-        target_user_id: user.id,
-        new_nama: trimmed,
-      });
-      if (rpcErr) throw new Error(rpcErr.message);
-      setRows((prev) => prev.map((r) => (r.id === user.id ? { ...r, nama: trimmed } : r)));
-      setDraftNames((prev) => {
-        const next = { ...prev };
-        delete next[user.id];
-        return next;
-      });
-      if (session && user.id === session.userId) setSession({ ...session, nama: trimmed });
-      setNotice(`Nama pengguna berhasil diubah menjadi ${trimmed}.`);
-    } catch (e) {
-      setError(friendlyError(e instanceof Error ? e.message : "Gagal mengubah nama pengguna."));
-    } finally {
-      setSavingId(null);
-    }
-  };
 
   const handleRoleChange = async (user: PenggunaRow, newRole: Role) => {
     if (user.role === newRole || roleLockReason(session, user)) return;
@@ -431,7 +382,7 @@ export function PenggunaManager() {
         <CardHeader
           eyebrow="Daftar Akun"
           title="Pengguna terdaftar dan riwayat login"
-          description="Perubahan peran langsung disimpan ke database dan dicatat pada log audit. Nama hanya dapat diubah oleh pemilik akunnya sendiri."
+          description="Perubahan peran langsung disimpan ke database dan dicatat pada log audit. Nama dan data jabatan diubah pemilik akun lewat halaman Profil."
         />
 
         {loading && rows.length === 0 ? (
@@ -457,37 +408,11 @@ export function PenggunaManager() {
                   {filtered.map((u) => {
                     const isSelf = u.id === session?.userId;
                     const lockReason = roleLockReason(session, u);
-                    const draftName = draftNames[u.id] ?? u.nama;
-                    const nameDirty = draftName.trim() !== "" && draftName.trim() !== u.nama;
                     return (
                       <TableRow key={u.id}>
                         <Td>
                           <div className="flex flex-wrap items-center gap-2">
-                            {isSelf ? (
-                            <input
-                              type="text"
-                              aria-label={`Nama untuk ${u.email ?? u.nama}`}
-                              className={cn(inputClass, "min-h-10 max-w-56 text-sm")}
-                              value={draftName}
-                              disabled={savingId === u.id}
-                              onChange={(e) => setDraftNames((prev) => ({ ...prev, [u.id]: e.target.value }))}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" && nameDirty) void handleNameSave(u);
-                              }}
-                            />
-                            ) : (
-                              <span className="py-2 text-sm font-medium text-foreground">{u.nama}</span>
-                            )}
-                            {nameDirty ? (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={savingId === u.id}
-                                onClick={() => void handleNameSave(u)}
-                              >
-                                Simpan
-                              </Button>
-                            ) : null}
+                            <span className="text-sm font-medium text-foreground">{u.nama}</span>
                             {isSelf ? <Badge tone="info">Anda</Badge> : null}
                           </div>
                           <span className="mt-1 block font-mono text-xs text-muted">{u.email ?? "—"}</span>
@@ -524,8 +449,6 @@ export function PenggunaManager() {
               {filtered.map((u) => {
                 const isSelf = u.id === session?.userId;
                 const lockReason = roleLockReason(session, u);
-                const draftName = draftNames[u.id] ?? u.nama;
-                const nameDirty = draftName.trim() !== "" && draftName.trim() !== u.nama;
                 return (
                   <li
                     key={u.id}
@@ -544,33 +467,6 @@ export function PenggunaManager() {
                     <p className="font-mono text-xs text-muted">
                       Login terakhir: <span className="text-foreground">{formatDateTime(u.last_sign_in_at)}</span>
                     </p>
-                    {isSelf ? (
-                    <div className="space-y-1">
-                      <label htmlFor={`nama-m-${u.id}`} className="block text-xs font-medium text-muted">
-                        Ubah nama
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          id={`nama-m-${u.id}`}
-                          type="text"
-                          className={inputClass}
-                          value={draftName}
-                          disabled={savingId === u.id}
-                          onChange={(e) => setDraftNames((prev) => ({ ...prev, [u.id]: e.target.value }))}
-                        />
-                        {nameDirty ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={savingId === u.id}
-                            onClick={() => void handleNameSave(u)}
-                          >
-                            Simpan
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                    ) : null}
                     <div className="space-y-1">
                       <label htmlFor={`role-m-${u.id}`} className="block text-xs font-medium text-muted">
                         Ubah peran
