@@ -109,7 +109,7 @@ export function DamagePicker({
                   "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-surface p-3 transition-colors duration-150",
                   selected
                     ? "border-primary bg-primary/12"
-                    : "border-border hover:border-foreground/35 hover:bg-[#11214e]",
+                    : "border-border hover:border-foreground/35 hover:bg-surface-elevated",
                 )}
               >
                 <input

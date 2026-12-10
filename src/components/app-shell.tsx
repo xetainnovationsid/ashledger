@@ -203,7 +203,7 @@ function SignOutButton() {
 
 function PublicChrome({ children }: { children: ReactNode }) {
   return (
-    <div data-theme="dark" className="flex min-h-screen flex-1 flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-1 flex-col bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-background/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
           <Brand />
@@ -214,17 +214,17 @@ function PublicChrome({ children }: { children: ReactNode }) {
       <main id="isi" className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
         {children}
       </main>
-      <footer className="border-t border-border bg-[#071440] px-5 py-10 text-sm text-muted sm:px-8 lg:px-10">
+      <footer className="border-t border-border bg-surface px-5 py-10 text-sm text-muted sm:px-8 lg:px-10">
         <div className="mx-auto flex max-w-[90rem] flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <p className="text-base font-semibold tracking-[-0.015em] text-foreground">Ashledger · DPKP Kota Surabaya</p>
             <p className="text-xs text-muted sm:text-sm">Assessing loss with accuracy and care.</p>
           </div>
           <nav aria-label="Informasi" className="flex flex-wrap gap-x-7 gap-y-2 text-sm sm:text-base">
-            <Link href="/metodologi" className="transition-colors hover:text-[#fde047]">Metodologi</Link>
-            <Link href="/panduan" className="transition-colors hover:text-[#fde047]">Panduan petugas</Link>
-            <Link href="/kamus-data" className="transition-colors hover:text-[#fde047]">Kamus data</Link>
-            <Link href="/kondisi-saat-ini" className="transition-colors hover:text-[#fde047]">Kondisi saat ini</Link>
+            <Link href="/metodologi" className="transition-colors hover:text-notice-fg">Metodologi</Link>
+            <Link href="/panduan" className="transition-colors hover:text-notice-fg">Panduan petugas</Link>
+            <Link href="/kamus-data" className="transition-colors hover:text-notice-fg">Kamus data</Link>
+            <Link href="/kondisi-saat-ini" className="transition-colors hover:text-notice-fg">Kondisi saat ini</Link>
           </nav>
         </div>
       </footer>

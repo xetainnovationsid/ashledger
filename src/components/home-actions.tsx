@@ -7,9 +7,9 @@ import { can, ROLE_LABEL } from "@/lib/auth/permissions";
 import { useSession } from "@/lib/auth/session";
 
 const onDarkPrimary =
-  "inline-flex min-h-12 items-center justify-center gap-2 bg-[#facc15] px-6 text-base font-semibold text-[#071440] transition-colors duration-150 hover:bg-[#fde047]";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97]";
 const onDarkSecondary =
-  "inline-flex min-h-12 items-center justify-center gap-2 border border-border bg-surface px-6 text-base font-medium text-foreground transition-colors duration-150 hover:border-foreground/50 hover:bg-[#143088]";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-surface-elevated px-6 text-base font-semibold text-foreground transition-[filter,transform] duration-150 hover:brightness-95 active:scale-[0.97] dark:hover:brightness-125";
 
 /** Shortcuts on the home page that match the signed-in role. */
 export function HomeActions({
@@ -47,7 +47,7 @@ export function HomeActions({
           Masuk sebagai <strong className={cn("font-semibold", dark ? "text-white" : "text-foreground")}>{session.nama}</strong>
         </span>
         {dark ? (
-          <span className="inline-flex items-center rounded-md border border-[#facc15]/40 bg-[#facc15]/15 px-2 py-0.5 text-xs font-medium text-[#fde047]">
+          <span className="inline-flex items-center rounded-md border border-accent-gold/40 bg-accent-gold/15 px-2 py-0.5 text-xs font-medium text-notice-fg">
             {ROLE_LABEL[role]}
           </span>
         ) : (

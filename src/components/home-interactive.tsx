@@ -94,7 +94,7 @@ export function HomeHero({
           </span>
           <span className="block overflow-hidden pb-1">
             <motion.span
-              className="block text-[#fde047]"
+              className="block text-notice-fg"
               initial={{ y: "100%", opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.08, ease: LEDGER_EASE }}
@@ -128,7 +128,7 @@ export function HomeHero({
             </p>
             <Link
               href="/kondisi-saat-ini"
-              className="group inline-flex items-center gap-1 font-mono text-xs font-medium text-primary hover:text-[#fde047]"
+              className="group inline-flex items-center gap-1 font-mono text-xs font-medium text-primary hover:text-notice-fg"
             >
               <span>Rincian</span>
               <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
@@ -237,14 +237,14 @@ export function ValuationSheet() {
                   onClick={() => setIncludeContents(tab.value)}
                   className={cn(
                     "relative min-h-11 px-4 text-sm font-medium transition-colors",
-                    active ? "bg-[#143088] text-foreground" : "text-muted hover:text-foreground",
+                    active ? "bg-surface-elevated text-foreground" : "text-muted hover:text-foreground",
                   )}
                 >
                   {active ? (
                     <motion.span
                       layoutId="calc-mode-line"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#facc15]"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-accent-gold"
                     />
                   ) : null}
                   {tab.label}
@@ -294,7 +294,7 @@ export function ValuationSheet() {
                 </div>
                 <div>
                   <dt className="text-xs text-muted">Diselamatkan</dt>
-                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#fde047] sm:text-base">
+                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-notice-fg sm:text-base">
                     <SpringNumber value={totalSelamat.tengah} format={formatRupiahRingkas} />
                   </dd>
                 </div>
@@ -303,19 +303,19 @@ export function ValuationSheet() {
 
             {/* Full-width proportion ruler */}
             <div className="space-y-2">
-              <div className="relative h-3 w-full bg-[#091b54]">
+              <div className="relative h-3 w-full bg-background">
                 <motion.div
-                  className="absolute inset-y-0 left-0 bg-[#7ca4ff]/35"
+                  className="absolute inset-y-0 left-0 bg-primary/35"
                   animate={{ width: `${minPct}%` }}
                   transition={{ type: "spring", stiffness: 260, damping: 28 }}
                 />
                 <motion.div
-                  className="absolute inset-y-0 bg-[#facc15]/55"
+                  className="absolute inset-y-0 bg-accent-gold/55"
                   animate={{ left: `${minPct}%`, width: `${Math.max(2, maxPct - minPct)}%` }}
                   transition={{ type: "spring", stiffness: 260, damping: 28 }}
                 />
                 <motion.div
-                  className="absolute -top-1 -bottom-1 w-[3px] -translate-x-1/2 bg-[#facc15]"
+                  className="absolute -top-1 -bottom-1 w-[3px] -translate-x-1/2 bg-accent-gold"
                   animate={{ left: `${midPct}%` }}
                   transition={{ type: "spring", stiffness: 320, damping: 28 }}
                 />
@@ -348,7 +348,7 @@ export function ValuationSheet() {
           </div>
 
           {/* 3-column precision controls */}
-          <div className="bg-[#0b2060]">
+          <div className="bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-6 py-3 sm:px-7">
               <span className="text-xs font-semibold text-muted">
                 Parameter Masukan
@@ -373,14 +373,14 @@ export function ValuationSheet() {
                       }}
                       className={cn(
                         "relative min-h-13 px-3.5 py-2.5 text-left transition-colors",
-                        active ? "bg-[#163699] text-foreground" : "bg-[#091b54]/70 text-muted hover:text-foreground",
+                        active ? "bg-surface-elevated text-foreground" : "bg-background/70 text-muted hover:text-foreground",
                       )}
                     >
                       {active ? (
                         <motion.span
                           layoutId="sheet-band-bar"
                           transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                          className="absolute inset-y-0 left-0 w-[3px] bg-[#facc15]"
+                          className="absolute inset-y-0 left-0 w-[3px] bg-accent-gold"
                         />
                       ) : null}
                       <span className="block text-sm font-semibold text-foreground">{TINGKAT_LABEL[t]}</span>
@@ -433,8 +433,8 @@ export function ValuationSheet() {
                         className={cn(
                           "min-h-10 font-mono text-xs font-medium transition-colors",
                           active
-                            ? "bg-[#facc15] text-[#071440]"
-                            : "bg-[#091b54]/70 text-muted hover:text-foreground",
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-background/70 text-muted hover:text-foreground",
                         )}
                       >
                         {item.label}
@@ -461,8 +461,8 @@ export function ValuationSheet() {
                           className={cn(
                             "flex min-h-10 w-full items-center justify-between gap-2 px-3.5 text-left text-xs transition-colors sm:text-sm",
                             active
-                              ? "bg-[#163699] font-semibold text-foreground"
-                              : "bg-[#091b54]/70 text-muted hover:text-foreground",
+                              ? "bg-surface-elevated font-semibold text-foreground"
+                              : "bg-background/70 text-muted hover:text-foreground",
                           )}
                         >
                           <span className="truncate">{h.kelas}</span>
@@ -480,7 +480,7 @@ export function ValuationSheet() {
                     PERSEN MANUAL DALAM PITA
                   </label>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold tabular-nums text-[#fde047]">{pct(band.tengah)}</span>
+                    <span className="font-mono font-semibold tabular-nums text-notice-fg">{pct(band.tengah)}</span>
                     {activeManualBp !== null ? (
                       <button
                         type="button"
@@ -509,9 +509,9 @@ export function ValuationSheet() {
 
           {/* Open formula trace bar */}
           {building.rincian[0] ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#071440] px-6 py-4 font-mono text-xs text-muted sm:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-6 py-4 font-mono text-xs text-muted sm:px-8">
               <span>Rumus bangunan: {building.rincian[0].rumus}</span>
-              <Link href="/metodologi" className="font-medium text-primary hover:text-[#fde047]">
+              <Link href="/metodologi" className="font-medium text-primary hover:text-notice-fg">
                 Buka seluruh rumus →
               </Link>
             </div>
@@ -545,7 +545,7 @@ function SystemDiagram({ index }: { index: number }) {
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5 sm:px-8">
           <div className="flex items-center gap-2.5 font-mono text-xs font-medium text-foreground sm:text-sm">
             {offlineMode ? (
-              <WifiOff className="size-4 text-[#fde047]" aria-hidden="true" />
+              <WifiOff className="size-4 text-notice-fg" aria-hidden="true" />
             ) : (
               <Wifi className="size-4 text-primary" aria-hidden="true" />
             )}
@@ -554,7 +554,7 @@ function SystemDiagram({ index }: { index: number }) {
           <button
             type="button"
             onClick={() => setOfflineMode((v) => !v)}
-            className="min-h-9 border border-border bg-background px-3.5 font-mono text-xs font-medium text-foreground transition-colors hover:border-[#facc15]"
+            className="min-h-9 border border-border bg-background px-3.5 font-mono text-xs font-medium text-foreground transition-colors hover:border-accent-gold"
           >
             {offlineMode ? "Simulasikan sinyal pulih" : "Simulasikan tanpa sinyal"}
           </button>
@@ -563,7 +563,7 @@ function SystemDiagram({ index }: { index: number }) {
         {/* 3-node live data flow diagram */}
         <div className="flex flex-1 flex-col justify-center gap-8 p-6 sm:p-8 lg:p-10">
           <div className="grid items-stretch gap-4 sm:grid-cols-3">
-            <div className="border border-primary/50 bg-[#091b54] p-5">
+            <div className="border border-primary/50 bg-background p-5">
               <p className="font-mono text-xs text-primary">01 · PERANGKAT</p>
               <p className="mt-2 text-base font-semibold text-foreground">IndexedDB (Dexie)</p>
               <p className="mt-1.5 text-sm text-muted">
@@ -573,10 +573,10 @@ function SystemDiagram({ index }: { index: number }) {
             <div
               className={cn(
                 "border p-5 transition-colors",
-                offlineMode ? "border-[#facc15] bg-[#292007]/60" : "border-primary/50 bg-[#091b54]",
+                offlineMode ? "border-accent-gold bg-notice-bg" : "border-primary/50 bg-background",
               )}
             >
-              <p className={cn("font-mono text-xs", offlineMode ? "text-[#fde047]" : "text-primary")}>
+              <p className={cn("font-mono text-xs", offlineMode ? "text-notice-fg" : "text-primary")}>
                 02 · ANTREAN OUTBOX
               </p>
               <p className="mt-2 text-base font-semibold text-foreground">
@@ -591,7 +591,7 @@ function SystemDiagram({ index }: { index: number }) {
             <div
               className={cn(
                 "border p-5 transition-colors",
-                offlineMode ? "border-border bg-[#091b54]/40 opacity-65" : "border-primary bg-[#143088]",
+                offlineMode ? "border-border bg-background/40 opacity-65" : "border-primary bg-surface-elevated",
               )}
             >
               <p className="font-mono text-xs text-primary">03 · SERVER DPKP</p>
@@ -604,7 +604,7 @@ function SystemDiagram({ index }: { index: number }) {
 
           <div className="grid grid-cols-2 divide-x divide-y divide-border border border-border font-mono text-xs sm:grid-cols-4 sm:divide-y-0">
             {["1. Kejadian", "2. Aset terdampak", "3. Tingkat kerusakan", "4. Hasil & basis"].map((step) => (
-              <div key={step} className="bg-[#091b54]/60 px-3 py-3 text-center text-muted">
+              <div key={step} className="bg-background/60 px-3 py-3 text-center text-muted">
                 {step}
               </div>
             ))}
@@ -622,7 +622,7 @@ function SystemDiagram({ index }: { index: number }) {
           <span className="font-mono text-xs font-medium text-foreground sm:text-sm">
             SPEKTRUM 5 PITA KERUSAKAN NYATA
           </span>
-          <span className="font-mono text-xs text-[#fde047]">0% sampai 100%</span>
+          <span className="font-mono text-xs text-notice-fg">0% sampai 100%</span>
         </div>
 
         {/* Real 5-band spectrum from active reference data */}
@@ -642,19 +642,19 @@ function SystemDiagram({ index }: { index: number }) {
                   onClick={() => setSelectedBand(t)}
                   className={cn(
                     "grid w-full grid-cols-12 items-center gap-3 px-4 py-3.5 text-left transition-colors",
-                    isSelected ? "bg-[#163699]" : "bg-[#091b54]/65 hover:bg-[#112872]",
+                    isSelected ? "bg-surface-elevated" : "bg-background/65 hover:bg-surface-elevated",
                   )}
                 >
                   <span className="col-span-4 text-sm font-semibold text-foreground sm:col-span-3">
                     {TINGKAT_LABEL[t]}
                   </span>
                   <div className="col-span-5 sm:col-span-6">
-                    <div className="relative h-2.5 w-full bg-[#071440]">
+                    <div className="relative h-2.5 w-full bg-surface">
                       <div
                         style={{ left: `${minP}%`, width: `${Math.max(1.5, maxP - minP)}%` }}
                         className={cn(
                           "absolute inset-y-0",
-                          isSelected ? "bg-[#facc15]/65" : "bg-[#7ca4ff]/55",
+                          isSelected ? "bg-accent-gold/65" : "bg-primary/55",
                         )}
                       />
                       <span
@@ -674,7 +674,7 @@ function SystemDiagram({ index }: { index: number }) {
           {activeMeta ? (
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-4 text-sm">
               <p className="text-foreground">
-                <strong className="font-semibold text-[#fde047]">{TINGKAT_LABEL[selectedBand]}:</strong>{" "}
+                <strong className="font-semibold text-notice-fg">{TINGKAT_LABEL[selectedBand]}:</strong>{" "}
                 <span className="text-muted">{activeMeta.deskripsi}</span>
               </p>
               <span className="font-mono text-xs text-primary">
@@ -705,8 +705,8 @@ function SystemDiagram({ index }: { index: number }) {
               Tidak membedakan apakah komponen memang tidak mengalami kerusakan atau belum sempat didata di lapangan.
             </p>
           </div>
-          <div className="flex flex-col justify-center bg-[#122d82] p-6 sm:p-8 lg:p-10">
-            <p className="font-mono text-xs text-[#fde047]">KEPUTUSAN EKSPLISIT ASHLEDGER</p>
+          <div className="flex flex-col justify-center bg-surface-elevated p-6 sm:p-8 lg:p-10">
+            <p className="font-mono text-xs text-notice-fg">KEPUTUSAN EKSPLISIT ASHLEDGER</p>
             <p className="mt-4 font-mono text-2xl font-semibold text-foreground sm:text-3xl">TIDAK DITAKSIR</p>
             <p className="mt-4 text-sm leading-relaxed text-foreground/90 sm:text-base">
               Wajib disertai alasan tertulis, dipisahkan dari total kerugian, dan tidak pernah dianggap nol di rekap.
@@ -714,10 +714,10 @@ function SystemDiagram({ index }: { index: number }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 divide-x divide-y divide-border bg-[#091b54] text-xs font-medium text-foreground sm:grid-cols-4 sm:divide-y-0 sm:text-sm">
+        <div className="grid grid-cols-2 divide-x divide-y divide-border bg-background text-xs font-medium text-foreground sm:grid-cols-4 sm:divide-y-0 sm:text-sm">
           {["Jam kejadian", "Koordinat", "Luas terdampak", "Penyebab / alasan"].map((label) => (
             <span key={label} className="inline-flex items-center gap-2 px-4 py-4">
-              <Check className="size-4 shrink-0 text-[#fde047]" aria-hidden="true" />
+              <Check className="size-4 shrink-0 text-notice-fg" aria-hidden="true" />
               <span className="truncate">{label}</span>
             </span>
           ))}
@@ -732,7 +732,7 @@ function SystemDiagram({ index }: { index: number }) {
         <span className="font-mono text-xs font-medium text-foreground sm:text-sm">
           MESIN STATUS &amp; PEMISAHAN PERAN DATABASE
         </span>
-        <span className="font-mono text-xs text-[#fde047]">PENILAI ≠ VALIDATOR</span>
+        <span className="font-mono text-xs text-notice-fg">PENILAI ≠ VALIDATOR</span>
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-8 p-6 sm:p-8 lg:p-10">
@@ -748,17 +748,17 @@ function SystemDiagram({ index }: { index: number }) {
               key={s.kode}
               className={cn(
                 "border p-4",
-                s.locked ? "border-[#facc15] bg-[#facc15] text-[#071440]" : "border-border bg-[#091b54]",
+                s.locked ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
               )}
             >
-              <span className={cn("font-mono text-xs", s.locked ? "text-[#071440]/75" : "text-primary")}>
+              <span className={cn("font-mono text-xs", s.locked ? "text-primary-foreground/75" : "text-primary")}>
                 {s.kode}
               </span>
               <p className="mt-1.5 flex items-center gap-1.5 text-base font-semibold">
                 {s.locked ? <Lock className="size-4" aria-hidden="true" /> : null}
                 <span>{s.nama}</span>
               </p>
-              <p className={cn("mt-1 font-mono text-xs", s.locked ? "text-[#071440]/80" : "text-muted")}>
+              <p className={cn("mt-1 font-mono text-xs", s.locked ? "text-primary-foreground/80" : "text-muted")}>
                 {s.peran}
               </p>
             </div>
@@ -847,7 +847,7 @@ export function SystemStory({ chapters }: { chapters: StoryChapter[] }) {
                   <div aria-hidden="true" className="absolute top-1 bottom-1 left-0 w-[2px] bg-border">
                     <motion.div
                       style={{ scaleY: smoothProgress }}
-                      className="h-full w-full origin-top bg-[#facc15] will-change-transform"
+                      className="h-full w-full origin-top bg-accent-gold will-change-transform"
                     />
                   </div>
 
@@ -865,7 +865,7 @@ export function SystemStory({ chapters }: { chapters: StoryChapter[] }) {
                             <span
                               className={cn(
                                 "font-mono text-xs tabular-nums transition-colors",
-                                isCurrent ? "font-semibold text-[#fde047]" : "text-muted group-hover:text-foreground",
+                                isCurrent ? "font-semibold text-notice-fg" : "text-muted group-hover:text-foreground",
                               )}
                             >
                               {c.kode}
@@ -894,7 +894,7 @@ export function SystemStory({ chapters }: { chapters: StoryChapter[] }) {
                                 <p className="pt-1.5 pb-2 text-sm leading-relaxed text-muted">{c.isi}</p>
                                 <Link
                                   href={c.href}
-                                  className="group inline-flex min-h-9 items-center gap-1 font-mono text-xs font-semibold text-[#fde047]"
+                                  className="group inline-flex min-h-9 items-center gap-1 font-mono text-xs font-semibold text-notice-fg"
                                 >
                                   <span>{c.tautan}</span>
                                   <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
@@ -952,14 +952,14 @@ export function SystemStory({ chapters }: { chapters: StoryChapter[] }) {
                 onClick={() => setActive(idx)}
                 className={cn(
                   "relative min-h-12 px-3.5 text-left text-sm font-medium transition-colors",
-                  isCurrent ? "bg-[#163699] text-foreground" : "text-muted hover:text-foreground",
+                  isCurrent ? "bg-surface-elevated text-foreground" : "text-muted hover:text-foreground",
                 )}
               >
                 {isCurrent ? (
                   <motion.span
                     layoutId="mobile-story-line"
                     transition={{ type: "spring", stiffness: 400, damping: 34 }}
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[#facc15]"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-accent-gold"
                   />
                 ) : null}
                 <span className="font-mono text-xs text-primary">{c.kode}</span>{" "}
@@ -983,7 +983,7 @@ export function SystemStory({ chapters }: { chapters: StoryChapter[] }) {
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{chapter.isi}</p>
               <Link
                 href={chapter.href}
-                className="mt-2 inline-flex min-h-10 items-center gap-1 font-mono text-xs font-semibold text-[#fde047]"
+                className="mt-2 inline-flex min-h-10 items-center gap-1 font-mono text-xs font-semibold text-notice-fg"
               >
                 <span>{chapter.tautan}</span>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -1065,7 +1065,7 @@ export function BaselineChartSection({
           </div>
           <Link
             href="/kondisi-saat-ini"
-            className="group inline-flex min-h-10 items-center gap-1 font-mono text-xs font-semibold text-primary hover:text-[#fde047]"
+            className="group inline-flex min-h-10 items-center gap-1 font-mono text-xs font-semibold text-primary hover:text-notice-fg"
           >
             <span>Buka statistik lengkap ({jumlahBulan} bulan)</span>
             <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
@@ -1084,7 +1084,7 @@ export function BaselineChartSection({
                 )}
               </div>
               <p className="text-sm text-muted sm:text-base">
-                <span className="font-mono font-semibold tabular-nums text-[#fde047]">
+                <span className="font-mono font-semibold tabular-nums text-notice-fg">
                   {formatRupiah(active.taksiran)}
                 </span>{" "}
                 · {formatNumber(active.kejadian)} kejadian · {formatNumber(active.luasBangunan)} m²
@@ -1092,11 +1092,11 @@ export function BaselineChartSection({
             </div>
             <div className="flex flex-wrap items-center gap-5 font-mono text-xs text-muted">
               <span className="inline-flex items-center gap-2">
-                <span className="size-2.5 bg-[#facc15]" aria-hidden="true" />
+                <span className="size-2.5 bg-accent-gold" aria-hidden="true" />
                 Kelipatan Rp500 rb
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="size-2.5 bg-[#7ca4ff]" aria-hidden="true" />
+                <span className="size-2.5 bg-primary" aria-hidden="true" />
                 Non-kelipatan
               </span>
             </div>
@@ -1134,7 +1134,7 @@ export function BaselineChartSection({
                       style={{ height: `${heightPct}%` }}
                       className={cn(
                         "w-full origin-bottom transition-opacity duration-150",
-                        m.bulat500rb ? "bg-[#facc15]" : "bg-[#7ca4ff]",
+                        m.bulat500rb ? "bg-accent-gold" : "bg-primary",
                         isSelected ? "opacity-100" : "opacity-45 group-hover:opacity-85",
                       )}
                     />
@@ -1211,7 +1211,7 @@ export function EditorialDirectory() {
                 <span className="col-span-10 col-start-3 text-sm leading-relaxed text-muted sm:col-span-6 sm:col-start-auto sm:text-base">
                   {item.isi}
                 </span>
-                <span className="col-span-1 flex justify-end text-muted transition-colors group-hover:text-[#fde047]">
+                <span className="col-span-1 flex justify-end text-muted transition-colors group-hover:text-notice-fg">
                   <ArrowUpRight
                     className="size-5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     aria-hidden="true"
