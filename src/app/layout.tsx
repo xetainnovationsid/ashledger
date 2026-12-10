@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "Assessing loss with accuracy and care. Penilaian dampak kebakaran yang terstandar dan dapat dipertanggungjawabkan.",
 };
 
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f2f3f8" }, { media: "(prefers-color-scheme: dark)", color: "#060b20" }], width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#071440", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

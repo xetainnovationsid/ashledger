@@ -9,90 +9,38 @@
  * Brand colors are kept: Surabaya cobalt is the accent, gold is used only as a small highlight.
  */
 
-/* ---- Light appearance (default) ---- */
+/* ---- Brand palette (Xeta design system): deep navy surfaces, periwinkle accent, yellow highlight ---- */
 :root {
-  color-scheme: light dark;
-  --background: #f2f3f8; /* grouped background */
-  --surface: #ffffff; /* cards, grouped rows */
-  --surface-elevated: #eceef6; /* hover / pressed fill, secondary fill */
-  --foreground: #14161f; /* label */
-  --muted: #596078; /* secondary label (>= 4.5:1 on surface and background) */
-  --border: #d9dcea; /* separator */
-  --primary: #1c47c8; /* accent */
-  --primary-foreground: #ffffff;
-  --notice-bg: #fff3d1;
-  --notice-fg: #6b4300;
-  --success-bg: #def5e5;
-  --success-fg: #0f5f2a;
-  --danger: #c4231b;
-  --danger-foreground: #ffffff;
-  --danger-bg: #fde4e1;
-  --accent-gold: #b87700;
-  --material: rgba(255, 255, 255, 0.72);
-  --shadow-card: 0 1px 2px rgba(20, 30, 70, 0.05), 0 0 0 0.5px rgba(20, 30, 70, 0.04);
-  --shadow-float: 0 10px 30px rgba(20, 30, 70, 0.16), 0 0 0 0.5px rgba(20, 30, 70, 0.08);
-  --sidebar-bg: rgba(255, 255, 255, 0.72);
-}
-
-/* ---- Dark appearance ---- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #060b20;
-    --surface: #0f1936;
-    --surface-elevated: #18254d;
-    --foreground: #f4f6ff;
-    --muted: #a9b5d8;
-    --border: #25346a;
-    --primary: #7ca4ff;
-    --primary-foreground: #05103a;
-    --notice-bg: #2a2108;
-    --notice-fg: #ffd666;
-    --success-bg: #0b2a20;
-    --success-fg: #6ee7b7;
-    --danger: #ff7b72;
-    --danger-foreground: #3a0b08;
-    --danger-bg: #3a1513;
-    --accent-gold: #facc15;
-    --material: rgba(15, 25, 54, 0.7);
-    --shadow-card: none;
-    --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(140, 173, 255, 0.18);
-    --sidebar-bg: rgba(15, 25, 54, 0.72);
-  }
-}
-
-/* Public pages (home, sign-in) keep their dark presentation in every system appearance. */
-[data-theme="dark"] {
   color-scheme: dark;
-  --background: #091b54;
-  --surface: #0f266e;
-  --surface-elevated: #142f82;
+  --background: #091b54; /* brand background */
+  --surface: #0f266e; /* cards, grouped rows */
+  --surface-elevated: #17338a; /* hover / pressed fill, secondary fill */
   --foreground: #f4f6fc;
   --muted: #b3c4eb;
   --border: #254396;
-  --primary: #7ca4ff;
+  --primary: #7ca4ff; /* brand primary */
   --primary-foreground: #071440;
   --notice-bg: #292007;
   --notice-fg: #fde047;
   --success-bg: #082d26;
-  --success-fg: #6ee7b7;
-  --danger: #ff7b72;
+  --success-fg: #4ade80;
+  --danger: #f87171;
   --danger-foreground: #3a0b08;
   --danger-bg: #3a1513;
-  --accent-gold: #facc15;
-  --material: rgba(9, 27, 84, 0.72);
-  --shadow-card: none;
-  --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.5);
-  --sidebar-bg: rgba(7, 20, 64, 0.8);
+  --accent-gold: #facc15; /* brand accent */
+  --material: rgba(7, 20, 64, 0.78); /* header navy, translucent */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 6px 18px rgba(2, 8, 30, 0.28);
+  --shadow-float: 0 14px 34px rgba(2, 8, 30, 0.55), 0 0 0 0.5px rgba(124, 164, 255, 0.2);
+  --sidebar-bg: rgba(7, 20, 64, 0.88);
+}
+
+/* Kept for explicit scoping; identical to the root palette. */
+[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* ---- Increased contrast ---- */
 @media (prefers-contrast: more) {
-  :root {
-    --border: #8f95ad;
-    --muted: #3d4358;
-  }
-}
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
     --border: #7886c0;
     --muted: #d3dcf5;

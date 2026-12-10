@@ -14,17 +14,8 @@ function block(marker: string): string {
 }
 
 const appearances: Record<string, string> = {
-  light: block(":root {"),
-  dark: "",
-  "public (forced dark)": block('[data-theme="dark"] {'),
+  "brand palette": block(":root {"),
 };
-
-// The dark media block nests one level deeper; take everything up to the inner closing brace.
-{
-  const m = css.indexOf("@media (prefers-color-scheme: dark) {");
-  const inner = css.indexOf("{", css.indexOf(":root", m));
-  appearances.dark = css.slice(inner, css.indexOf("}", inner));
-}
 
 const tokenIn = (scope: string, name: string) => {
   const line = appearances[scope].split("\n").find((l) => l.trim().startsWith(`--${name}:`));
