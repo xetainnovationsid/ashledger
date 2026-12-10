@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { Bootstrap } from "@/components/bootstrap";
-import { MotionProvider, ScrollProgress } from "@/components/motion";
+import { AppShell } from "@/components/app-shell";
+import { MotionProvider } from "@/components/motion";
 import { OfflineBanner, PwaRegister } from "@/components/pwa";
-import { UserMenu } from "@/components/user-menu";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -34,36 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Bootstrap />
           <PwaRegister />
           <OfflineBanner />
-          <header className="sticky top-0 z-40 border-b border-border bg-background/92 backdrop-blur-md">
-            <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
-              <Link href="/" className="group inline-flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex size-9 items-center justify-center bg-[#facc15] text-[#071440] transition-colors duration-150 group-hover:bg-[#fde047]"
-                >
-                  <Image src="/logo-mark.png" alt="" width={26} height={26} className="size-6.5 object-contain" priority />
-                </span>
-                <span className="text-lg font-semibold tracking-[-0.025em] text-foreground">Ashledger</span>
-              </Link>
-              <UserMenu />
-            </div>
-            <ScrollProgress />
-          </header>
-          <main id="isi" className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-8 sm:px-8 sm:py-12 lg:px-10">{children}</main>
-          <footer className="border-t border-border bg-[#071440] px-5 py-10 text-sm text-muted sm:px-8 lg:px-10">
-            <div className="mx-auto flex max-w-[90rem] flex-col justify-between gap-6 sm:flex-row sm:items-center">
-              <div className="space-y-1">
-                <p className="text-base font-semibold tracking-[-0.015em] text-foreground">Ashledger · DPKP Kota Surabaya</p>
-                <p className="text-xs text-muted sm:text-sm">Assessing loss with accuracy and care.</p>
-              </div>
-              <nav aria-label="Informasi" className="flex flex-wrap gap-x-7 gap-y-2 text-sm sm:text-base">
-                <Link href="/metodologi" className="transition-colors hover:text-[#fde047]">Metodologi</Link>
-                <Link href="/panduan" className="transition-colors hover:text-[#fde047]">Panduan petugas</Link>
-                <Link href="/kamus-data" className="transition-colors hover:text-[#fde047]">Kamus data</Link>
-                <Link href="/kondisi-saat-ini" className="transition-colors hover:text-[#fde047]">Kondisi saat ini</Link>
-              </nav>
-            </div>
-          </footer>
+          <AppShell>{children}</AppShell>
         </MotionProvider>
       </body>
     </html>
