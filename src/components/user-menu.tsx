@@ -8,9 +8,8 @@ import { useEffect, useState } from "react";
 import { LEDGER_EASE } from "@/components/motion";
 import { SyncStatus } from "@/components/sync-status";
 import { Button, buttonClass, cn } from "@/components/ui";
-import { can, ROLE_LABEL } from "@/lib/auth/permissions";
+import { ROLE_LABEL } from "@/lib/auth/permissions";
 import { clearSession, useSession } from "@/lib/auth/session";
-import type { Role } from "@/lib/calc/status";
 
 function NavItem({
   href,
@@ -55,14 +54,10 @@ function NavItem({
 }
 
 function NavLinks({
-  role,
-  signedIn,
   pathname,
   desktop = false,
   onNavigate,
 }: {
-  role: Role | undefined;
-  signedIn: boolean;
   pathname: string;
   desktop?: boolean;
   onNavigate?: () => void;
@@ -70,31 +65,10 @@ function NavLinks({
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
     <>
-      {signedIn ? <NavItem href="/kejadian" active={isActive("/kejadian")} desktop={desktop} onNavigate={onNavigate}>Kejadian</NavItem> : null}
-      {can(role, "validasi.tinjau") ? <NavItem href="/validasi" active={isActive("/validasi")} desktop={desktop} onNavigate={onNavigate}>Validasi</NavItem> : null}
-      {can(role, "dashboard.lihat") ? <NavItem href="/dashboard" active={isActive("/dashboard")} desktop={desktop} onNavigate={onNavigate}>Rekap</NavItem> : null}
-      {can(role, "dashboard.lihat") ? <NavItem href="/kualitas-data" active={isActive("/kualitas-data")} desktop={desktop} onNavigate={onNavigate}>Kualitas data</NavItem> : null}
-      {can(role, "audit.lihat") ? <NavItem href="/audit" active={isActive("/audit")} desktop={desktop} onNavigate={onNavigate}>Riwayat</NavItem> : null}
-      {can(role, "referensi.ubah") ? <NavItem href="/admin/referensi" active={isActive("/admin/referensi")} desktop={desktop} onNavigate={onNavigate}>Referensi</NavItem> : null}
-      {can(role, "pengguna.kelola") ? <NavItem href="/admin/pengguna" active={isActive("/admin/pengguna")} desktop={desktop} onNavigate={onNavigate}>Pengguna</NavItem> : null}
       <NavItem href="/kondisi-saat-ini" active={isActive("/kondisi-saat-ini")} desktop={desktop} onNavigate={onNavigate}>Kondisi Saat Ini</NavItem>
-      {!signedIn ? (
-        <>
-          <NavItem href="/metodologi" active={isActive("/metodologi")} desktop={desktop} onNavigate={onNavigate}>Metodologi</NavItem>
-          <NavItem href="/panduan" active={isActive("/panduan")} desktop={desktop} onNavigate={onNavigate}>Panduan</NavItem>
-          <NavItem href="/kamus-data" active={isActive("/kamus-data")} desktop={desktop} onNavigate={onNavigate}>Kamus Data</NavItem>
-        </>
-      ) : null}
-      {signedIn && !desktop ? (
-        <div className="mt-2 border-t border-border/70 pt-2">
-          <p className="px-3.5 pb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-            Dokumentasi
-          </p>
-          <NavItem href="/panduan" active={isActive("/panduan")} onNavigate={onNavigate}>Panduan Petugas</NavItem>
-          <NavItem href="/metodologi" active={isActive("/metodologi")} onNavigate={onNavigate}>Metodologi</NavItem>
-          <NavItem href="/kamus-data" active={isActive("/kamus-data")} onNavigate={onNavigate}>Kamus Data</NavItem>
-        </div>
-      ) : null}
+      <NavItem href="/metodologi" active={isActive("/metodologi")} desktop={desktop} onNavigate={onNavigate}>Metodologi</NavItem>
+      <NavItem href="/panduan" active={isActive("/panduan")} desktop={desktop} onNavigate={onNavigate}>Panduan</NavItem>
+      <NavItem href="/kamus-data" active={isActive("/kamus-data")} desktop={desktop} onNavigate={onNavigate}>Kamus Data</NavItem>
     </>
   );
 }
@@ -109,7 +83,6 @@ export function UserMenu() {
   const [openPath, setOpenPath] = useState<string | null>(null);
   const mobileOpen = openPath === pathname;
   const { session, ready } = useSession();
-  const role = session?.role;
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -127,7 +100,7 @@ export function UserMenu() {
     <>
       {/* Desktop navigation */}
       <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">
-        <NavLinks role={role} signedIn={!!session} pathname={pathname} desktop />
+        <NavLinks pathname={pathname} desktop />
         {ready && session ? (
           <div className="ml-2 flex shrink-0 items-center gap-2.5 border-l border-border pl-3">
             <SyncStatus />
@@ -206,7 +179,7 @@ export function UserMenu() {
               className="fixed inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-surface px-4 pt-3 pb-5 shadow-xl lg:hidden"
             >
               <div className="mx-auto max-w-[90rem] space-y-1">
-                <NavLinks role={role} signedIn={!!session} pathname={pathname} onNavigate={close} />
+                <NavLinks pathname={pathname} onNavigate={close} />
                 {ready && session ? (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5">
                     <div className="flex items-center gap-2.5">
