@@ -21,6 +21,9 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const CONFIRM_WORD = "NONAKTIFKAN";
 
 function friendlyError(message: string): string {
+  if (/does not exist|could not find the function|schema cache/i.test(message)) {
+    return "Database belum diperbarui untuk fitur profil. Minta System Admin menjalankan migration 20261210000400_profil_pengguna.sql di Supabase, lalu muat ulang halaman ini.";
+  }
   if (message.includes("system_admin_terakhir")) return "Anda satu-satunya Pimpinan/System Admin aktif. Tunjuk pengguna lain terlebih dahulu sebelum menonaktifkan akun ini.";
   if (message.includes("nama_wajib")) return "Nama tidak boleh kosong.";
   if (message.includes("nama_terlalu_panjang")) return "Nama maksimal 120 karakter.";
