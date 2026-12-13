@@ -71,7 +71,7 @@ export interface ReportModel {
   verifikasi: ReportVerifikasi | null;
 }
 
-export const METODOLOGI_SINGKAT = [
+const METODOLOGI_UMUM = [
   "Nilai bangunan = luas terdampak × harga satuan per m² × persentase kerusakan × faktor depresiasi umur.",
   "Nilai isi bangunan, kendaraan, mesin, dan stok = jumlah × nilai pasar per unit × persentase kerusakan, dijumlahkan per item.",
   "Kerusakan dinyatakan dalam pita persentase menurut data referensi. Nilai tengah pita dipakai bila petugas tidak mengisi persentase sendiri; bila diisi, persentase itu menjadi nilai tengah dan batas pita tetap menjadi minimum dan maksimum.",
@@ -80,7 +80,17 @@ export const METODOLOGI_SINGKAT = [
   "Kerugian tidak langsung (misalnya gangguan usaha) hanya dicatat sebagai keterangan dan tidak dihitung dalam angka mana pun.",
   "Komponen yang sengaja tidak ditaksir dicatat bersama alasannya dan tidak dihitung sebagai nol.",
   "Nilai final ditetapkan validator yang berbeda dari penilai; validator dan tanggal validasi dicatat.",
-  "Harga satuan, faktor depresiasi, dan rentang kerusakan berasal dari data referensi yang dapat diubah admin dan berstatus perlu divalidasi DPKP sampai ditandai tervalidasi. Angka tersebut bukan tarif atau standar resmi.",
+];
+
+/** The last point depends on the status of the reference version used: it must not call validated numbers "not official". */
+const CATATAN_REFERENSI_BELUM =
+  "Harga satuan, faktor depresiasi, dan rentang kerusakan berasal dari data referensi yang dapat diubah admin dan berstatus perlu divalidasi DPKP sampai ditandai tervalidasi. Angka tersebut bukan tarif atau standar resmi.";
+const CATATAN_REFERENSI_SUDAH =
+  "Harga satuan, faktor depresiasi, dan rentang kerusakan berasal dari data referensi yang telah ditandai tervalidasi di sistem. Sumber dan versinya tercantum di bawah; perubahan angka dibuat sebagai versi baru dan tercatat dalam riwayat perubahan.";
+
+export const metodologiSingkat = (referensiTervalidasi: boolean): string[] => [
+  ...METODOLOGI_UMUM,
+  referensiTervalidasi ? CATATAN_REFERENSI_SUDAH : CATATAN_REFERENSI_BELUM,
 ];
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
@@ -179,7 +189,7 @@ export function buildReportModel(
       status: ref.versi.status === "tervalidasi" ? "Tervalidasi" : "Perlu divalidasi DPKP",
       sumber: ref.versi.sumber,
     },
-    metodologi: METODOLOGI_SINGKAT,
+    metodologi: metodologiSingkat(ref.versi.status === "tervalidasi"),
     verifikasi,
   };
 }

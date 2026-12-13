@@ -30,6 +30,17 @@ describe("report model", () => {
     expect(m.referensi.status).toBe("Perlu divalidasi DPKP");
   });
 
+  it("does not call validated reference numbers unofficial, and still does for unvalidated ones", () => {
+    const sudah = buildReportModel(byNo(1), { ...REF, versi: { ...REF.versi, status: "tervalidasi" } }, [], [], NOW);
+    expect(sudah.referensi.status).toBe("Tervalidasi");
+    expect(sudah.metodologi.join(" ")).not.toContain("bukan tarif atau standar resmi");
+    expect(sudah.metodologi.join(" ")).not.toContain("perlu divalidasi DPKP");
+    expect(sudah.metodologi.join(" ")).toContain("ditandai tervalidasi");
+    const belum = buildReportModel(byNo(1), REF, [], [], NOW);
+    expect(belum.metodologi.join(" ")).toContain("bukan tarif atau standar resmi");
+    expect(sudah.metodologi).toHaveLength(belum.metodologi.length);
+  });
+
   it("separates building from contents, with subtotals that add up to the total below", () => {
     const m = buildReportModel(byNo(1), REF, [], [], NOW);
     expect(m.kelompok.map((g) => g.label)).toEqual(["Bangunan", "Isi (isi bangunan, mesin, stok)"]);
