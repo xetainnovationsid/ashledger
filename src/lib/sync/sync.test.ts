@@ -215,6 +215,27 @@ describe("sync engine", () => {
     expect(server.rows.get(id)?.komponen.size).toBe(1);
   });
 
+  it("keeps syncing a draft that is edited after a sync ran, without a false conflict", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    // The wizard opens with this copy and keeps it in memory while the officer types.
+    const inEditor = (await db().kejadian.get(id)) as KejadianLocal;
+    await saveKejadian({ ...inEditor, alamat: "Jl. Contoh" }, PET);
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, PET);
+
+    const first = await runSync(remote, asSync(PET), null);
+    expect(first).toMatchObject({ pushed: 1, conflicts: 0, errors: 0 });
+
+    // A sync ran while the editor was open; the officer keeps typing and autosave stores the in-memory copy.
+    await saveKejadian({ ...inEditor, alamat: "Jl. Contoh", kecamatan: "Gubeng", jam: "22:42" }, PET);
+    const second = await runSync(remote, asSync(PET), first.cursor);
+
+    expect(second).toMatchObject({ pushed: 1, conflicts: 0, errors: 0 });
+    expect(server.rows.get(id)?.row).toMatchObject({ kecamatan: "Gubeng", jam: "22:42" });
+    expect(await db().kejadian.get(id)).toMatchObject({ syncState: "tersinkron", serverRevision: 2 });
+  });
+
   it("retries a draft after a network failure without creating a duplicate", async () => {
     await useDevice("dev-a");
     const id = await createDraft(PET);

@@ -303,6 +303,9 @@ export async function saveKejadian(
       syncRequestId: newId(),
       syncState: existing?.syncState === "konflik" || k.syncState === "konflik" ? "konflik" : "menunggu",
       remoteStamp: existing?.remoteStamp ?? k.remoteStamp ?? null,
+      // The editor holds a copy from when it opened; a sync may have moved the server revision since. Keep the stored one,
+      // otherwise the next push expects an old revision and the server reports a conflict the officer never caused.
+      serverRevision: existing?.serverRevision ?? k.serverRevision ?? 0,
       syncedAt: existing?.syncedAt ?? k.syncedAt ?? null,
       syncError: existing?.syncError ?? k.syncError ?? null,
     };
