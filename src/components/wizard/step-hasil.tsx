@@ -12,7 +12,7 @@ import { fieldWajibBelumLengkap } from "@/lib/schemas/kejadian";
 import { validateNilaiSebelum } from "@/lib/schemas/komponen";
 import { BASIS_HINT, BASIS_LABEL } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
-import { describeBelumSiap } from "./messages";
+import { describeBelumSiap, describeWajibKosong } from "./messages";
 import { NumberInput } from "./number-input";
 import type { StepProps } from "./types";
 
@@ -134,8 +134,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
 
       {wajibKosong.length > 0 ? (
         <Alert tone="notice" title="Kolom wajib belum lengkap">
-          Beberapa kolom wajib belum terisi dan belum diberi alasan. Pengajuan tetap dapat dilakukan, tetapi record tidak
-          dapat ditutup sebelum kolom tersebut dilengkapi.
+          {describeWajibKosong(wajibKosong)}
         </Alert>
       ) : null}
       {assessment.belumSiap.length > 0 ? (

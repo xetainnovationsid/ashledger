@@ -1,4 +1,19 @@
 import { KATEGORI_LABEL, type ComponentDraft } from "@/lib/calc/assess";
+import type { FieldWajib } from "@/lib/schemas/kejadian";
+
+const WAJIB_LABEL: Record<FieldWajib, string> = {
+  jam: "jam kejadian",
+  lat: "lintang",
+  lng: "bujur",
+  luasTerdampakM2: "luas terdampak",
+  penyebab: "penyebab",
+};
+
+/** Names the required fields that are still blank, so the officer knows exactly what to fill or explain. */
+export function describeWajibKosong(fields: FieldWajib[]): string {
+  const names = fields.map((f) => WAJIB_LABEL[f]).join(", ");
+  return `Belum terisi dan belum diberi alasan: ${names}. Buka langkah “Kejadian” untuk mengisinya, atau catat alasan mengapa tidak dapat diisi. Pengajuan tetap dapat dilakukan, tetapi record tidak dapat ditutup sebelum kolom tersebut dilengkapi.`;
+}
 
 const KURANG: Record<string, string> = {
   luas: "luas terdampak",
@@ -38,7 +53,7 @@ export function describeBelumSiap(code: string, components: ComponentDraft[]): s
     case "basis":
       return `${name(id)}: pilih basis penilaian.`;
     case "taksiran_wajib":
-      return "Jenis objek ini wajib ditaksir. Minimal satu komponen perlu ditaksir.";
+      return "Jenis objek ini wajib ditaksir, sedangkan semua komponen ditandai “Tidak ditaksir”. Di langkah “Aset terdampak”, ubah minimal satu komponen menjadi “Ditaksir”.";
     default:
       return code;
   }
