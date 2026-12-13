@@ -31,16 +31,25 @@ Tanpa `AI_WORKER_SECRET` dan `CRON_SECRET` endpoint nonaktif (503). Balasannya h
 
 **Jadwal otomatis di Vercel:** `vercel.json` memuat jadwal `ai-describe-photos` yang memanggil endpoint ini tiap 15 menit (batas tercepat paket Hobby). Penjadwal Vercel mengirim `CRON_SECRET` sebagai token; isi variabel itu di Vercel (acak, minimal 16 karakter, tandai Sensitive) lalu deploy ulang. Di paket berbayar interval bisa diperpendek. Jadwal baru aktif setelah deployan produksi, dan riwayat jalannya ada di dasbor proyek, menu Schedules.
 
-Alternatif di Supabase: Contoh jadwal di Supabase (`pg_cron` + `pg_net`; isi URL dan simpan rahasia di Vault, jangan ditulis di SQL yang disimpan di repo):
+**Jadwal lebih rapat di Supabase** (`pg_cron` + `pg_net`), berguna di paket Hobby yang dibatasi 15 menit. Jalankan sekali di SQL Editor Supabase. Isi domain, dan masukkan nilai rahasia sendiri ke Vault; jangan ditulis di berkas yang disimpan di repo:
 ```sql
-select cron.schedule('ai-deskripsi-foto', '*/3 * * * *', $$
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+-- Nilai = isi AI_WORKER_SECRET di Vercel. Ketik sendiri di SQL Editor; jangan dikomit.
+select vault.create_secret('<isi-AI_WORKER_SECRET>', 'ai_worker_secret');
+
+-- Panggilan dilewati selama rahasia belum ada di Vault, jadi tidak ada 401 sia-sia.
+select cron.schedule('ai-deskripsi-foto', '* * * * *', $job$
   select net.http_post(
     url := 'https://<domain-aplikasi>/api/ai/proses',
-    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'ai_worker_secret'))
-  );
-$$);
+    headers := jsonb_build_object('Authorization', 'Bearer ' || s.decrypted_secret)
+  )
+  from vault.decrypted_secrets s
+  where s.name = 'ai_worker_secret';
+$job$);
 ```
-Pengaturan jadwal ini belum ditambahkan ke repo karena tempat deploy belum ditentukan.
+Cek hasilnya: `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;` dan `select status_code, created from net._http_response order by created desc limit 5;` (200 = berhasil, 401 = rahasia tidak cocok, 503 = rahasia belum diisi di Vercel). Hentikan dengan `select cron.unschedule('ai-deskripsi-foto');`. Pengaturan ini sengaja tidak masuk migration karena memuat domain dan rahasia khusus tiap lingkungan. Pekerja aman dipanggil bersamaan dengan jadwal Vercel: pekerjaan diklaim lewat `ai_klaim_job`, jadi satu foto tidak diproses dua kali.
 
 ## Mode bayangan di DPKP (disarankan sebelum diandalkan)
 Prompt (`desc-v1`) hanya pernah diuji pada foto California. Sebelum dipakai petugas sebagai bantuan, jalankan beberapa minggu pada foto asli, lalu lihat:
