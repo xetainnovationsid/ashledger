@@ -120,10 +120,14 @@ export async function pendingRecords(userId?: string | null): Promise<KejadianLo
 }
 
 /** Uploads this record's unsent photos. Storage first, then the row; safe to repeat. */
-async function uploadPendingFotos(kejadianId: string, remote: RemoteStore): Promise<void> {
-  const fotos = await db().foto.where("kejadianId").equals(kejadianId).filter((f) => !f.synced).toArray();
+async function uploadPendingFotos(k: KejadianLocal, remote: RemoteStore): Promise<void> {
+  const fotos = await db().foto.where("kejadianId").equals(k.id).filter((f) => !f.synced).toArray();
+  const komponenIds = new Set(k.komponen.map((c) => c.id));
   for (const f of fotos) {
-    await remote.uploadFoto({ id: f.id, kejadianId: f.kejadianId, komponenId: f.komponenId, keterangan: f.keterangan, blob: f.blob });
+    // A photo tied to a component that was later removed would be refused by the foreign key on every attempt.
+    // Keep the photo, attached to the record only.
+    const komponenId = f.komponenId && komponenIds.has(f.komponenId) ? f.komponenId : null;
+    await remote.uploadFoto({ id: f.id, kejadianId: f.kejadianId, komponenId, keterangan: f.keterangan, blob: f.blob });
     await db().foto.update(f.id, { synced: true });
   }
 }
@@ -147,7 +151,7 @@ export async function pushDraft(k: KejadianLocal, remote: RemoteStore, actor: Sy
   await settleSync(k.id, k.localRevision ?? 0, { serverRevision: result.serverRevision, stamp: current.stamp });
   // The draft is still editable on the server, so its photos can go up now. A failure leaves them marked unsent;
   // pendingRecords() picks the record up again on the next run.
-  await uploadPendingFotos(k.id, remote);
+  await uploadPendingFotos(k, remote);
 }
 
 export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: SyncActor): Promise<"ok" | "konflik"> {
@@ -181,7 +185,7 @@ export async function pushRecord(k: KejadianLocal, remote: RemoteStore, actor: S
   }
 
   // Photos must be uploaded while the incident is still editable on the server (draft or returned).
-  if (current === "draft" || current === "dikembalikan") await uploadPendingFotos(k.id, remote);
+  if (current === "draft" || current === "dikembalikan") await uploadPendingFotos(k, remote);
 
   const path = statusPath(current, k.status);
   if (path === null) {

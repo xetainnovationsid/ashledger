@@ -98,8 +98,14 @@ export function supabaseRemote(sb: SupabaseClient): RemoteStore {
       if (authError) throw new Error(authError.message);
       const uid = auth.user?.id ?? null;
       const path = `${f.kejadianId}/${f.id}.jpg`;
-      const up = await sb.storage.from("bukti").upload(path, f.blob, { contentType: "image/jpeg", upsert: true });
-      if (up.error) throw new Error(up.error.message);
+      // No upsert: the bucket has no UPDATE policy, so overwriting an existing object is always refused. The path is
+      // derived from the photo id, so an object that already exists is this same photo from an earlier attempt.
+      const up = await sb.storage.from("bukti").upload(path, f.blob, { contentType: "image/jpeg", upsert: false });
+      if (up.error) {
+        const status = String((up.error as { statusCode?: string | number }).statusCode ?? "");
+        const exists = status === "409" || /already exists|duplicate/i.test(up.error.message);
+        if (!exists) throw new Error(up.error.message);
+      }
       must(await sb.from("foto_bukti").upsert(
         { id: f.id, kejadian_id: f.kejadianId, komponen_id: f.komponenId, storage_path: path, keterangan: f.keterangan, diunggah_oleh: uid },
         { onConflict: "id" },

@@ -370,6 +370,23 @@ describe("sync engine", () => {
     expect(await db().kejadian.get(id)).toMatchObject({ syncState: "tersinkron", syncError: null });
   });
 
+  it("sends a photo of a removed component attached to the record only, so the server does not refuse it", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    const gone = building();
+    const kept = building();
+    const k = (await db().kejadian.get(id)) as KejadianLocal;
+    await saveKejadian({ ...k, komponen: [kept] }, PET);
+    await addFoto({ kejadianId: id, komponenId: gone.id, keterangan: "Dulu bangunan A", blob: new Blob(["a"]) }, PET);
+    await addFoto({ kejadianId: id, komponenId: kept.id, keterangan: "Bangunan B", blob: new Blob(["b"]) }, PET);
+    const server = new FakeServer();
+
+    const r = await runSync(new FakeRemote(server, PET), asSync(PET), null);
+    expect(r).toMatchObject({ errors: 0, conflicts: 0 });
+    const byNote = Object.fromEntries(server.fotos.map((f) => [f.keterangan, f.komponenId]));
+    expect(byNote).toEqual({ "Dulu bangunan A": null, "Bangunan B": kept.id });
+  });
+
   it("carries a record across devices: validator pulls, validates and closes; officer pulls the result", async () => {
     const server = new FakeServer();
     await useDevice("dev-a");
