@@ -2,6 +2,7 @@
 
 import { Alert, Badge, Button, Card, CardHeader, Field, inputClass, selectClass, textareaClass } from "@/components/ui";
 import { DatePicker } from "@/components/ui/date-time-picker";
+import { NarasiCard } from "@/components/narasi-card";
 import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
 import {
@@ -30,6 +31,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
   return (
     <div className="space-y-6">
       <ResultView components={k.komponen} assessment={assessment} taksirCepat={k.taksirCepat} catatanTidakLangsung={k.catatanTidakLangsung} />
+      <NarasiCard k={k} assessment={assessment} />
 
       {ditaksir.length > 0 ? (
         <Card className="space-y-6">
