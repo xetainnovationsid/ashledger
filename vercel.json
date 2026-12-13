@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "ai-describe-photos": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/ai/proses",
+      "requestMethod": "POST"
+    }
+  }
+}

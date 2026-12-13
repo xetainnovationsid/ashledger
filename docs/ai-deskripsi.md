@@ -27,7 +27,11 @@ npm run ai:worker
 POST /api/ai/proses
 Authorization: Bearer <AI_WORKER_SECRET>
 ```
-Tanpa `AI_WORKER_SECRET` endpoint nonaktif (503). Balasannya hanya angka. Contoh jadwal di Supabase (`pg_cron` + `pg_net`; isi URL dan simpan rahasia di Vault, jangan ditulis di SQL yang disimpan di repo):
+Tanpa `AI_WORKER_SECRET` dan `CRON_SECRET` endpoint nonaktif (503). Balasannya hanya angka.
+
+**Jadwal otomatis di Vercel:** `vercel.json` memuat jadwal `ai-describe-photos` yang memanggil endpoint ini tiap 15 menit (batas tercepat paket Hobby). Penjadwal Vercel mengirim `CRON_SECRET` sebagai token; isi variabel itu di Vercel (acak, minimal 16 karakter, tandai Sensitive) lalu deploy ulang. Di paket berbayar interval bisa diperpendek. Jadwal baru aktif setelah deployan produksi, dan riwayat jalannya ada di dasbor proyek, menu Schedules.
+
+Alternatif di Supabase: Contoh jadwal di Supabase (`pg_cron` + `pg_net`; isi URL dan simpan rahasia di Vault, jangan ditulis di SQL yang disimpan di repo):
 ```sql
 select cron.schedule('ai-deskripsi-foto', '*/3 * * * *', $$
   select net.http_post(
