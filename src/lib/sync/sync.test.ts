@@ -21,6 +21,7 @@ class FakeServer {
   fotos: FotoUpload[] = [];
   komentar: KomentarRow[] = [];
   failFor = new Set<string>();
+  failUpload = false;
   clock = 0;
   bundle(id: string): RemoteBundle | null {
     const r = this.rows.get(id);
@@ -110,7 +111,10 @@ class FakeRemote implements RemoteStore {
     }
     throw new Error("komponen tidak ada");
   }
-  async uploadFoto(f: FotoUpload) { this.s.fotos.push({ ...f }); }
+  async uploadFoto(f: FotoUpload) {
+    if (this.s.failUpload) throw new Error("jaringan terputus");
+    this.s.fotos.push({ ...f });
+  }
   async addKomentar(rows: KomentarRow[]) { this.s.komentar.push(...rows); }
   async changedSince(cursor: string | null) {
     const from = cursor ? Number(cursor) : 0;
@@ -311,6 +315,59 @@ describe("sync engine", () => {
     await runSync(new FakeRemote(server, PET), asSync(PET), null);
     expect(server.fotos).toHaveLength(1);
     expect(server.fotos[0].keterangan).toBe("Nota");
+  });
+
+  it("uploads a draft's photo while the record is still a draft, once", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    await addFoto({ kejadianId: id, komponenId: null, keterangan: "Kondisi Rumah", blob: new Blob(["jpg"]) }, PET);
+    const server = new FakeServer();
+
+    const first = await runSync(new FakeRemote(server, PET), asSync(PET), null);
+    expect(first).toMatchObject({ conflicts: 0, errors: 0 });
+    expect(server.rows.get(id)?.row.status).toBe("draft");
+    expect(server.fotos.map((f) => f.keterangan)).toEqual(["Kondisi Rumah"]);
+    expect((await db().foto.where("kejadianId").equals(id).toArray())[0].synced).toBe(true);
+
+    await runSync(new FakeRemote(server, PET), asSync(PET), first.cursor);
+    expect(server.fotos).toHaveLength(1);
+  });
+
+  it("sends a photo added to a draft that was already synced, with no data change", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    const k = (await db().kejadian.get(id)) as KejadianLocal;
+    await saveKejadian({ ...k, alamat: "Jl. Contoh" }, PET);
+    const server = new FakeServer();
+    const first = await runSync(new FakeRemote(server, PET), asSync(PET), null);
+    expect(server.fotos).toHaveLength(0);
+
+    await addFoto({ kejadianId: id, komponenId: null, keterangan: "Fasad", blob: new Blob(["jpg"]) }, PET);
+    const second = await runSync(new FakeRemote(server, PET), asSync(PET), first.cursor);
+    expect(second).toMatchObject({ conflicts: 0, errors: 0 });
+    expect(server.fotos.map((f) => f.keterangan)).toEqual(["Fasad"]);
+
+    await runSync(new FakeRemote(server, PET), asSync(PET), second.cursor);
+    expect(server.fotos).toHaveLength(1);
+  });
+
+  it("keeps a draft photo pending when the upload fails and sends it on retry without a conflict", async () => {
+    await useDevice("dev-a");
+    const id = await createDraft(PET);
+    await addFoto({ kejadianId: id, komponenId: null, keterangan: "Atap", blob: new Blob(["jpg"]) }, PET);
+    const server = new FakeServer();
+    server.failUpload = true;
+
+    const first = await runSync(new FakeRemote(server, PET), asSync(PET), null);
+    expect(first).toMatchObject({ errors: 1, conflicts: 0 });
+    expect(server.fotos).toHaveLength(0);
+    expect((await db().foto.where("kejadianId").equals(id).toArray())[0].synced).toBeFalsy();
+
+    server.failUpload = false;
+    const retry = await runSync(new FakeRemote(server, PET), asSync(PET), first.cursor);
+    expect(retry).toMatchObject({ errors: 0, conflicts: 0 });
+    expect(server.fotos.map((f) => f.keterangan)).toEqual(["Atap"]);
+    expect(await db().kejadian.get(id)).toMatchObject({ syncState: "tersinkron", syncError: null });
   });
 
   it("carries a record across devices: validator pulls, validates and closes; officer pulls the result", async () => {
