@@ -3,18 +3,12 @@
 import { useState } from "react";
 import { Button, Card, CardHeader, Field, inputClass, selectClass } from "@/components/ui";
 import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
+import { KECAMATAN } from "@/lib/kecamatan";
 import { jenisLabel, penyebabLabel } from "@/lib/labels";
 import { JENIS_OBJEK, PENYEBAB, type FieldWajib } from "@/lib/schemas/kejadian";
+import { IsianAi } from "./isian-ai";
 import { NumberInput } from "./number-input";
 import type { StepProps } from "./types";
-
-// The 31 kecamatan of Kota Surabaya, offered as suggestions (free text is still accepted).
-const KECAMATAN = [
-  "Asemrowo", "Benowo", "Bubutan", "Bulak", "Dukuh Pakis", "Gayungan", "Genteng", "Gubeng", "Gunung Anyar",
-  "Jambangan", "Karangpilang", "Kenjeran", "Krembangan", "Lakarsantri", "Mulyorejo", "Pabean Cantian", "Pakal",
-  "Rungkut", "Sambikerep", "Sawahan", "Semampir", "Simokerto", "Sukolilo", "Sukomanunggal", "Tambaksari",
-  "Tandes", "Tegalsari", "Tenggilis Mejoyo", "Wiyung", "Wonocolo", "Wonokromo",
-];
 
 const FIELD_LABEL: Record<FieldWajib, string> = {
   jam: "jam kejadian", lat: "lintang", lng: "bujur", luasTerdampakM2: "luas terdampak", penyebab: "penyebab",
@@ -62,6 +56,7 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
 
   return (
     <div className="space-y-6">
+      <IsianAi k={k} update={update} />
       <Card className="space-y-4">
         <CardHeader eyebrow="Langkah 1 · Lokasi" title="Waktu dan tempat" />
         <div className="grid gap-4 sm:grid-cols-2">
