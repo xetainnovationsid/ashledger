@@ -224,7 +224,7 @@ describe("berkas_verifikasi (published verified documents)", () => {
     await validateIncident(kejadian_id);
     const { id: berkas_id } = await issue(kejadian_id);
 
-    let rows = await as("validator", () => q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas_id]));
+    const rows = await as("validator", () => q<{ status: string }>(`select status from berkas_verifikasi where id = $1`, [berkas_id]));
     expect(rows[0].status).toBe("aktif");
 
     await as("validator", () =>
