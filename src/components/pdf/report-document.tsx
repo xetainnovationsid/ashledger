@@ -2,7 +2,7 @@ import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/render
 import { cleanVersionLabel } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
 import { pecahBaris, type ReportFigures, type ReportModel } from "@/lib/pdf/report-model";
-import { LOGO_ASHLEDGER, LOGO_PEMKOT_SURABAYA } from "./logos";
+import { LOGO_ASHLEDGER, LOGO_DAMKAR, LOGO_PEMKOT_SURABAYA } from "./logos";
 
 /**
  * Layout follows the conventions of an official Indonesian government report: a letterhead with the city emblem,
@@ -14,10 +14,10 @@ const C = {
   ink: "#111111",
   text: "#222222",
   muted: "#555555",
-  navy: "#1f3a5f",
-  line: "#8a94a0",
-  soft: "#e9edf2",
-  paper: "#f7f8fa",
+  bar: "#111111",
+  line: "#777777",
+  soft: "#ececec",
+  paper: "#f5f5f5",
   white: "#ffffff",
 };
 
@@ -27,7 +27,8 @@ const s = StyleSheet.create({
   // Letterhead
   kop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   kopLogoLeft: { width: 58, height: 74, objectFit: "contain" },
-  kopLogoRight: { width: 52, height: 52, objectFit: "contain" },
+  kopLogoRight: { width: 62, height: 64, objectFit: "contain" },
+  watermark: { position: "absolute", top: 270, left: 148, width: 300, height: 300, opacity: 0.07 },
   kopText: { flex: 1, alignItems: "center", paddingHorizontal: 10 },
   kopLine1: { fontFamily: "Helvetica-Bold", fontSize: 11, letterSpacing: 0.6, color: C.ink },
   kopLine2: { fontFamily: "Helvetica-Bold", fontSize: 13, letterSpacing: 0.3, color: C.ink, textAlign: "center", marginTop: 1 },
@@ -44,9 +45,9 @@ const s = StyleSheet.create({
   banner: { borderWidth: 0.8, borderColor: C.ink, backgroundColor: C.paper, paddingVertical: 5, paddingHorizontal: 8, marginBottom: 10, fontSize: 8.5, textAlign: "center", color: C.ink },
 
   // Sections
-  h1: { flexDirection: "row", marginTop: 14, marginBottom: 6, borderBottomWidth: 0.8, borderBottomColor: C.navy, paddingBottom: 3 },
-  h1Letter: { width: 20, fontFamily: "Helvetica-Bold", fontSize: 10.5, color: C.navy },
-  h1Text: { flex: 1, fontFamily: "Helvetica-Bold", fontSize: 10.5, color: C.navy, letterSpacing: 0.2 },
+  h1: { flexDirection: "row", marginTop: 14, marginBottom: 6, borderBottomWidth: 0.8, borderBottomColor: C.bar, paddingBottom: 3 },
+  h1Letter: { width: 20, fontFamily: "Helvetica-Bold", fontSize: 10.5, color: C.bar },
+  h1Text: { flex: 1, fontFamily: "Helvetica-Bold", fontSize: 10.5, color: C.bar, letterSpacing: 0.2 },
   h2: { fontFamily: "Helvetica-Bold", fontSize: 9.5, color: C.ink, marginTop: 8, marginBottom: 4 },
   para: { marginBottom: 5 },
   muted: { color: C.muted, fontSize: 8.5 },
@@ -55,16 +56,16 @@ const s = StyleSheet.create({
   // Tables
   table: { borderTopWidth: 0.6, borderLeftWidth: 0.6, borderColor: C.line, marginBottom: 8 },
   tr: { flexDirection: "row" },
-  th: { backgroundColor: C.navy, color: C.white, fontFamily: "Helvetica-Bold", fontSize: 8.5, paddingVertical: 4, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
+  th: { backgroundColor: C.bar, color: C.white, fontFamily: "Helvetica-Bold", fontSize: 8.5, paddingVertical: 4, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
   tdLabel: { width: "30%", backgroundColor: C.soft, fontFamily: "Helvetica-Bold", fontSize: 8.8, color: C.ink, paddingVertical: 4, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
   tdValue: { width: "70%", paddingVertical: 4, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
   tdCell: { flex: 1, paddingVertical: 5, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line, textAlign: "right" },
   compTitle: { backgroundColor: C.soft, fontFamily: "Helvetica-Bold", fontSize: 9.5, color: C.ink, paddingVertical: 4, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
-  totalBar: { backgroundColor: C.navy, color: C.white, fontFamily: "Helvetica-Bold", fontSize: 9.5, paddingVertical: 5, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
+  totalBar: { backgroundColor: C.bar, color: C.white, fontFamily: "Helvetica-Bold", fontSize: 9.5, paddingVertical: 5, paddingHorizontal: 6, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line },
   formula: { fontSize: 8.5, color: C.text, paddingHorizontal: 6, paddingVertical: 3, borderRightWidth: 0.6, borderBottomWidth: 0.6, borderColor: C.line, flex: 1 },
 
   bullet: { marginBottom: 4, paddingLeft: 10 },
-  note: { borderLeftWidth: 2.5, borderLeftColor: C.navy, backgroundColor: C.paper, paddingVertical: 5, paddingHorizontal: 8, marginTop: 6, fontSize: 8.5, color: C.text },
+  note: { borderLeftWidth: 2.5, borderLeftColor: C.bar, backgroundColor: C.paper, paddingVertical: 5, paddingHorizontal: 8, marginTop: 6, fontSize: 8.5, color: C.text },
 
   // Photos
   photoGrid: { flexDirection: "row", flexWrap: "wrap" },
@@ -140,6 +141,9 @@ export function ReportDocument({ m }: { m: ReportModel }) {
   return (
     <Document title={`Laporan penilaian dampak - ${m.judul}`} author="Ashledger" subject="Penilaian dampak kebakaran">
       <Page size="A4" style={s.page}>
+        {/* Ashledger mark as a faint watermark on every page */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt prop */}
+        <Image src={LOGO_ASHLEDGER} style={s.watermark} fixed />
         <View style={s.footer} fixed>
           <Text>{rujukanNomor ? `${rujukanNomor} · ` : ""}{m.judul} · Ashledger</Text>
           <Text render={({ pageNumber, totalPages }) => `Halaman ${pageNumber} dari ${totalPages}`} />
@@ -155,7 +159,7 @@ export function ReportDocument({ m }: { m: ReportModel }) {
             <Text style={s.kopLine3}>Penilaian Kerugian Materiil Akibat Kebakaran</Text>
           </View>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt prop */}
-          <Image src={LOGO_ASHLEDGER} style={s.kopLogoRight} />
+          <Image src={LOGO_DAMKAR} style={s.kopLogoRight} />
         </View>
         <View style={s.ruleThick} />
         <View style={s.ruleThin} />
