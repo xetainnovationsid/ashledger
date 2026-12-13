@@ -1,8 +1,8 @@
 "use client";
 
-import { Alert, Button, Card, CardHeader, Hint } from "@/components/ui";
+import { Alert, Button, Card, CardHeader, Hint, NeedTag } from "@/components/ui";
 import { DamagePicker, TINGKAT_LABEL } from "@/components/damage-picker";
-import { KATEGORI_LABEL, type ComponentDraft } from "@/lib/calc/assess";
+import { assessComponent, KATEGORI_LABEL, type ComponentDraft } from "@/lib/calc/assess";
 import { TINGKAT_ORDER } from "@/lib/calc/reference";
 import type { TingkatKerusakan } from "@/lib/calc/types";
 import type { StepProps } from "./types";
@@ -34,15 +34,25 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
         </Hint>
       </div>
 
-      {ditaksir.map((c) => (
+      {ditaksir.map((c) => {
+        const kurang = assessComponent(c, reference).kurang;
+        return (
         <Card key={c.id} className="space-y-4">
           <CardHeader eyebrow="Tingkat Kerusakan" title={KATEGORI_LABEL[c.kategori]} />
           {c.kategori === "bangunan" ? (
+            <div className="space-y-2">
+              <p className="flex items-center gap-2 text-sm text-muted"><NeedTag need="wajib" /> Pilih satu tingkat kerusakan.</p>
+              {kurang.includes("tingkat_kerusakan") ? (
+                <p role="alert" className="rounded-lg border border-danger bg-danger-bg px-3 py-2 text-sm font-medium text-danger">
+                  Tingkat kerusakan belum dipilih.
+                </p>
+              ) : null}
             <DamagePicker
               name={`tingkat-${c.id}`} reference={reference} value={c.tingkat} persenManualBp={c.persenManualBp}
               onChange={(t) => patch(c.id, { tingkat: t, persenManualBp: null })}
               onPersenChange={(bp) => patch(c.id, { persenManualBp: bp })}
             />
+            </div>
           ) : c.items.length === 0 ? (
             <p className="text-muted">Belum ada item. Kembali ke langkah sebelumnya untuk menambah item.</p>
           ) : (
@@ -56,6 +66,9 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
               {c.items.map((it) => (
                 <div key={it.id} className="space-y-2 rounded-xl border border-border/80 bg-background/60 p-4">
                   <p className="font-medium">{it.nama || "Item tanpa nama"} <span className="font-normal text-muted">· {it.jumlah} unit</span></p>
+                  {kurang.includes(`tingkat:${it.id}`) ? (
+                    <p role="alert" className="text-sm font-medium text-danger">Tingkat kerusakan item ini belum dipilih.</p>
+                  ) : null}
                   <DamagePicker
                     compact name={`tingkat-${it.id}`} reference={reference} value={it.tingkat} persenManualBp={it.persenManualBp}
                     onChange={(t) => patch(c.id, { items: c.items.map((i) => (i.id === it.id ? { ...i, tingkat: t, persenManualBp: null } : i)) })}
@@ -66,7 +79,8 @@ export function StepKerusakan({ k, update, reference }: StepProps) {
             </div>
           )}
         </Card>
-      ))}
+        );
+      })}
     </div>
   );
 }

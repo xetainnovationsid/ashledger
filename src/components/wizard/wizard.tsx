@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/auth/session";
 import { LEDGER_EASE } from "@/components/motion";
-import { Alert, Badge, Button, buttonClass } from "@/components/ui";
+import { Alert, Badge, Button, buttonClass, NeedTag } from "@/components/ui";
 import { assessIncident, emptyComponent } from "@/lib/calc/assess";
 import { useActiveReference, useActor } from "@/lib/db/hooks";
 import { dapatDiubah, db, newId, saveKejadian, WorkflowError, type KejadianLocal } from "@/lib/db/local";
@@ -193,6 +193,11 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
           className="space-y-6"
         >
           <h1 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{STEPS[step]}</h1>
+          <ul className="space-y-1.5 rounded-xl border border-border/70 bg-surface px-4 py-3 text-sm text-muted" aria-label="Arti label isian">
+            <li className="flex flex-wrap items-center gap-2"><NeedTag need="wajib" /> harus diisi agar catatan dapat diajukan. Isian kosong ditandai merah.</li>
+            <li className="flex flex-wrap items-center gap-2"><NeedTag need="wajib_tutup" /> boleh kosong saat diajukan bila alasannya dicatat; harus lengkap sebelum record ditutup.</li>
+            <li className="flex flex-wrap items-center gap-2"><NeedTag need="opsional" /> boleh dilewati.</li>
+          </ul>
 
           {step === 0 && <StepKejadian {...props} />}
           {step === 1 && <StepAset {...props} />}

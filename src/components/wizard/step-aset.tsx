@@ -2,7 +2,7 @@
 
 import { Badge, Button, Card, CardHeader, cn, Field, Hint, inputClass, selectClass, textareaClass } from "@/components/ui";
 import {
-  emptyComponent, KATEGORI_LABEL, type ComponentDraft, type ItemDraft, type KategoriAset,
+  assessComponent, emptyComponent, KATEGORI_LABEL, type ComponentDraft, type ItemDraft, type KategoriAset,
 } from "@/lib/calc/assess";
 import { findRule } from "@/lib/calc/required-rules";
 import { rulesOf } from "@/lib/calc/reference";
@@ -35,7 +35,9 @@ function newItem(): ItemDraft {
   return { id: newId(), nama: "", jumlah: 1, nilaiPasarSatuan: 0, tingkat: null, persenManualBp: null, terverifikasi: false };
 }
 
-function ItemEditor({ c, onChange }: { c: ComponentDraft; onChange: (patch: Partial<ComponentDraft>) => void }) {
+const WAJIB_ISI = "Wajib diisi.";
+
+function ItemEditor({ c, kurang, onChange }: { c: ComponentDraft; kurang: string[]; onChange: (patch: Partial<ComponentDraft>) => void }) {
   const setItem = (id: string, patch: Partial<ItemDraft>) =>
     onChange({ items: c.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
   return (
@@ -46,14 +48,14 @@ function ItemEditor({ c, onChange }: { c: ComponentDraft; onChange: (patch: Part
       </p>
       {c.items.map((it, idx) => (
         <div key={it.id} className="space-y-3 rounded-xl border border-border/80 bg-background/60 p-4">
-          <Field label={`Item ${idx + 1}`} htmlFor={`nama-${it.id}`}>
+          <Field label={`Item ${idx + 1}`} htmlFor={`nama-${it.id}`} need="wajib" error={kurang.includes(`nama_item:${it.id}`) ? WAJIB_ISI : undefined}>
             <input id={`nama-${it.id}`} className={inputClass} value={it.nama} onChange={(e) => setItem(it.id, { nama: e.target.value })} />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Jumlah" htmlFor={`jml-${it.id}`}>
+            <Field label="Jumlah" htmlFor={`jml-${it.id}`} need="wajib" error={kurang.includes(`jumlah:${it.id}`) ? "Isi jumlah lebih dari 0." : undefined}>
               <NumberInput id={`jml-${it.id}`} integer value={it.jumlah} onChange={(v) => setItem(it.id, { jumlah: v ?? 0 })} />
             </Field>
-            <Field label="Nilai pasar per unit" htmlFor={`nilai-${it.id}`}>
+            <Field label="Nilai pasar per unit" htmlFor={`nilai-${it.id}`} need="wajib" error={kurang.includes(`nilai:${it.id}`) ? "Isi nilai pasar lebih dari 0." : undefined}>
               <NumberInput id={`nilai-${it.id}`} integer value={it.nilaiPasarSatuan || null} onChange={(v) => setItem(it.id, { nilaiPasarSatuan: v ?? 0 })} suffix="Rp" />
             </Field>
           </div>
@@ -84,6 +86,8 @@ function ComponentCard({
   onChange: (patch: Partial<ComponentDraft>) => void; onRemove: () => void;
 }) {
   const rule = findRule(rulesOf(reference), k.jenisObjek);
+  // The same completeness check the submit button uses, so a red field always means "this is what blocks submitting".
+  const kurang = assessComponent(c, reference).kurang;
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -105,20 +109,20 @@ function ComponentCard({
       </fieldset>
 
       {c.keputusan === "tidak_ditaksir" ? (
-        <Field label="Alasan tidak ditaksir" htmlFor={`alasan-${c.id}`} hint="Kekosongan dicatat sebagai keputusan, bukan data yang hilang. Contoh: lahan terbuka tanpa nilai ekonomi yang tercatat.">
+        <Field label="Alasan tidak ditaksir" htmlFor={`alasan-${c.id}`} need="wajib" error={kurang.includes("alasan_tidak_ditaksir") ? "Tulis alasan mengapa komponen ini tidak ditaksir." : undefined} hint="Kekosongan dicatat sebagai keputusan, bukan data yang hilang. Contoh: lahan terbuka tanpa nilai ekonomi yang tercatat.">
           <textarea id={`alasan-${c.id}`} rows={3} className={textareaClass} value={c.alasanTidakDitaksir} onChange={(e) => onChange({ alasanTidakDitaksir: e.target.value })} />
         </Field>
       ) : c.kategori === "bangunan" ? (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Luas terdampak" htmlFor={`luas-${c.id}`} hint="Bagian bangunan yang rusak, dalam m². Contoh: 2 lantai × 40 m² = 80 m².">
+            <Field label="Luas terdampak" htmlFor={`luas-${c.id}`} need="wajib" error={kurang.includes("luas") ? "Isi luas lebih dari 0 m²." : undefined} hint="Bagian bangunan yang rusak, dalam m². Contoh: 2 lantai × 40 m² = 80 m².">
               <NumberInput id={`luas-${c.id}`} value={c.luasM2} onChange={(v) => onChange({ luasM2: v })} suffix="m²" />
             </Field>
-            <Field label="Perkiraan umur bangunan" htmlFor={`umur-${c.id}`} hint="Tahun sejak dibangun. Bila tidak pasti, tanyakan pemilik atau tetangga, dan catat sebagai perkiraan.">
+            <Field label="Perkiraan umur bangunan" htmlFor={`umur-${c.id}`} need="wajib" error={kurang.includes("umur_bangunan") ? WAJIB_ISI : undefined} hint="Tahun sejak dibangun. Bila tidak pasti, tanyakan pemilik atau tetangga, dan catat sebagai perkiraan.">
               <NumberInput id={`umur-${c.id}`} integer value={c.umurTahun} onChange={(v) => onChange({ umurTahun: v })} suffix="tahun" />
             </Field>
           </div>
-          <Field label="Kelas bangunan" htmlFor={`kelas-${c.id}`} hint="Pilih kelas yang paling mendekati. Harga satuan berasal dari tabel referensi (perlu divalidasi DPKP).">
+          <Field label="Kelas bangunan" htmlFor={`kelas-${c.id}`} need="wajib" error={kurang.includes("kelas_bangunan") ? "Pilih salah satu kelas bangunan." : undefined} hint="Pilih kelas yang paling mendekati. Harga satuan berasal dari tabel referensi (perlu divalidasi DPKP).">
             <select id={`kelas-${c.id}`} className={selectClass} value={c.kelasBangunan ?? ""} onChange={(e) => onChange({ kelasBangunan: e.target.value || null })}>
               <option value="">Pilih kelas</option>
               {reference.hargaSatuan.map((h) => <option key={h.kelas} value={h.kelas}>{h.kelas} · {formatRupiah(h.hargaPerM2)}/m²</option>)}
@@ -126,7 +130,7 @@ function ComponentCard({
           </Field>
         </div>
       ) : (
-        <ItemEditor c={c} onChange={onChange} />
+        <ItemEditor c={c} kurang={kurang} onChange={onChange} />
       )}
     </Card>
   );

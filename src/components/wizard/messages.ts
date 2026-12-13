@@ -39,7 +39,29 @@ export function describeKurang(code: string): string {
   return code;
 }
 
-export function describeBelumSiap(code: string, components: ComponentDraft[]): string {
+/** Where in the wizard each missing item is filled, so the message can point to it. */
+const KURANG_STEP: Record<string, string> = {
+  luas: "Aset terdampak",
+  kelas_bangunan: "Aset terdampak",
+  umur_bangunan: "Aset terdampak",
+  item: "Aset terdampak",
+  tingkat_kerusakan: "Tingkat kerusakan",
+  tingkat: "Tingkat kerusakan",
+  persen_manual: "Tingkat kerusakan",
+  alasan_tidak_ditaksir: "Aset terdampak",
+};
+
+/** "luas terdampak, kelas bangunan" for a list of codes from assessComponent(), without repeats. */
+export function listKurang(kurang: string[]): string {
+  const names = kurang.map(describeKurang);
+  return [...new Set(names)].join(", ");
+}
+
+export function describeBelumSiap(
+  code: string,
+  components: ComponentDraft[],
+  kurangOf?: (componentId: string) => string[],
+): string {
   const [kind, id] = code.split(":");
   const name = (cid?: string) => {
     const c = components.find((x) => x.id === cid);
@@ -48,8 +70,12 @@ export function describeBelumSiap(code: string, components: ComponentDraft[]): s
   switch (kind) {
     case "tanpa_komponen":
       return "Belum ada komponen. Tambahkan komponen, atau catat keputusan “tidak ditaksir” beserta alasannya.";
-    case "lengkapi":
-      return `${name(id)}: data penilaian belum lengkap.`;
+    case "lengkapi": {
+      const kurang = kurangOf?.(id) ?? [];
+      if (kurang.length === 0) return `${name(id)}: data penilaian belum lengkap.`;
+      const steps = [...new Set(kurang.map((k) => KURANG_STEP[k.split(":")[0]] ?? KURANG_STEP[k] ?? "Aset terdampak"))];
+      return `${name(id)}: belum diisi: ${listKurang(kurang)}. Buka langkah ${steps.map((s) => `“${s}”`).join(" dan ")}.`;
+    }
     case "basis":
       return `${name(id)}: pilih basis penilaian.`;
     case "taksiran_wajib":

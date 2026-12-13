@@ -45,7 +45,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
             return (
               <div key={c.id} className="space-y-4 border-t border-border pt-4 first:border-0 first:pt-0">
                 <h3 className="text-lg font-semibold">{KATEGORI_LABEL[c.kategori]}</h3>
-                <Field label="Basis penilaian" htmlFor={`basis-${c.id}`} hint={c.basis ? BASIS_HINT[c.basis] : "Pilih dasar nilai yang dipakai."}>
+                <Field label="Basis penilaian" htmlFor={`basis-${c.id}`} need="wajib" error={!k.taksirCepat && !c.basis ? "Pilih dasar nilai yang dipakai." : undefined} hint={c.basis ? BASIS_HINT[c.basis] : "Pilih dasar nilai yang dipakai."}>
                   <select
                     id={`basis-${c.id}`} className={selectClass} value={k.taksirCepat ? "taksiran_cepat" : (c.basis ?? "")}
                     onChange={(e) => patch(c.id, { basis: (e.target.value || null) as BasisPenilaian | null })}
@@ -67,10 +67,10 @@ export function StepHasil({ k, update, reference }: StepProps) {
                   </span>
                 </label>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Sumber pembanding" htmlFor={`sp-${c.id}`} hint="Opsional. Contoh: nilai pertanggungan polis, atau laporan penilai aset.">
+                  <Field label="Sumber pembanding" htmlFor={`sp-${c.id}`} need="opsional" hint="Opsional. Contoh: nilai pertanggungan polis, atau laporan penilai aset.">
                     <input id={`sp-${c.id}`} className={inputClass} value={c.sumberPembanding} onChange={(e) => patch(c.id, { sumberPembanding: e.target.value })} />
                   </Field>
-                  <Field label="Nilai pembanding" htmlFor={`np-${c.id}`}>
+                  <Field label="Nilai pembanding" htmlFor={`np-${c.id}`} need="opsional">
                     <NumberInput id={`np-${c.id}`} integer value={c.nilaiPembanding} onChange={(v) => patch(c.id, { nilaiPembanding: v })} suffix="Rp" />
                   </Field>
                 </div>
@@ -141,7 +141,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
         <Alert tone="info" title="Yang perlu dilengkapi sebelum diajukan">
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
             {assessment.belumSiap.map((m) => (
-              <li key={m}>{describeBelumSiap(m, k.komponen)}</li>
+              <li key={m}>{describeBelumSiap(m, k.komponen, (cid) => assessment.perKomponen[cid]?.kurang ?? [])}</li>
             ))}
           </ul>
         </Alert>

@@ -26,6 +26,9 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
 
   const isBlank = (f: FieldWajib) => k[f] === null || k[f] === "";
   const setReason = (f: FieldWajib, v: string) => update({ kolomTidakDiisi: { ...k.kolomTidakDiisi, [f]: v } });
+  /** Red only while the field is blank AND no reason is recorded; a recorded reason is a valid decision. */
+  const gap = (f: FieldWajib) =>
+    isBlank(f) && (k.kolomTidakDiisi[f] ?? "").trim() === "" ? "Isi, atau tulis alasan mengapa belum dapat diisi (kolom di bawah)." : undefined;
 
   function locate() {
     setLocError(null);
@@ -62,33 +65,33 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
       <Card className="space-y-4">
         <CardHeader eyebrow="Langkah 1 · Lokasi" title="Waktu dan tempat" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Tanggal kejadian" htmlFor="tanggal" error={errors.tanggal}>
+          <Field label="Tanggal kejadian" htmlFor="tanggal" need="wajib" error={errors.tanggal}>
             <DatePicker id="tanggal" value={k.tanggal} onChange={(v) => update({ tanggal: v })} />
           </Field>
           <div>
-            <Field label="Jam kejadian" htmlFor="jam" error={errors.jam} hint="Isi perkiraan terbaik dari saksi atau laporan. Jika tidak diketahui, kosongkan dan catat alasannya.">
+            <Field label="Jam kejadian" htmlFor="jam" need="wajib_tutup" error={errors.jam ?? gap("jam")} hint="Isi perkiraan terbaik dari saksi atau laporan. Jika tidak diketahui, kosongkan dan catat alasannya.">
               <TimePicker id="jam" value={k.jam ?? ""} onChange={(v) => update({ jam: v || null })} />
             </Field>
             {reason("jam")}
           </div>
         </div>
-        <Field label="Alamat" htmlFor="alamat">
+        <Field label="Alamat" htmlFor="alamat" need="opsional">
           <input id="alamat" className={inputClass} value={k.alamat} onChange={(e) => update({ alamat: e.target.value })} />
         </Field>
-        <Field label="Kecamatan" htmlFor="kecamatan">
+        <Field label="Kecamatan" htmlFor="kecamatan" need="opsional">
           <input id="kecamatan" list="daftar-kecamatan" className={inputClass} value={k.kecamatan} onChange={(e) => update({ kecamatan: e.target.value })} />
           <datalist id="daftar-kecamatan">{KECAMATAN.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
         <div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Field label="Lintang (lat)" htmlFor="lat" error={errors.lat}>
+              <Field label="Lintang (lat)" htmlFor="lat" need="wajib_tutup" error={errors.lat ?? gap("lat")}>
                 <NumberInput id="lat" allowNegative value={k.lat} onChange={(v) => update({ lat: v })} placeholder="-7.2575" />
               </Field>
               {reason("lat")}
             </div>
             <div>
-              <Field label="Bujur (lng)" htmlFor="lng" error={errors.lng}>
+              <Field label="Bujur (lng)" htmlFor="lng" need="wajib_tutup" error={errors.lng ?? gap("lng")}>
                 <NumberInput id="lng" allowNegative value={k.lng} onChange={(v) => update({ lng: v })} placeholder="112.7521" />
               </Field>
               {reason("lng")}
@@ -105,7 +108,7 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
 
       <Card className="space-y-4">
         <CardHeader eyebrow="Langkah 1 · Kejadian" title="Objek dan penyebab" />
-        <Field label="Jenis objek" htmlFor="jenis" error={errors.jenisObjek}>
+        <Field label="Jenis objek" htmlFor="jenis" need="wajib" error={errors.jenisObjek}>
           <select
             id="jenis" className={selectClass} value={k.jenisObjek}
             onChange={(e) => update({ jenisObjek: e.target.value as typeof k.jenisObjek })}
@@ -114,7 +117,7 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
           </select>
         </Field>
         <div>
-          <Field label="Penyebab" htmlFor="penyebab" hint="Pilih “Dalam penyelidikan” bila penyebab belum dapat ditentukan. Pembaruan dilakukan setelah penyelidikan selesai.">
+          <Field label="Penyebab" htmlFor="penyebab" need="wajib_tutup" error={gap("penyebab")} hint="Pilih “Dalam penyelidikan” bila penyebab belum dapat ditentukan. Pembaruan dilakukan setelah penyelidikan selesai.">
             <select
               id="penyebab" className={selectClass} value={k.penyebab ?? ""}
               onChange={(e) => update({ penyebab: (e.target.value || null) as typeof k.penyebab })}
@@ -126,16 +129,16 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
           {reason("penyebab")}
         </div>
         <div>
-          <Field label="Luas terdampak" htmlFor="luas" error={errors.luasTerdampakM2} hint="Perkirakan dari panjang × lebar bagian yang terdampak, bukan seluruh persil. Contoh: 8 m × 10 m = 80 m².">
+          <Field label="Luas terdampak" htmlFor="luas" need="wajib_tutup" error={errors.luasTerdampakM2 ?? gap("luasTerdampakM2")} hint="Perkirakan dari panjang × lebar bagian yang terdampak, bukan seluruh persil. Contoh: 8 m × 10 m = 80 m².">
             <NumberInput id="luas" value={k.luasTerdampakM2} onChange={(v) => update({ luasTerdampakM2: v })} suffix="m²" />
           </Field>
           {reason("luasTerdampakM2")}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Korban luka" htmlFor="luka" error={errors.korbanLuka}>
+          <Field label="Korban luka" htmlFor="luka" need="opsional" error={errors.korbanLuka}>
             <NumberInput id="luka" integer value={k.korbanLuka} onChange={(v) => update({ korbanLuka: v ?? 0 })} suffix="orang" />
           </Field>
-          <Field label="Korban meninggal dunia" htmlFor="meninggal" error={errors.korbanMeninggal}>
+          <Field label="Korban meninggal dunia" htmlFor="meninggal" need="opsional" error={errors.korbanMeninggal}>
             <NumberInput id="meninggal" integer value={k.korbanMeninggal} onChange={(v) => update({ korbanMeninggal: v ?? 0 })} suffix="orang" />
           </Field>
         </div>

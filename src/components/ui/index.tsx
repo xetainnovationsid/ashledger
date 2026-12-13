@@ -138,6 +138,7 @@ export function Field({
   hint,
   error,
   required,
+  need,
   htmlFor,
   children,
 }: {
@@ -145,27 +146,59 @@ export function Field({
   description?: ReactNode;
   hint?: ReactNode;
   error?: string;
+  /** Same as need="wajib". */
   required?: boolean;
+  /** How binding the field is: "wajib" (before submitting), "wajib_tutup" (before closing; blank needs a reason), "opsional". */
+  need?: FieldNeed;
   htmlFor?: string;
   children: ReactNode;
 }) {
+  const level = need ?? (required ? "wajib" : undefined);
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="flex items-center gap-2 text-base font-medium tracking-[-0.01em] text-foreground">
-        <span>
-          {label}
-          {required ? <span className="ml-1 text-notice-fg" aria-hidden="true">*</span> : null}
-        </span>
+    <div
+      className={cn(
+        "space-y-1.5",
+        // A blank required control turns red; the message below says what to do.
+        error && "[&_input]:!border-danger [&_select]:!border-danger [&_textarea]:!border-danger [&_button]:!border-danger",
+      )}
+    >
+      <label htmlFor={htmlFor} className="flex flex-wrap items-center gap-2 text-base font-medium tracking-[-0.01em] text-foreground">
+        <span>{label}</span>
+        {level ? <NeedTag need={level} /> : null}
         {hint ? <Hint>{hint}</Hint> : null}
       </label>
       {description ? <p className="text-sm leading-relaxed text-muted">{description}</p> : null}
       {children}
       {error ? (
-        <p role="alert" className="text-sm font-medium text-notice-fg">
+        <p role="alert" className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
     </div>
+  );
+}
+
+export type FieldNeed = "wajib" | "wajib_tutup" | "opsional";
+
+const NEED_LABEL: Record<FieldNeed, string> = {
+  wajib: "Wajib",
+  wajib_tutup: "Wajib saat ditutup",
+  opsional: "Opsional",
+};
+
+/** Small text tag that says whether a field may be skipped. Text, not colour alone. */
+export function NeedTag({ need }: { need: FieldNeed }) {
+  return (
+    <span
+      className={cn(
+        "rounded-full px-2 py-0.5 text-xs font-medium",
+        need === "wajib" && "bg-danger-bg text-danger",
+        need === "wajib_tutup" && "bg-notice-bg text-notice-fg",
+        need === "opsional" && "bg-surface-elevated text-muted",
+      )}
+    >
+      {NEED_LABEL[need]}
+    </span>
   );
 }
 
