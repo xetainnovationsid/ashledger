@@ -14,9 +14,30 @@ describe("redactPersonal", () => {
     expect(r.count).toBe(4);
   });
 
-  it("leaves addresses, times, dates and small numbers alone", () => {
-    const t = "Jl. Raya Gubeng No. 12, jam 22.40, 2026-12-13, 2 korban luka, luas 80 m2";
-    expect(redactPersonal(t)).toEqual({ text: t, count: 0 });
+  it("masks the ways phone and ID numbers are actually written in notes, not only the neat ones", () => {
+    const secret = [
+      "081234567890", "0812 3456 7890", "0812-3456-7890", "0857.1234.5678", "+6281234567890", "+62 812-3456-7890", "6281234567890",
+      "(031) 5678901", "031-5678901", "031 5678 901", "0315678901",
+      "3578 0123 4567 0001", "3578-0123-4567-0001", "3578012345670001",
+    ];
+    for (const s of secret) {
+      const r = redactPersonal(`hubungi ${s} segera`);
+      expect(r.text, s).toBe("hubungi [disamarkan] segera");
+      expect(r.count, s).toBe(1);
+    }
+    expect(redactPersonal("email Budi.S@Contoh.co.id").text).toBe("email [disamarkan]");
+  });
+
+  it("leaves addresses, times, dates, coordinates, plates and small numbers alone", () => {
+    const keep = [
+      "Jl. Raya Gubeng No. 12, jam 22.40, 2026-12-13, 2 korban luka, luas 80 m2",
+      "Jl. Gubeng No. 12, RT 03 RW 05, tanggal 13-12-2026 jam 22.40, luas 120 m2",
+      "kejadian 13-12-2026 22.40 WIB",
+      "koordinat -7.2575, 112.7521",
+      "plat L 1234 AB, dua unit",
+      "sekitar 07.30 sampai 08.15",
+    ];
+    for (const t of keep) expect(redactPersonal(t), t).toEqual({ text: t, count: 0 });
   });
 });
 

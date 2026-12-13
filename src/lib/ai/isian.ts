@@ -66,7 +66,12 @@ export function redactPersonal(text: string): { text: string; count: number } {
   };
   const out = text
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, mask)
-    .replace(/(?<![\d])(?:\+?62|0)[\s-]?8[\d\s-]{7,13}\d(?!\d)/g, mask)
+    // 16-digit ID number written in groups of four, with spaces or dashes
+    .replace(/(?<!\d)\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d)/g, mask)
+    // mobile numbers: 08.., 628.., +628.., with spaces, dots or dashes between the digits
+    .replace(/(?<!\d)(?:\+?62|0)[\s.-]?8[\d\s.-]{7,13}\d(?!\d)/g, mask)
+    // landlines: area code starting with 0 (for example 031), optionally in brackets, then 6-8 digits
+    .replace(/(?<!\d)\(?0\d{2,3}\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\d)/g, mask)
     .replace(/(?<![\d])\d{9,}(?!\d)/g, mask);
   return { text: out, count };
 }
