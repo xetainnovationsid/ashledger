@@ -23,6 +23,7 @@ Satu baris per kejadian kebakaran (bukan agregat). Kolom wajib sebelum ditutup: 
 | `luas_terdampak_m2` | Luas bagian yang terdampak, bukan seluruh persil. | Angka (m²), 2 desimal | 80 |
 | `korban_luka` | Jumlah korban luka-luka pada kejadian ini. | Bilangan bulat ≥ 0 |  |
 | `korban_meninggal` | Jumlah korban meninggal dunia pada kejadian ini. | Bilangan bulat ≥ 0 |  |
+| `persetujuan_korban_pada` | Waktu korban atau keluarga memberikan persetujuan penerbitan berkas terverifikasi. Null jika belum setuju. Digunakan untuk menentukan apakah nilai kerugian dapat ditampilkan di halaman verifikasi publik. | Tanggal dan jam (atau kosong) |  |
 | `nilai_aset_diselamatkan` | Aset yang diselamatkan = nilai sebelum kejadian dikurangi kerugian, dijumlahkan per komponen (diturunkan, bukan isian). Disimpan sebagai salinan saat record diajukan; record lama dapat memuat angka yang dulu diisi manual. | Rupiah bulat |  |
 | `kolom_tidak_diisi` | Keputusan tercatat untuk kolom wajib yang kosong: pasangan nama kolom dan alasannya. Kekosongan bukan data hilang. | JSON | {"jam":"Saksi tidak dapat memastikan"} |
 | `catatan_kerugian_tidak_langsung` | Kerugian tidak langsung (mis. gangguan usaha, biaya tempat tinggal sementara). Hanya dicatat sebagai keterangan; tidak dihitung dalam angka kerugian atau total mana pun dan tidak ikut diekspor ke CSV. | Teks | Usaha berhenti beroperasi dua minggu |
@@ -37,6 +38,7 @@ Satu baris per kejadian kebakaran (bukan agregat). Kolom wajib sebelum ditutup: 
 | `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
 | `updated_at` | Waktu perubahan terakhir. | Tanggal dan jam |  |
 | `meta` | Data pendukung dari aplikasi (mode taksir cepat, nama penilai, hasil beku saat diajukan) untuk sinkronisasi antarperangkat. | JSON |  |
+| `sync_revision` | Nomor versi untuk sinkronisasi draf: increment setiap ada perubahan pada record atau komponennya. Mencegah konflik revisi saat sync otomatis. | Bilangan bulat ≥ 0 |  |
 
 ## Komponen kerugian (`komponen_kerugian`)
 
@@ -86,6 +88,55 @@ Foto kondisi lokasi, nota, atau dokumen. Berkas disimpan di bucket bukti dengan 
 | `diunggah_oleh` | Pengunggah. | UUID → profiles |  |
 | `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
 
+## Antrean deskripsi foto oleh AI (`ai_job`)
+
+Satu pekerjaan per foto bukti, dibuat otomatis saat foto tersimpan di server dan dijalankan di server setelah sinkronisasi. Kegagalan atau tidak adanya AI tidak menghambat pencatatan maupun validasi. Hanya dibaca oleh pengguna; ditulis oleh sistem.
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `id` | Pengenal unik baris. | UUID |  |
+| `foto_id` | Foto bukti yang akan dideskripsikan. | UUID → foto_bukti |  |
+| `kejadian_id` | Kejadian pemilik foto. | UUID → kejadian |  |
+| `jenis` | Jenis pekerjaan AI. | deskripsi_foto |  |
+| `status` | Tahap pekerjaan. Berhenti di gagal setelah 3 percobaan. | menunggu, berjalan, selesai, gagal, atau dilewati |  |
+| `percobaan` | Berapa kali pekerjaan sudah dicoba. | Bilangan bulat ≥ 0 |  |
+| `alasan` | Alasan pekerjaan gagal atau dilewati. | Teks atau kosong |  |
+| `dijadwalkan_pada` | Waktu paling awal pekerjaan boleh dijalankan; dipakai untuk jeda sebelum mencoba lagi. | Tanggal dan jam |  |
+| `dimulai_pada` | Waktu percobaan terakhir dimulai. | Waktu atau kosong |  |
+| `selesai_pada` | Waktu pekerjaan selesai atau dihentikan. | Waktu atau kosong |  |
+| `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
+
+## Saran deskripsi foto oleh AI (`ai_saran`)
+
+Hasil AI berupa deskripsi apa yang terlihat pada satu foto. Bukan tingkat kerusakan, bukan persentase, dan bukan nilai rupiah, dan tidak mengubah komponen kerugian. Petugas menerima, mengubah, atau menolak setiap saran; peninjau dan waktunya dicatat oleh server dan masuk audit trail.
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `id` | Pengenal unik baris. | UUID |  |
+| `job_id` | Pekerjaan AI yang menghasilkan saran ini. | UUID → ai_job |  |
+| `foto_id` | Foto yang dideskripsikan. | UUID → foto_bukti |  |
+| `kejadian_id` | Kejadian pemilik foto. | UUID → kejadian |  |
+| `model` | Nama model AI yang dipakai. | Teks |  |
+| `prompt_versi` | Versi instruksi yang dikirim ke model, agar hasil dapat ditelusuri. | Teks | desc-v1 |
+| `hasil` | Deskripsi dari model: temuan, penilaian atap, dinding, pintu dan jendela, serta struktur (0–2), jelaga, dan cakupan foto. Tidak pernah memuat tingkat atau nilai. | JSON |  |
+| `dibuat_pada` | Waktu saran dibuat. | Tanggal dan jam |  |
+| `keputusan` | Keputusan petugas atas saran ini. | belum_ditinjau, diterima, diubah, atau ditolak |  |
+| `hasil_petugas` | Versi petugas sendiri bila saran diubah. Hasil asli model tidak pernah ditimpa. | JSON atau kosong |  |
+| `ditinjau_oleh` | Pengguna yang meninjau; diisi server, tidak bisa dipilih klien. | UUID → profiles atau kosong |  |
+| `ditinjau_pada` | Waktu peninjauan; diisi server. | Waktu atau kosong |  |
+
+## Permintaan sinkronisasi draf (`draft_sync_requests`)
+
+Catatan permintaan sinkronisasi draf untuk mencegah duplikasi. Setiap sync berhasil menyimpan satu baris; perangkat lain dapat mendeteksi duplikasi dan skip ulang jika request_id sama.
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `request_id` | Pengenal unik permintaan sinkronisasi. | UUID |  |
+| `kejadian_id` | Kejadian yang disinkronkan. | UUID → kejadian |  |
+| `user_id` | Petugas pemilik draf. | UUID → profiles |  |
+| `accepted_revision` | Nomor revisi server saat sync diterima. Mencegah konflik revisi jika ada perubahan server sesudah sync. | Bilangan bulat ≥ 0 |  |
+| `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
+
 ## Komentar validasi (`komentar_validasi`)
 
 Catatan antara validator dan petugas. Hanya dapat ditambah, tidak diubah.
@@ -113,6 +164,34 @@ Ditulis otomatis oleh database untuk setiap perubahan; tidak dapat diubah atau d
 | `nilai_lama` | Nilai sebelum perubahan (hanya kolom yang berubah). | JSON |  |
 | `nilai_baru` | Nilai sesudah perubahan. | JSON |  |
 | `ref_versi_id` | Versi data referensi yang berlaku saat itu. | UUID → ref_versi |  |
+
+## Berkas terverifikasi (`berkas_verifikasi`)
+
+Dokumen terverifikasi yang diterbitkan untuk kejadian sudah divalidasi. Setiap berkas memiliki nomor unik dan token untuk verifikasi publik tanpa login. Halaman publik hanya menampilkan kolom whitelisted (no alamat, foto, atau detail pribadi).
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `id` | Pengenal unik baris. | UUID |  |
+| `kejadian_id` | Kejadian terkait. | UUID → kejadian |  |
+| `nomor_berkas` | Nomor berkas terverifikasi (unik). Format: DPKP-AL-YYYY-NNNN (auto-generated). | Teks | DPKP-AL-2026-0001 |
+| `snapshot_hash` | SHA-256 hash snapshot saat publikasi (kejadian_id\|ref_versi\|validator\|tanggal\|komponen). Digunakan untuk verifikasi integritas: jika nilai diubah, hash tidak cocok. | Teks (64 hex chars) |  |
+| `status` | Status berkas: aktif atau dibatalkan. | aktif, dibatalkan |  |
+| `diterbitkan_oleh` | Validator atau admin yang menerbitkan. | UUID → profiles |  |
+| `diterbitkan_pada` | Waktu publikasi. | Tanggal dan jam |  |
+| `dibatalkan_pada` | Waktu pembatalan (auto-set jika kejadian dikembalikan). Null jika masih aktif. | Tanggal dan jam (atau kosong) |  |
+| `alasan_batal` | Alasan pembatalan. | Teks | Record dikembalikan |
+| `tampilkan_nilai` | Apakah nilai kerugian ditampilkan di halaman verifikasi publik. True jika persetujuan_korban_pada di kejadian IS NOT NULL. | Ya atau tidak |  |
+| `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
+| `updated_at` | Waktu perubahan terakhir. | Tanggal dan jam |  |
+
+## Token berkas terverifikasi (`berkas_token`)
+
+Menyimpan token unik untuk verifikasi publik berkas terverifikasi. Tabel ini tidak dapat diakses langsung; token hanya diperoleh dari RPC terbitkan_berkas() dan digunakan dengan RPC verifikasi_berkas().
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `berkas_id` | Berkas terkait. | UUID → berkas_verifikasi (primary key) |  |
+| `token` | Token unik untuk verifikasi publik (64 hex chars). Gunakan untuk QR code. | Teks (UUID pair tanpa dash) |  |
 
 ## Versi data referensi (`ref_versi`)
 
@@ -194,7 +273,15 @@ Satu baris per akun. Peran menentukan hak akses (dijaga oleh RLS di database).
 |---|---|---|---|
 | `id` | Sama dengan id akun masuk. | UUID |  |
 | `nama` | Nama tampilan. | Teks |  |
-| `role` | Peran akun. | petugas, validator, pimpinan, admin |  |
+| `role` | Peran akun. | petugas, validator, pimpinan, system_admin (admin lama dialihkan ke system_admin) |  |
+| `nip` | Nomor Induk Pegawai; opsional, diisi pemilik akun. | 18 angka atau kosong |  |
+| `jabatan` | Jabatan pemilik akun; opsional. | Teks, maksimal 120 karakter |  |
+| `pangkat_golongan` | Pangkat/golongan; opsional. | Teks, maksimal 60 karakter |  |
+| `status_kepegawaian` | Status kepegawaian; opsional. | pns, pppk, non_asn atau kosong |  |
+| `unit_kerja` | Bidang, seksi, atau divisi tempat bertugas; opsional. | Teks, maksimal 120 karakter |  |
+| `telepon` | Nomor telepon; opsional. | 6–20 karakter: angka, spasi, +, -, kurung |  |
+| `foto_path` | Lokasi foto profil di penyimpanan privat. | Teks atau kosong |  |
+| `dinonaktifkan_pada` | Waktu akun dinonaktifkan oleh pemiliknya; akun tetap tersimpan agar riwayat dapat ditelusuri. | Waktu atau kosong (aktif) |  |
 | `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
 
 ## Statistik bulanan (kondisi saat ini) (`statistik_bulanan`)
