@@ -51,6 +51,22 @@ $job$);
 ```
 Cek hasilnya: `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;` dan `select status_code, created from net._http_response order by created desc limit 5;` (200 = berhasil, 401 = rahasia tidak cocok, 503 = rahasia belum diisi di Vercel). Hentikan dengan `select cron.unschedule('ai-deskripsi-foto');`. Pengaturan ini sengaja tidak masuk migration karena memuat domain dan rahasia khusus tiap lingkungan. Pekerja aman dipanggil bersamaan dengan jadwal Vercel: pekerjaan diklaim lewat `ai_klaim_job`, jadi satu foto tidak diproses dua kali.
 
+## Bantuan petugas lainnya
+Tiga bantuan ini sama-sama hanya membantu. Tidak ada yang mengisi, menilai, atau menetapkan nilai sendiri.
+
+**1. Isi dari catatan** (langkah 1, kartu "Isi dari catatan"). Petugas menulis cerita singkat kejadian, lalu `POST /api/ai/isian` mengembalikan usulan untuk tanggal, jam, alamat, kecamatan, jenis objek, penyebab, dan jumlah korban. Petugas mencentang usulan yang dipakai.
+- Hanya kolom deskriptif. Koordinat, luas terdampak, tingkat kerusakan, dan nilai rupiah sengaja tidak termasuk; balasan model yang memuat kolom lain dibuang.
+- Kolom yang sudah diisi petugas tidak dicentang dan tidak diganti kecuali dicentang sengaja. Kolom yang tidak disebut di catatan dibiarkan kosong.
+- Catatan tidak disimpan dan tidak dicatat di log, dan balasan tidak mengulang isinya. Email, nomor telepon, dan deret angka panjang disamarkan sebelum dikirim ke penyedia model. **Nama tidak dapat dikenali dan tidak disamarkan**; petugas diminta tidak menulisnya. Keputusan memakai penyedia model eksternal untuk catatan lapangan perlu persetujuan DPKP.
+- Hanya akun berperan petugas atau admin yang aktif. Token sesi pengguna diverifikasi di server; peran dibaca dari `profiles`, bukan dari klien. Tanpa `AI_API_KEY` dan `AI_MODEL` fitur nonaktif (503) dan kartunya tidak mengubah apa pun.
+- Prompt `isian-v1`. Uraian kategori penyebab dan jenis objek di dalam prompt hanya membantu model memetakan catatan ke pilihan aplikasi, bukan klasifikasi resmi; perlu dicek DPKP.
+- Belum ada pembatas jumlah permintaan per pengguna; panjang catatan dibatasi 1500 karakter.
+- Pemakaian usulan ini tidak diberi penanda khusus di riwayat perubahan. Yang tercatat tetap perubahan nilai kolomnya.
+
+**2. Draf narasi laporan** (langkah 4, kartu "Ringkasan untuk laporan"). Disusun dari isian petugas dengan templat tetap, **tanpa model bahasa**: data yang sama selalu menghasilkan teks yang sama, tidak ada angka yang bisa dikarang, tidak ada yang dikirim keluar perangkat, dan jalan saat offline. Kerugian selalu berupa rentang dengan keterangan "belum divalidasi" sampai ada nilai final dari validator; kolom kosong disebut kosong beserta alasan yang dicatat. Belum masuk ke PDF; petugas menyalinnya.
+
+**3. Cek kualitas foto** (bagian Foto bukti). Setelah foto disimpan, perangkat mengukur kecerahan, silau, dan ketajaman (varians Laplacian pada lebar 320 px) dan memberi petunjuk bila foto tampak gelap, terlalu terang, atau kurang tajam. Foto tidak pernah ditolak atau ditahan. Ambang (gelap < 45, terang > 225, buram < 30) adalah angka perkiraan yang **belum divalidasi pada foto lapangan DPKP**, dan dinding hangus yang polos bisa tampak "kurang tajam" padahal fokusnya benar. Hanya diuji dengan gambar sintetis.
+
 ## Mode bayangan di DPKP (disarankan sebelum diandalkan)
 Prompt (`desc-v1`) hanya pernah diuji pada foto California. Sebelum dipakai petugas sebagai bantuan, jalankan beberapa minggu pada foto asli, lalu lihat:
 ```
@@ -61,4 +77,5 @@ Laporan memuat jumlah pekerjaan per status, tingkat keberterimaan (Sesuai diband
 ## Yang belum terbukti
 - Prompt belum diuji pada foto bangunan Surabaya.
 - Klaim "mempercepat 50%" belum terbukti. Laporan di atas hanya mengukur waktu meninjau deskripsi. Waktu pelaporan petugas di sistem perlu diukur terpisah, sebelum dan sesudah AI, dan mengukurnya dari kolom `created_at` di server tidak cukup karena draf offline baru tercatat saat sinkron pertama.
-- Alur ini belum dijalankan terhadap Supabase sungguhan; ikuti bagian 10 di [uji-supabase.md](uji-supabase.md).
+- Deskripsi foto sudah dijalankan ujung ke ujung terhadap Supabase sungguhan (foto, antrean, pekerja, saran tersimpan), tetapi hanya dengan foto contoh. Isian dari catatan belum diuji dengan model sungguhan dan belum diukur kesesuaiannya dengan catatan petugas DPKP. Ikuti bagian 10 di [uji-supabase.md](uji-supabase.md) untuk daftar ujinya.
+- Belum ada ukuran apakah ketiga bantuan ini benar-benar menghemat waktu petugas.
