@@ -127,7 +127,20 @@ Versi referensi **belum disinkronkan**; aplikasi menghitung dengan versi di pera
 - [ ] Kunci anon tidak bisa menulis ke tabel apa pun.
 - [ ] Tidak ada secret pada `git log -p` dan hasil build.
 
-## 10. Selesai
+
+## 10. Deskripsi foto oleh AI (opsional, bila AI dipakai)
+Syarat: bagian 1, 3, 4, dan 5 lulus. Migrasi `20261213000100_ai_saran.sql` sudah dijalankan. Kunci AI dan `SUPABASE_SERVICE_ROLE_KEY` hanya di `.env.local` (jangan ditempel ke chat, repo, atau klien).
+- [ ] Tabel `ai_job` dan `ai_saran` ada dan RLS aktif. `ai_klaim_job` tidak bisa dipanggil sebagai petugas: `select * from ai_klaim_job(1)` dengan peran `authenticated` → `permission denied`.
+- [ ] Unggah satu foto dari aplikasi (akun petugas, bukan demo), tunggu sinkron. Satu baris `ai_job` berstatus `menunggu` muncul untuk foto itu. Unggah ulang foto yang sama: tidak ada baris ganda.
+- [ ] Tanpa `AI_API_KEY`, jalankan `npm run ai:worker`: pekerjaan menjadi `dilewati` (alasan: AI belum dikonfigurasi), pencatatan dan pengajuan tetap berjalan normal.
+- [ ] Dengan `AI_API_KEY`, `AI_MODEL`, jalankan `npm run ai:worker`: pekerjaan `selesai`, satu baris `ai_saran` terisi, `hasil` tidak memuat `tingkat` atau nilai uang.
+- [ ] Foto tampil dengan "Deskripsi otomatis" di halaman kejadian. Tombol Sesuai / Ubah / Tidak sesuai menyimpan keputusan; `ditinjau_oleh` adalah akun petugas dan `ditinjau_pada` terisi; baris audit `ai_saran` muncul di `audit_log`.
+- [ ] Setelah kejadian diajukan, petugas tidak bisa lagi mengubah keputusan (pesan galat tampil, data tidak berubah). Validator dapat membaca saran tetapi tombol tidak muncul.
+- [ ] `POST /api/ai/proses`: tanpa `AI_WORKER_SECRET` → 503; rahasia salah → 401; rahasia benar → JSON berisi angka saja.
+- [ ] Cabut koneksi internet atau pakai kunci AI yang salah: pekerjaan diulang dengan jeda lalu `gagal` setelah 3 percobaan; aplikasi tidak terpengaruh.
+- [ ] `npm run ai:laporan` menampilkan hitungan dan tingkat keberterimaan tanpa isi foto.
+
+## 11. Selesai
 - [ ] Hapus pengguna dan data uji, atau pakai proyek ini hanya untuk uji.
 - [ ] Salin hasil ke tabel di bawah dan buat isu untuk setiap kegagalan.
 
@@ -142,5 +155,6 @@ Versi referensi **belum disinkronkan**; aplikasi menghitung dengan versi di pera
 | 7 Sinkronisasi | | |
 | 8 Referensi | | |
 | 9 Keamanan | | |
+| 10 Deskripsi foto AI | | |
 
 **Kriteria lulus**: bagian 1–6 dan 9 lulus penuh; bagian 7 lulus untuk 7a–7d; temuan bagian 8 punya keputusan tertulis.

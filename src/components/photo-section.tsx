@@ -2,13 +2,17 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
+import { AiSaranForFoto, useAiState } from "@/components/ai-saran";
 import { Button, Card, CardHeader, Field, inputClass, selectClass } from "@/components/ui";
 import { KATEGORI_LABEL, type ComponentDraft } from "@/lib/calc/assess";
 import { useActor } from "@/lib/db/hooks";
 import { addFoto, db, removeFoto, type FotoLocal } from "@/lib/db/local";
+import { useSession } from "@/lib/auth/session";
 import { compressImage } from "@/lib/image";
+import { supabaseConfigured } from "@/lib/supabase/client";
+import type { AiState } from "@/lib/ai/client";
 
-function Thumb({ f, editable }: { f: FotoLocal; editable: boolean }) {
+function Thumb({ f, editable, ai }: { f: FotoLocal; editable: boolean; ai: { state: AiState; reload: () => Promise<unknown> } | null }) {
   const { actor } = useActor();
   const [url, setUrl] = useState<string | null>(null);
   // A data URL avoids object-URL lifecycle problems; photos are already compressed to a few hundred KB.
@@ -23,6 +27,7 @@ function Thumb({ f, editable }: { f: FotoLocal; editable: boolean }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {url ? <img src={url} alt={f.keterangan || "Foto bukti"} className="aspect-square w-full rounded-xl border border-border object-cover" /> : null}
       <figcaption className="text-sm text-muted">{f.keterangan || "Tanpa keterangan"}</figcaption>
+      {ai ? <AiSaranForFoto fotoId={f.id} state={ai.state} editable={editable} reload={ai.reload} /> : null}
       {editable ? <Button variant="ghost" className="min-h-10 px-2" onClick={() => actor && removeFoto(f.id, actor)}>Hapus foto</Button> : null}
     </figure>
   );
@@ -34,6 +39,11 @@ export function PhotoSection({
 }: { kejadianId: string; components: ComponentDraft[]; editable: boolean }) {
   const { actor } = useActor();
   const fotos = useLiveQuery(() => db().foto.where("kejadianId").equals(kejadianId).toArray(), [kejadianId]);
+  // AI descriptions exist only on the server, so they appear for signed-in (non-demo) users once a photo has synced.
+  const { session } = useSession();
+  const aiEnabled = supabaseConfigured && Boolean(session) && session?.demo !== true;
+  const { state: aiState, reload: aiReload } = useAiState((fotos ?? []).map((f) => f.id), aiEnabled);
+  const ai = aiEnabled ? { state: aiState, reload: aiReload } : null;
   const [keterangan, setKeterangan] = useState("");
   const [komponenId, setKomponenId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -84,7 +94,7 @@ export function PhotoSection({
         </div>
       ) : null}
       {fotos && fotos.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{fotos.map((f) => <Thumb key={f.id} f={f} editable={editable} />)}</div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{fotos.map((f) => <Thumb key={f.id} f={f} editable={editable} ai={ai} />)}</div>
       ) : <p className="text-sm text-muted">Belum ada foto.</p>}
     </Card>
   );

@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "import:baseline": "tsx scripts/import-baseline.mts",
+    "ai:worker": "tsx --env-file-if-exists=.env.local scripts/ai-worker.mts",
+    "ai:laporan": "tsx --env-file-if-exists=.env.local scripts/ai-laporan.mts",
     "docs:kamus": "tsx scripts/export-kamus.mts"
   },
   "dependencies": {
