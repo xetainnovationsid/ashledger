@@ -11,7 +11,7 @@ import { signInWithGoogle, signInWithPassword, supabaseConfigured } from "@/lib/
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 
-export function LoginForm() {
+export function LoginForm({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,8 +54,8 @@ export function LoginForm() {
     );
   }
 
-  return (
-    <Card className="w-full space-y-5">
+  const formContent = (
+    <>
       <Button
         variant="secondary"
         className="w-full"
@@ -125,10 +125,10 @@ export function LoginForm() {
         }}
       >
         <Field label="Email" htmlFor="email">
-          <input id="email" type="email" autoComplete="username" required className={inputClass} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input id="email" type="email" autoComplete="username" required placeholder="nama@dpkp.surabaya.go.id" className={inputClass} value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field label="Kata sandi" htmlFor="sandi" error={error ?? undefined}>
-          <input id="sandi" type="password" autoComplete="current-password" required className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input id="sandi" type="password" autoComplete="current-password" required placeholder="••••••••" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         {captchaRequired ? (
           <div className="space-y-1.5">
@@ -137,6 +137,12 @@ export function LoginForm() {
         ) : null}
         <Button type="submit" className="w-full" disabled={busy || !captchaReady}>{busy ? "Memeriksa…" : "Masuk"}</Button>
       </form>
-    </Card>
+    </>
   );
+
+  if (embedded) {
+    return <div className="w-full space-y-5">{formContent}</div>;
+  }
+
+  return <Card className="w-full space-y-5">{formContent}</Card>;
 }

@@ -56,8 +56,10 @@ function formatDateTime(iso: string | null): string {
 function friendlyError(message: string): string {
   if (message.includes("peran_tidak_diizinkan")) return "Hanya Pimpinan atau System Admin yang dapat melihat atau mengubah data pengguna.";
   if (message.includes("system_admin_terakhir")) return "Minimal harus ada satu Pimpinan atau System Admin aktif.";
-  if (message.includes("tidak_boleh_ubah_peran_sendiri")) return "Anda tidak dapat mengubah peran akun Anda sendiri. Minta Pimpinan atau System Admin lain.";
+  if (message.includes("tidak_boleh_ubah_peran_sendiri")) return "Anda tidak dapat mengubah peran akun Anda sendiri. Minta System Admin lain.";
+  if (message.includes("tidak_boleh_ubah_system_admin")) return "Peran sesama System Admin tidak dapat diubah.";
   if (message.includes("tidak_boleh_ubah_pimpinan")) return "Pimpinan tidak dapat mengubah peran Pimpinan lain. Hubungi System Admin.";
+  if (message.includes("hanya_system_admin")) return "Hanya System Admin yang dapat mengangkat pengguna menjadi System Admin.";
   if (message.includes("peran_tidak_tersedia")) return "Peran tersebut sudah tidak tersedia.";
   if (message.includes("hanya_nama_sendiri")) return "Nama hanya dapat diubah oleh pemilik akun itu sendiri.";
   if (message.includes("nama_wajib")) return "Nama pengguna tidak boleh kosong.";
@@ -74,7 +76,12 @@ function friendlyError(message: string): string {
 function roleLockReason(actor: { userId: string; role: Role } | null | undefined, target: PenggunaRow): string | null {
   if (!actor) return null;
   if (target.id === actor.userId) return "Peran akun Anda sendiri tidak dapat diubah.";
-  if (actor.role === "pimpinan" && target.role === "pimpinan") return "Peran Pimpinan hanya dapat diubah oleh System Admin.";
+  if (target.role === "system_admin" || target.role === "admin") {
+    return "Peran sesama System Admin tidak dapat diubah.";
+  }
+  if (actor.role === "pimpinan" && target.role === "pimpinan") {
+    return "Peran Pimpinan hanya dapat diubah oleh System Admin.";
+  }
   return null;
 }
 
