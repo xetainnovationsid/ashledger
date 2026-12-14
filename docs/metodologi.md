@@ -1,6 +1,6 @@
 # Metodologi penilaian (draf kerja)
 
-Dokumen ini menjelaskan rumus dan asumsi yang dipakai Ashledger. **Seluruh angka referensi (harga satuan, faktor depresiasi, pita persentase kerusakan) adalah contoh ilustrasi dan berstatus “perlu divalidasi DPKP”.** Ashledger tidak mengklaim standar atau tarif resmi apa pun. Angka dapat diubah admin, dan setiap perubahan tercatat bersama versi referensinya.
+Dokumen ini menjelaskan rumus dan asumsi yang dipakai Ashledger. **Angka referensi untuk bangunan (harga satuan, faktor depresiasi, pita persentase kerusakan) dan harga tanah ditandai tervalidasi atas konfirmasi DPKP (Desember 2026), tetapi dokumen rujukannya belum dilampirkan; angka kendaraan dan non-bangunan belum masuk lingkup dan tetap “perlu divalidasi DPKP”.** Ashledger tidak mengklaim standar atau tarif resmi pemerintah. Angka dapat diubah admin, dan setiap perubahan tercatat bersama versi referensinya.
 
 ## Prinsip
 1. Setiap nilai kerugian memuat: basis penilaian, nilai awal, nilai final, penilai, validator, tanggal validasi.
@@ -87,7 +87,7 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 - Harga pasar hanya menaikkan batas atas: batas atas = yang lebih tinggi antara persentil 75 NJOP kelurahan dan persentil 90 pasar kecamatan (atau harga pasar kelurahan bila admin mengisinya). Batas bawah dan nilai tengah tetap dari NJOP. Pembersihan dan cara pakainya perlu divalidasi DPKP.
 - Pemakaian di aplikasi: petugas memilih kecamatan dan kelurahan di langkah Kejadian (kelurahan disimpan di `kejadian.meta`, bukan kolom baru). Pada komponen Lahan, kartu "Harga tanah referensi" menampilkan NJOP kelurahan, harga pasar kecamatan, dan rentang nilai untuk luas yang diisi. Tombol "Pakai nilai tengah" menyalin nilai tengah ke daftar item; tingkat kerusakan dipilih seperti item lain, jadi rumus kerugian tidak berubah. Data dibundel di aplikasi (`src/lib/ref/harga-tanah-data.ts`, dibuat dari CSV dengan `npm run gen:harga-tanah`) agar tetap bisa dipakai tanpa sinyal.
 - Zona Nilai Tanah ATR/BPN (Bhumi, diperbarui Juni 2026) belum bisa diambil sebagai angka: layanan publiknya hanya menggambar peta berwarna. Bila datanya didapat, masuk sebagai versi referensi baru.
-- Semua angka berstatus perlu divalidasi DPKP. Ekstraksi dari PDF dilakukan dengan skrip dan belum dicek sampel ke dokumen asli.
+- Harga tanah ditandai tervalidasi atas konfirmasi DPKP (Desember 2026); dokumen rujukannya belum dilampirkan. Ekstraksi dari PDF dilakukan dengan skrip dan belum dicek sampel ke dokumen asli. Baris di tabel `ref_harga_tanah` di database masih berstatus `perlu_divalidasi`; aplikasi memakai salinan bawaan.
 
 ## Lokasi, rekap, dan sinkronisasi
 - "Gunakan lokasi saat ini" mengisi koordinat dari perangkat, lalu meminta alamat ke layanan OpenStreetMap lewat `/api/geocode` (hanya koordinat yang dikirim). Kecamatan dan kelurahan dicocokkan ke daftar bawaan; yang tidak dikenali dibiarkan kosong. Kecamatan dan kelurahan wajib diisi di formulir.
@@ -100,7 +100,7 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 
 ## Status data referensi
 - Versi aktif "Lingkup bangunan (divalidasi DPKP)": harga satuan, faktor depresiasi, pita kerusakan, dan aturan untuk bangunan ditandai tervalidasi atas konfirmasi DPKP yang disampaikan pengelola proyek (Desember 2026). Dokumen rujukannya belum dilampirkan; angkanya sama dengan versi contoh sebelumnya.
-- Kendaraan dan objek non-bangunan belum masuk lingkup penilaian DPKP saat ini: aturannya "tidak ditaksir" dengan alasan, dan statusnya tetap perlu divalidasi. Harga tanah juga tetap perlu divalidasi.
+- Kendaraan dan objek non-bangunan belum masuk lingkup penilaian DPKP saat ini: aturannya "tidak ditaksir" dengan alasan, dan statusnya tetap perlu divalidasi. Harga tanah ditandai tervalidasi.
 - Data referensi disimpan per perangkat (belum disinkronkan). Perangkat dengan versi aktif milik admin sendiri tidak diganti otomatis.
 
 ## Alur status

@@ -62,7 +62,7 @@ describe("quoteLand", () => {
     expect(q.market?.p90).toBeGreaterThan(q.price.njopP75);
     expect(q.nilai!.min).toBe(310_000_000);
     expect(q.nilai!.max).toBe(q.market!.p90 * 100);
-    expect(q.sumber.status).toBe("perlu divalidasi DPKP");
+    expect(q.sumber.status).toBe("tervalidasi DPKP");
     expect(q.rincian[0].rumus).toContain("kecamatan");
   });
 

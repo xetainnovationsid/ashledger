@@ -66,7 +66,11 @@ export function LandReferenceCard({
             {kelurahan ? `Kelurahan ${kelurahan}, ` : ""}Kecamatan {kecamatan}
           </p>
         </div>
-        <Badge tone="notice">Perlu divalidasi DPKP</Badge>
+        {quote?.sumber.status === "tervalidasi DPKP" ? (
+          <Badge tone="success">Tervalidasi DPKP</Badge>
+        ) : (
+          <Badge tone="notice">Perlu divalidasi DPKP</Badge>
+        )}
       </div>
 
       {quote ? (

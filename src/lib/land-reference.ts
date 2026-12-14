@@ -65,7 +65,8 @@ export function quoteLand(kecamatan: string, kelurahan: string, luasM2: number |
     price, market, nilai: calc?.nilai ?? null, rincian: calc?.rincian ?? [],
     sumber: {
       njop: NJOP_SUMBER, pasar: market ? PASAR_SUMBER : null, pasarTanggal: market ? PASAR_TANGGAL : null,
-      versi: HARGA_TANAH_VERSI.label, status: "perlu divalidasi DPKP",
+      versi: HARGA_TANAH_VERSI.label,
+      status: HARGA_TANAH_VERSI.status === "tervalidasi" ? "tervalidasi DPKP" : "perlu divalidasi DPKP",
     },
   };
 }

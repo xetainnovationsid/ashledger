@@ -2,7 +2,7 @@
  * Land price reference bundled with the app so it works offline. GENERATED from data/referensi/*.csv by
  * scripts/gen-harga-tanah.mts (npm run gen:harga-tanah); do not edit by hand. Mirrors
  * supabase/migrations/20261214000100_ref_harga_tanah.sql and 20261214000200_ref_harga_tanah_pasar.sql.
- * NOT an official standard: every row is flagged "perlu divalidasi DPKP".
+ * Status: confirmed by DPKP (Desember 2026); the reference document is not attached. Not an official tariff.
  */
 
 /** [kecamatan, kelurahan, jumlah blok, NJOP min, p25, median, p75, max] in rupiah per m². */
@@ -10,7 +10,7 @@ export type NjopRow = readonly [string, string, number, number, number, number, 
 /** [kecamatan, jumlah sampel, P10, median, P90] in rupiah per m². */
 export type MarketRow = readonly [string, number, number, number, number];
 
-export const HARGA_TANAH_VERSI = { label: "Harga tanah NJOP 2024 (draf)", status: "perlu_divalidasi" as const };
+export const HARGA_TANAH_VERSI = { label: "Harga tanah NJOP 2024", status: "tervalidasi" as const };
 export const NJOP_SUMBER = "Perwali Surabaya 1/2024 Lampiran I (2 Jan 2024)";
 export const PASAR_SUMBER = "Iklan tanah 99.co, listing diperbarui 20 Jun - 14 Des 2026; duplikat, harga tidak konsisten, dan di luar Rp 1-100 juta/m² dibuang";
 export const PASAR_TANGGAL = "2026-12-14";

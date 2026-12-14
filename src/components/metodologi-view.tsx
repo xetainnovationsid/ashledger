@@ -277,7 +277,7 @@ export function MetodologiView() {
             <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">Rumus</p>
-                <Badge tone="notice">Perlu divalidasi DPKP</Badge>
+                <Badge tone="success">Tervalidasi DPKP</Badge>
               </div>
               <div className="overflow-x-auto border-y border-border/60 py-2.5">
                 <Formula display tex={"\\text{lahan} = \\text{luas} \\times \\text{harga per m}^2 \\quad (\\text{minimum} = P_{25},\\ \\text{tengah} = \\text{median},\\ \\text{maksimum} = \\max(P_{75},\\ \\text{pasar } P_{90}))"} />
@@ -293,7 +293,7 @@ export function MetodologiView() {
                 <li>
                   <strong className="text-foreground">NJOP bumi 2024</strong> per kelurahan, dari Lampiran I Peraturan
                   Wali Kota Surabaya 1/2024 (153 kelurahan, 31 kecamatan). NJOP adalah nilai pajak, bukan harga pasar,
-                  dan belum tentu yang paling baru; perlu dikonfirmasi ke Bapenda.
+                  dan belum tentu yang paling baru.
                 </li>
                 <li>
                   <strong className="text-foreground">Harga pasar per kecamatan</strong>: rentang persentil 10 sampai 90
@@ -316,7 +316,7 @@ export function MetodologiView() {
               daftar item; rentang minimum dan maksimum bersifat informasi. Rumus kerugian tidak berubah.
             </li>
             <li>
-              Angka dibundel di aplikasi sehingga tetap tersedia tanpa sinyal. Statusnya draf dan{" "}
+              Angka dibundel di aplikasi sehingga tetap tersedia tanpa sinyal. Statusnya tervalidasi DPKP (dokumen rujukan belum dilampirkan) dan{" "}
               <strong className="text-foreground">belum dapat diubah atau diaktifkan oleh admin dari aplikasi</strong>;
               perubahan sementara dilakukan lewat berkas sumber di repositori.
             </li>
@@ -339,8 +339,8 @@ export function MetodologiView() {
           <Alert tone="info" title="Status data referensi">
             Harga satuan, faktor depresiasi, pita kerusakan, dan aturan untuk{" "}
             <strong className="font-semibold">bangunan</strong> telah divalidasi DPKP. Kendaraan dan objek non-bangunan
-            belum termasuk lingkup penilaian saat ini, sehingga tidak diwajibkan ditaksir. Harga tanah referensi masih
-            berstatus perlu divalidasi DPKP. Admin dapat mengubah angka per versi. {reference.versi.sumber}
+            belum termasuk lingkup penilaian saat ini, sehingga tidak diwajibkan ditaksir. Harga tanah referensi juga
+            telah divalidasi DPKP. Admin dapat mengubah angka per versi. {reference.versi.sumber}
           </Alert>
         ) : (
           <Alert tone="notice" title="Status contoh kerja">
