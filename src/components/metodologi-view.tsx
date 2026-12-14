@@ -187,7 +187,7 @@ export function MetodologiView() {
           />
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
+            <div className="min-w-0 rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">Bangunan</p>
                 <Badge tone="neutral">Rumus utama</Badge>
@@ -201,7 +201,7 @@ export function MetodologiView() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
+            <div className="min-w-0 rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">Isi bangunan, kendaraan, mesin, stok</p>
                 <Badge tone="neutral">Rumus utama</Badge>
@@ -216,7 +216,7 @@ export function MetodologiView() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
+          <div className="min-w-0 rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
             <p className="font-semibold text-foreground">Nilai sebelum kejadian dan aset diselamatkan</p>
             <div className="overflow-x-auto border-y border-border/60 py-2.5 space-y-1">
               <Formula display tex={"\\text{nilai sebelum kejadian} = \\text{luas} \\times \\text{harga satuan} \\times \\text{faktor depresiasi} \\quad (\\text{item: jumlah} \\times \\text{nilai pasar})"} />
@@ -488,7 +488,7 @@ export function MetodologiView() {
         </Card>
 
         <Card className="space-y-4">
-          <CardHeader eyebrow="08 · Rujukan & Batasan" title="Dasar pedoman dan batasan" />
+          <CardHeader eyebrow="07 · Rujukan & Batasan" title="Dasar pedoman dan batasan" />
           <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
             <li>Kajian yang melatarbelakangi Ashledger menemukan bahwa Permendagri 114/2018 hanya mencontohkan taksiran kerugian tanpa metode baku. Ashledger melengkapinya dengan pencatatan basis dan validasi; aplikasi ini tidak menggantikan peraturan tersebut.</li>
             <li>Rumus di atas adalah pendekatan kerja yang transparan. Penilaian bangunan tetap memerlukan tinjauan ahli, idealnya berlatar teknik sipil, sehingga setiap nilai melewati validator.</li>
@@ -501,7 +501,7 @@ export function MetodologiView() {
       <Reveal>
         <Card id="sistem" className="scroll-mt-24 space-y-4">
           <CardHeader
-            eyebrow="07 · Data & Sistem"
+            eyebrow="08 · Data & Sistem"
             title="Lokasi, rekap, dan sinkronisasi"
             description="Cara data lapangan sampai ke server dan dihitung menjadi angka rekap."
           />
