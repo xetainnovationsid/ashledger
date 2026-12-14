@@ -23,7 +23,10 @@ import {
 } from "@/components/ui";
 import { rekap, rekapCsv, rekapRows, type Bucket } from "@/lib/calc/dashboard";
 import { KELOMPOK_LABEL, KELOMPOK_ORDER } from "@/lib/calc/summary";
+import { useSession } from "@/lib/auth/session";
+import { dashboardScope } from "@/lib/dashboard-scope";
 import { db } from "@/lib/db/local";
+import { canSync } from "@/lib/sync/client";
 import { toFacts } from "@/lib/facts";
 import { BULAN_LABEL, formatNumber, jenisLabel, penyebabLabel } from "@/lib/labels";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/money";
@@ -159,11 +162,15 @@ const bulanLabel = (k: string) => `${BULAN_LABEL[Number(k.slice(5, 7))].slice(0,
 export function RekapDashboard() {
   const rows = useLiveQuery(() => db().kejadian.toArray(), [], null);
   const [tahun, setTahun] = useState<string>("semua");
-  const facts = useMemo(() => (rows ?? []).map(toFacts), [rows]);
+  const { session } = useSession();
+  const scope = useMemo(() => dashboardScope(rows ?? [], canSync(session)), [rows, session]);
+  const facts = useMemo(() => scope.rows.map(toFacts), [scope]);
   const years = useMemo(() => [...new Set(facts.map((f) => f.tanggal.slice(0, 4)))].sort().reverse(), [facts]);
   const filter = useMemo(() => ({ tahun: tahun === "semua" ? undefined : Number(tahun) }), [tahun]);
   const r = useMemo(() => rekap(facts, filter), [facts, filter]);
   const tabularRows = useMemo(() => rekapRows(facts, filter), [facts, filter]);
+
+  const offServer = scope.excluded;
 
   if (rows === null) return <p className="text-muted">Memuat…</p>;
 
@@ -203,10 +210,18 @@ export function RekapDashboard() {
           </Button>
         </div>
         <p className="border-t border-border/70 pt-3 text-sm leading-relaxed text-muted">
-          Dihitung dari catatan di perangkat ini, di luar draf. Nilai final hanya ada setelah divalidasi; selebihnya
+          {canSync(session) ? "Dihitung dari seluruh catatan yang sudah sampai di server, di luar draf." : "Dihitung dari catatan di perangkat ini, di luar draf."} Nilai final hanya ada setelah divalidasi; selebihnya
           berupa taksiran awal. Berkas CSV hanya memuat tingkat kecamatan, tanpa alamat dan koordinat.
         </p>
       </Card>
+
+      {offServer.demo + offServer.belumTersinkron > 0 ? (
+        <Alert tone="notice" title="Ada catatan di perangkat ini yang belum dihitung">
+          Rekap hanya menghitung catatan yang sudah sampai di server, supaya sama di semua akun.
+          {offServer.belumTersinkron > 0 ? ` ${offServer.belumTersinkron} record di perangkat ini belum tersinkron (menunggu, konflik, atau hanya tersimpan lokal) dan belum dihitung.` : ""}
+          {offServer.demo > 0 ? ` ${offServer.demo} record adalah data demo yang tidak dikirim ke server.` : ""}
+        </Alert>
+      ) : null}
 
       {r.jumlahKejadian === 0 ? (
         <Alert tone="neutral" title="Belum ada data rekap">

@@ -15,7 +15,10 @@ import {
   Th,
 } from "@/components/ui";
 import { kualitasData } from "@/lib/calc/dashboard";
+import { useSession } from "@/lib/auth/session";
+import { dashboardScope } from "@/lib/dashboard-scope";
 import { db } from "@/lib/db/local";
+import { canSync } from "@/lib/sync/client";
 import { toFacts } from "@/lib/facts";
 import { formatNumber } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
@@ -46,7 +49,8 @@ function Bar({ label, persen, detail }: { label: string; persen: number; detail?
 /** Descriptive statistics about how complete and traceable the records are. No scores or rankings. */
 export function KualitasDashboard() {
   const rows = useLiveQuery(() => db().kejadian.toArray(), [], null);
-  const facts = useMemo(() => (rows ?? []).map(toFacts), [rows]);
+  const { session } = useSession();
+  const facts = useMemo(() => dashboardScope(rows ?? [], canSync(session)).rows.map(toFacts), [rows, session]);
   const q = useMemo(() => kualitasData(facts), [facts]);
 
   if (rows === null) return <p className="text-muted">Memuat…</p>;
