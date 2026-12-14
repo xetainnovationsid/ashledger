@@ -40,10 +40,18 @@ export function toCentiM2(m2: number): number {
   return Math.round(m2 * 100);
 }
 
+/**
+ * Largest single rupiah amount the forms accept (Rp 100 miliar). A typing guard against slipped digits, not a statement
+ * about any real loss: for scale, the whole city's monthly estimate in the baseline data never passes Rp 6,5 miliar.
+ * Perlu divalidasi DPKP; raise it here if a real case needs more.
+ */
+export const MAX_RUPIAH_ENTRY = 100_000_000_000;
+
 /** Short form for chart axes and tiles: "Rp 1,2 miliar", "Rp 340 juta". Display only; calculations use integers. */
 export function formatRupiahRingkas(value: number): string {
   const abs = Math.abs(value);
   const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+  if (abs >= 1_000_000_000_000) return `Rp ${fmt(value / 1_000_000_000_000)} triliun`;
   if (abs >= 1_000_000_000) return `Rp ${fmt(value / 1_000_000_000)} miliar`;
   if (abs >= 1_000_000) return `Rp ${fmt(value / 1_000_000)} juta`;
   return formatRupiah(value);

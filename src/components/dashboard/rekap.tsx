@@ -28,6 +28,9 @@ import { toFacts } from "@/lib/facts";
 import { BULAN_LABEL, formatNumber, jenisLabel, penyebabLabel } from "@/lib/labels";
 import { formatRupiah, formatRupiahRingkas } from "@/lib/money";
 
+/** A tile amount in short form so it always fits the card; the exact rupiah stays in the tooltip. */
+const tileRupiah = (v: number) => <span title={formatRupiah(v)}>{formatRupiahRingkas(v)}</span>;
+
 // Surabaya luminous cobalt & heraldic gold pair with WCAG graphic contrast on royal cobalt cards.
 const FINAL = "var(--primary)";
 const AWAL = "var(--accent-gold)";
@@ -220,13 +223,13 @@ export function RekapDashboard() {
             <StatCard
               tone="primary"
               label="Total nilai final tervalidasi"
-              value={formatRupiah(r.totalFinal)}
+              value={tileRupiah(r.totalFinal)}
               detail="Nilai kerugian yang telah ditetapkan validator"
             />
             <StatCard
               tone={r.totalBelumFinal.tengah > 0 ? "notice" : "default"}
               label="Taksiran awal (belum final)"
-              value={formatRupiah(r.totalBelumFinal.tengah)}
+              value={tileRupiah(r.totalBelumFinal.tengah)}
               detail={`Rentang ${formatRupiahRingkas(r.totalBelumFinal.min)} – ${formatRupiahRingkas(r.totalBelumFinal.max)}`}
             />
             <StatCard
@@ -236,22 +239,22 @@ export function RekapDashboard() {
             />
             <StatCard
               label="Rata-rata per kejadian"
-              value={r.rataPerKejadian !== null ? formatRupiah(r.rataPerKejadian) : "—"}
+              value={r.rataPerKejadian !== null ? tileRupiah(r.rataPerKejadian) : "—"}
               detail="Nilai final bila ada, selain itu nilai tengah taksiran"
             />
             <StatCard
               label="Nilai per m²"
-              value={r.nilaiPerM2 !== null ? formatRupiah(r.nilaiPerM2) : "—"}
+              value={r.nilaiPerM2 !== null ? tileRupiah(r.nilaiPerM2) : "—"}
               detail={`${formatNumber(r.totalLuasM2, 0)} m² terdampak tercatat`}
             />
             <StatCard
               label="Nilai sebelum kejadian"
-              value={formatRupiah(r.totalSebelum)}
+              value={tileRupiah(r.totalSebelum)}
               detail="Dihitung dari komponen yang ditaksir"
             />
             <StatCard
               label="Aset diselamatkan"
-              value={formatRupiah(r.asetDiselamatkan)}
+              value={tileRupiah(r.asetDiselamatkan)}
               detail="Nilai sebelum kejadian dikurangi kerugian, per komponen"
             />
           </section>

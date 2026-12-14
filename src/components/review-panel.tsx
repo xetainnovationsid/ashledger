@@ -19,7 +19,7 @@ import {
   type ActorR,
 } from "@/lib/db/workflow";
 import { BASIS_LABEL } from "@/lib/labels";
-import { formatRupiah } from "@/lib/money";
+import { formatRupiah, MAX_RUPIAH_ENTRY } from "@/lib/money";
 
 function useRun() {
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +99,7 @@ function FinalValueRow({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nilai final" htmlFor={`final-${c.id}`}>
-          <NumberInput id={`final-${c.id}`} integer value={value} onChange={setValue} suffix="Rp" />
+          <NumberInput id={`final-${c.id}`} integer max={MAX_RUPIAH_ENTRY} maxLabel="Rp 100 miliar" value={value} onChange={setValue} suffix="Rp" />
         </Field>
         <Field
           label="Alasan revisi"

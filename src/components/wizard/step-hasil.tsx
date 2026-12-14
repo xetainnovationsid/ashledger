@@ -12,7 +12,7 @@ import {
 import { fieldWajibBelumLengkap } from "@/lib/schemas/kejadian";
 import { validateNilaiSebelum } from "@/lib/schemas/komponen";
 import { BASIS_HINT, BASIS_LABEL } from "@/lib/labels";
-import { formatRupiah } from "@/lib/money";
+import { formatRupiah, MAX_RUPIAH_ENTRY } from "@/lib/money";
 import { describeBelumSiap, describeWajibKosong } from "./messages";
 import { NumberInput } from "./number-input";
 import type { StepProps } from "./types";
@@ -73,7 +73,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
                     <input id={`sp-${c.id}`} className={inputClass} value={c.sumberPembanding} onChange={(e) => patch(c.id, { sumberPembanding: e.target.value })} />
                   </Field>
                   <Field label="Nilai pembanding" htmlFor={`np-${c.id}`} need="opsional">
-                    <NumberInput id={`np-${c.id}`} integer value={c.nilaiPembanding} onChange={(v) => patch(c.id, { nilaiPembanding: v })} suffix="Rp" />
+                    <NumberInput id={`np-${c.id}`} integer max={MAX_RUPIAH_ENTRY} maxLabel="Rp 100 miliar" value={c.nilaiPembanding} onChange={(v) => patch(c.id, { nilaiPembanding: v })} suffix="Rp" />
                   </Field>
                 </div>
                 {tengah !== undefined && c.nilaiPembanding !== null ? (
@@ -85,7 +85,7 @@ export function StepHasil({ k, update, reference }: StepProps) {
                   hint="Dihitung otomatis dari data di atas. Isi hanya bila ada angka yang lebih tepat, misalnya dari nota, dokumen, atau laporan penilai. Aset diselamatkan = nilai sebelum kejadian dikurangi kerugian."
                 >
                   <NumberInput
-                    id={`sebelum-${c.id}`} integer value={c.nilaiSebelumManual} suffix="Rp"
+                    id={`sebelum-${c.id}`} integer max={MAX_RUPIAH_ENTRY} maxLabel="Rp 100 miliar" value={c.nilaiSebelumManual} suffix="Rp"
                     placeholder={assessment.perKomponen[c.id]?.result?.nilaiSebelum !== undefined && !c.nilaiSebelumManual
                       ? String(assessment.perKomponen[c.id]?.result?.nilaiSebelum) : undefined}
                     onChange={(v) => patch(c.id, { nilaiSebelumManual: v })}

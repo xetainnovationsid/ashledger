@@ -7,7 +7,7 @@ import {
 import { findRule } from "@/lib/calc/required-rules";
 import { rulesOf } from "@/lib/calc/reference";
 import { newId } from "@/lib/db/local";
-import { formatRupiah } from "@/lib/money";
+import { formatRupiah, MAX_RUPIAH_ENTRY } from "@/lib/money";
 import { LandReferenceCard } from "./land-reference-card";
 import { NumberInput } from "./number-input";
 import type { StepProps } from "./types";
@@ -57,7 +57,7 @@ function ItemEditor({ c, kurang, onChange }: { c: ComponentDraft; kurang: string
               <NumberInput id={`jml-${it.id}`} integer value={it.jumlah} onChange={(v) => setItem(it.id, { jumlah: v ?? 0 })} />
             </Field>
             <Field label="Nilai pasar per unit" htmlFor={`nilai-${it.id}`} need="wajib" error={kurang.includes(`nilai:${it.id}`) ? "Isi nilai pasar lebih dari 0." : undefined}>
-              <NumberInput id={`nilai-${it.id}`} integer value={it.nilaiPasarSatuan || null} onChange={(v) => setItem(it.id, { nilaiPasarSatuan: v ?? 0 })} suffix="Rp" />
+              <NumberInput id={`nilai-${it.id}`} integer max={MAX_RUPIAH_ENTRY} maxLabel="Rp 100 miliar" value={it.nilaiPasarSatuan || null} onChange={(v) => setItem(it.id, { nilaiPasarSatuan: v ?? 0 })} suffix="Rp" />
             </Field>
           </div>
           <label className="flex cursor-pointer items-start gap-3">

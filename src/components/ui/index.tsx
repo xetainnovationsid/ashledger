@@ -353,7 +353,7 @@ export function StatCard({
       </div>
       <p
         className={cn(
-          "mt-2 text-2xl font-bold tracking-[-0.02em] tabular-nums sm:text-3xl",
+          "mt-2 break-words text-2xl font-bold tracking-[-0.02em] tabular-nums sm:text-3xl",
           tone === "notice" ? "text-notice-fg" : "text-foreground",
         )}
       >

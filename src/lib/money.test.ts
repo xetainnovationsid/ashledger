@@ -31,5 +31,6 @@ describe("money", () => {
     expect(formatRupiahRingkas(38_858_000_000)).toBe("Rp 38,9 miliar");
     expect(formatRupiahRingkas(340_000_000)).toBe("Rp 340 juta");
     expect(formatRupiahRingkas(950_000)).toBe("Rp 950.000");
+    expect(formatRupiahRingkas(847_604_356_646_438)).toBe("Rp 847,6 triliun");
   });
 });

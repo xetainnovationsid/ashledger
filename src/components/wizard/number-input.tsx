@@ -9,7 +9,7 @@ import { isAllowedNumberText, parseNumberText } from "@/lib/number-text";
  * `integer` rejects decimals, used for rupiah and counts.
  */
 export function NumberInput({
-  id, value, onChange, integer = false, allowNegative = false, placeholder, suffix, ariaLabel,
+  id, value, onChange, integer = false, allowNegative = false, placeholder, suffix, ariaLabel, max, maxLabel,
 }: {
   id?: string;
   value: number | null;
@@ -20,7 +20,12 @@ export function NumberInput({
   placeholder?: string;
   suffix?: string;
   ariaLabel?: string;
+  /** Largest accepted value; typing past it is refused and a short note says why. */
+  max?: number;
+  /** How the limit is written in that note, e.g. "Rp 100 miliar". */
+  maxLabel?: string;
 }) {
+  const [capped, setCapped] = useState(false);
   const [text, setText] = useState(value === null ? "" : String(value));
   const [lastValue, setLastValue] = useState(value);
   // Re-sync when the value is changed from outside (e.g. reset), but not while typing a partial number like "12,".
@@ -41,13 +46,16 @@ export function NumberInput({
         onChange={(e) => {
           const raw = e.target.value;
           if (!isAllowedNumberText(raw, { integer, allowNegative })) return;
-          setText(raw);
           const next = parseNumberText(raw);
+          if (max !== undefined && next !== null && next > max) return setCapped(true);
+          setCapped(false);
+          setText(raw);
           setLastValue(next);
           onChange(next);
         }}
       />
       {suffix ? <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">{suffix}</span> : null}
+      {capped ? <p role="status" className="mt-1.5 text-sm text-notice-fg">Nilai melebihi batas isian{maxLabel ? ` (${maxLabel})` : ""}. Periksa kembali jumlah angka nol.</p> : null}
     </div>
   );
 }
