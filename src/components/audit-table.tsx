@@ -77,7 +77,7 @@ function Changes({ a }: { a: AuditView }) {
  */
 export function AuditTable({ recordIds, limit = 200 }: { recordIds?: string[]; limit?: number }) {
   const { session } = useSession();
-  const useServer = !recordIds && canSync(session) && (session?.role === "pimpinan" || session?.role === "system_admin");
+  const useServer = canSync(session) && (session?.role === "pimpinan" || session?.role === "system_admin");
   const [reload, setReload] = useState(0);
   const [server, setServer] = useState<{ rows: AuditView[] | null; error: string | null }>({ rows: null, error: null });
 
@@ -107,7 +107,13 @@ export function AuditTable({ recordIds, limit = 200 }: { recordIds?: string[]; l
     [key, limit],
     null,
   );
-  const rows: AuditView[] | null = useServer && server.rows ? server.rows : localRows;
+  const serverFiltered =
+    useServer && server.rows
+      ? recordIds
+        ? server.rows.filter((r) => recordIds.includes(r.recordId))
+        : server.rows
+      : null;
+  const rows: AuditView[] | null = serverFiltered ?? localRows;
   const versions = useLiveQuery(
     async () => new Map((await db().refVersi.toArray()).map((v) => [v.id, v.label])),
     [],
@@ -115,7 +121,7 @@ export function AuditTable({ recordIds, limit = 200 }: { recordIds?: string[]; l
   );
 
   if (rows === null) return <p className="text-muted">Memuat…</p>;
-  const serverNote = useServer ? (
+  const serverNote = useServer && !recordIds ? (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">

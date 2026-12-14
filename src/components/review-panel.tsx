@@ -216,8 +216,8 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
                   Syarat validasi belum terpenuhi
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-                  {cekValidasi.masalah.map((m) => (
-                    <li key={m}>{describeMasalah(m)}</li>
+                  {Array.from(new Set(cekValidasi.masalah.map(describeMasalah))).map((msg) => (
+                    <li key={msg}>{msg}</li>
                   ))}
                 </ul>
               </div>
@@ -234,8 +234,8 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
                   Syarat penutupan belum terpenuhi
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-                  {cekTutup.masalah.map((m) => (
-                    <li key={m}>{describeMasalah(m)}</li>
+                  {Array.from(new Set(cekTutup.masalah.map(describeMasalah))).map((msg) => (
+                    <li key={msg}>{msg}</li>
                   ))}
                 </ul>
               </div>
