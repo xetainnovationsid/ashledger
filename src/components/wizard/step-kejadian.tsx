@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, CardHeader, Field, inputClass, selectClass } from "@/components/ui";
+import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { KECAMATAN } from "@/lib/kecamatan";
 import { jenisLabel, penyebabLabel } from "@/lib/labels";
 import { JENIS_OBJEK, PENYEBAB, type FieldWajib } from "@/lib/schemas/kejadian";
@@ -74,8 +75,11 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
           <input id="alamat" className={inputClass} value={k.alamat} onChange={(e) => update({ alamat: e.target.value })} />
         </Field>
         <Field label="Kecamatan" htmlFor="kecamatan" need="opsional">
-          <input id="kecamatan" list="daftar-kecamatan" className={inputClass} value={k.kecamatan} onChange={(e) => update({ kecamatan: e.target.value })} />
-          <datalist id="daftar-kecamatan">{KECAMATAN.map((c) => <option key={c} value={c} />)}</datalist>
+          <SelectMenu
+            id="kecamatan" value={k.kecamatan} onChange={(v) => update({ kecamatan: v })}
+            options={KECAMATAN.map((c) => ({ value: c, label: c }))}
+            placeholder="Pilih kecamatan" searchPlaceholder="Cari kecamatan" clearLabel="Tidak diisi" searchable allowCustom
+          />
         </Field>
         <div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -104,22 +108,18 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
       <Card className="space-y-4">
         <CardHeader eyebrow="Langkah 1 · Kejadian" title="Objek dan penyebab" />
         <Field label="Jenis objek" htmlFor="jenis" need="wajib" error={errors.jenisObjek}>
-          <select
-            id="jenis" className={selectClass} value={k.jenisObjek}
-            onChange={(e) => update({ jenisObjek: e.target.value as typeof k.jenisObjek })}
-          >
-            {JENIS_OBJEK.map((j) => <option key={j} value={j}>{jenisLabel(j)}</option>)}
-          </select>
+          <SelectMenu
+            id="jenis" value={k.jenisObjek} onChange={(v) => update({ jenisObjek: v as typeof k.jenisObjek })}
+            options={JENIS_OBJEK.map((j) => ({ value: j, label: jenisLabel(j) }))} placeholder="Pilih jenis objek"
+          />
         </Field>
         <div>
           <Field label="Penyebab" htmlFor="penyebab" need="wajib_tutup" error={gap("penyebab")} hint="Pilih “Dalam penyelidikan” bila penyebab belum dapat ditentukan. Pembaruan dilakukan setelah penyelidikan selesai.">
-            <select
-              id="penyebab" className={selectClass} value={k.penyebab ?? ""}
-              onChange={(e) => update({ penyebab: (e.target.value || null) as typeof k.penyebab })}
-            >
-              <option value="">Belum dipilih</option>
-              {PENYEBAB.map((p) => <option key={p} value={p}>{penyebabLabel(p)}</option>)}
-            </select>
+            <SelectMenu
+              id="penyebab" value={k.penyebab ?? ""} onChange={(v) => update({ penyebab: (v || null) as typeof k.penyebab })}
+              options={PENYEBAB.map((p) => ({ value: p, label: penyebabLabel(p) }))}
+              placeholder="Belum dipilih" clearLabel="Belum dipilih"
+            />
           </Field>
           {reason("penyebab")}
         </div>
