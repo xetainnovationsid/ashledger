@@ -8,6 +8,7 @@ import { findRule } from "@/lib/calc/required-rules";
 import { rulesOf } from "@/lib/calc/reference";
 import { newId } from "@/lib/db/local";
 import { formatRupiah } from "@/lib/money";
+import { LandReferenceCard } from "./land-reference-card";
 import { NumberInput } from "./number-input";
 import type { StepProps } from "./types";
 
@@ -130,7 +131,10 @@ function ComponentCard({
           </Field>
         </div>
       ) : (
-        <ItemEditor c={c} kurang={kurang} onChange={onChange} />
+        <>
+          {c.kategori === "lahan" ? <LandReferenceCard c={c} k={k} onChange={onChange} /> : null}
+          <ItemEditor c={c} kurang={kurang} onChange={onChange} />
+        </>
       )}
     </Card>
   );

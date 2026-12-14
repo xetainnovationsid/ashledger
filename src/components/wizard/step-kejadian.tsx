@@ -5,6 +5,7 @@ import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { KECAMATAN } from "@/lib/kecamatan";
+import { kelurahanOf } from "@/lib/land-reference";
 import { jenisLabel, penyebabLabel } from "@/lib/labels";
 import { JENIS_OBJEK, PENYEBAB, type FieldWajib } from "@/lib/schemas/kejadian";
 import { IsianAi } from "./isian-ai";
@@ -76,9 +77,18 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
         </Field>
         <Field label="Kecamatan" htmlFor="kecamatan" need="opsional">
           <SelectMenu
-            id="kecamatan" value={k.kecamatan} onChange={(v) => update({ kecamatan: v })}
+            id="kecamatan" value={k.kecamatan}
+            onChange={(v) => update({ kecamatan: v, kelurahan: kelurahanOf(v).includes(k.kelurahan) ? k.kelurahan : "" })}
             options={KECAMATAN.map((c) => ({ value: c, label: c }))}
             placeholder="Pilih kecamatan" searchPlaceholder="Cari kecamatan" clearLabel="Tidak diisi" searchable allowCustom
+          />
+        </Field>
+        <Field label="Kelurahan" htmlFor="kelurahan" need="opsional" hint="Dipakai untuk menampilkan harga tanah referensi pada penilaian lahan.">
+          <SelectMenu
+            id="kelurahan" value={k.kelurahan} onChange={(v) => update({ kelurahan: v })}
+            options={kelurahanOf(k.kecamatan).map((c) => ({ value: c, label: c }))}
+            placeholder={k.kecamatan.trim() ? "Pilih kelurahan" : "Pilih kecamatan dahulu"} searchPlaceholder="Cari kelurahan"
+            clearLabel="Tidak diisi" searchable allowCustom disabled={!k.kecamatan.trim()}
           />
         </Field>
         <div>

@@ -22,6 +22,8 @@ export const kejadianStepSchema = z.object({
   lng: optionalNum(z.number().min(-180, "Bujur antara -180 dan 180.").max(180, "Bujur antara -180 dan 180.")),
   alamat: z.string().max(300),
   kecamatan: z.string().max(100),
+  /** Needed for the land price reference (NJOP is per kelurahan). Travels in kejadian.meta, not a column. */
+  kelurahan: z.string().max(100).default(""),
   jenisObjek: z.enum(JENIS_OBJEK, { message: "Pilih jenis objek." }),
   penyebab: z.enum(PENYEBAB).nullable(),
   luasTerdampakM2: optionalNum(nonNeg),

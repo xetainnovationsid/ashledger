@@ -186,6 +186,7 @@ export function KejadianDetail({ id }: { id: string }) {
           {row("Jam", k.jam ?? `Tidak diisi${k.kolomTidakDiisi.jam ? `: ${k.kolomTidakDiisi.jam}` : ""}`)}
           {row("Alamat", k.alamat || "-")}
           {row("Kecamatan", k.kecamatan || "-")}
+          {row("Kelurahan", k.kelurahan || "-")}
           {row("Koordinat", k.lat !== null && k.lng !== null ? `${k.lat}, ${k.lng}` : `Tidak diisi${k.kolomTidakDiisi.lat ? `: ${k.kolomTidakDiisi.lat}` : ""}`)}
           {row("Penyebab", k.penyebab ? penyebabLabel(k.penyebab) : `Belum ditentukan${k.kolomTidakDiisi.penyebab ? `: ${k.kolomTidakDiisi.penyebab}` : ""}`)}
           {row("Luas terdampak", k.luasTerdampakM2 !== null ? `${formatNumber(k.luasTerdampakM2, 2)} m²` : "Tidak diisi")}

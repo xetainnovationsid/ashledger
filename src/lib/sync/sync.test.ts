@@ -185,6 +185,17 @@ describe("mappers", () => {
     expect(back).toMatchObject({ tanggal: k.tanggal, jam: "19:30", jenisObjek: k.jenisObjek, status: "diajukan", syncState: "tersinkron", remoteStamp: "7" });
     expect(back.snapshot?.refLabel).toBe(k.snapshot?.refLabel);
   });
+
+  it("carries the kelurahan in meta, and reads records saved before it existed as blank", async () => {
+    await useDevice("dev-a");
+    const id = await submittedRecord();
+    const k = { ...((await db().kejadian.get(id)) as KejadianLocal), kecamatan: "Dukuh Pakis", kelurahan: "Dukuh Kupang" };
+    const row = toKejadianRow(k);
+    expect(row.meta.kelurahan).toBe("Dukuh Kupang");
+    expect(fromBundle({ row, komponen: toKomponenRows(k), stamp: "1", serverRevision: 1 }, null).kelurahan).toBe("Dukuh Kupang");
+    const old = { ...row, meta: { taksirCepat: false, penilai: "Petugas Uji", penilaiId: null, snapshot: null } };
+    expect(fromBundle({ row: old, komponen: toKomponenRows(k), stamp: "1", serverRevision: 1 }, null).kelurahan).toBe("");
+  });
 });
 
 describe("sync engine", () => {

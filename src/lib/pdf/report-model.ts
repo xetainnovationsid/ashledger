@@ -167,6 +167,7 @@ export function buildReportModel(
       row("Tanggal dan jam", k.jam ? `${k.tanggal}, ${k.jam}` : `${k.tanggal}, jam tidak dicatat${gap(k.kolomTidakDiisi.jam)}`),
       row("Alamat", k.alamat || "-"),
       row("Kecamatan", k.kecamatan || "-"),
+      row("Kelurahan", k.kelurahan || "-"),
       row("Koordinat", k.lat !== null && k.lng !== null ? `${k.lat}, ${k.lng}` : `Tidak dicatat${gap(k.kolomTidakDiisi.lat)}`),
       row("Jenis objek", jenisLabel(k.jenisObjek)),
       row("Penyebab", k.penyebab ? penyebabLabel(k.penyebab) : `Belum ditentukan${gap(k.kolomTidakDiisi.penyebab)}`),

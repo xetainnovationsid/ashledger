@@ -35,6 +35,7 @@ export interface KejadianRow {
     penilai: string;
     penilaiId: string | null;
     snapshot: KejadianLocal["snapshot"];
+    kelurahan?: string;
   };
 }
 
@@ -91,7 +92,7 @@ export function toKejadianRow(k: KejadianLocal): KejadianRow {
     kolom_tidak_diisi: kolomToSql(k.kolomTidakDiisi), status: k.status, catatan_pengembalian: k.catatanPengembalian,
     pendataan_berlanjut: k.pendataanBerlanjut, tindak_lanjut_tanggal: k.tindakLanjutTanggal, is_dummy: k.isDummy,
     dibuat_oleh: isUuid(k.dibuatOleh) ? k.dibuatOleh : null,
-    meta: { taksirCepat: k.taksirCepat, penilai: k.penilai, penilaiId: k.penilaiId, snapshot: k.snapshot },
+    meta: { taksirCepat: k.taksirCepat, penilai: k.penilai, penilaiId: k.penilaiId, snapshot: k.snapshot, kelurahan: k.kelurahan },
   };
 }
 
@@ -142,7 +143,7 @@ export function fromBundle(b: RemoteBundle, base?: KejadianLocal | null): Kejadi
     pendataanBerlanjut: r.pendataan_berlanjut, tindakLanjutTanggal: r.tindak_lanjut_tanggal, isDummy: r.is_dummy,
     dibuatOleh: r.dibuat_oleh ?? start.dibuatOleh,
     taksirCepat: r.meta?.taksirCepat ?? false, penilai: r.meta?.penilai ?? start.penilai, penilaiId: r.meta?.penilaiId ?? start.penilaiId,
-    snapshot: r.meta?.snapshot ?? null, komponen,
+    snapshot: r.meta?.snapshot ?? null, kelurahan: r.meta?.kelurahan ?? "", komponen,
     syncState: "tersinkron", remoteStamp: b.stamp, serverRevision: b.serverRevision,
     syncedAt: new Date().toISOString(), syncError: null,
   };

@@ -12,7 +12,8 @@
     "import:baseline": "tsx scripts/import-baseline.mts",
     "ai:worker": "tsx --env-file-if-exists=.env.local scripts/ai-worker.mts",
     "ai:laporan": "tsx --env-file-if-exists=.env.local scripts/ai-laporan.mts",
-    "docs:kamus": "tsx scripts/export-kamus.mts"
+    "docs:kamus": "tsx scripts/export-kamus.mts",
+    "gen:harga-tanah": "tsx scripts/gen-harga-tanah.mts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.1",

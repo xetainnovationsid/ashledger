@@ -158,6 +158,7 @@ export function normalizeKejadian(k: KejadianLocal): KejadianLocal {
     syncedAt: k.syncedAt ?? null,
     syncError: k.syncError ?? null,
     catatanTidakLangsung: k.catatanTidakLangsung ?? "",
+    kelurahan: k.kelurahan ?? "",
     komponen: (k.komponen ?? []).map((c) => ({
       ...c,
       persenManualBp: c.persenManualBp ?? null,
@@ -244,7 +245,7 @@ export function emptyKejadian(actor?: Actor): KejadianLocal {
   const t = now();
   return {
     id: newId(), status: "draft", catatanPengembalian: null, taksirCepat: false, komponen: [],
-    tanggal: today(), jam: null, lat: null, lng: null, alamat: "", kecamatan: "",
+    tanggal: today(), jam: null, lat: null, lng: null, alamat: "", kecamatan: "", kelurahan: "",
     jenisObjek: "bangunan_perumahan", penyebab: null, luasTerdampakM2: null,
     korbanLuka: 0, korbanMeninggal: 0, kolomTidakDiisi: {}, catatanTidakLangsung: "",
     nilaiAsetDiselamatkan: null, pendataanBerlanjut: false, tindakLanjutTanggal: null,
