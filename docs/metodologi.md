@@ -98,6 +98,11 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 - Bila ada catatan belum terkirim, aplikasi meminta Background Sync (Chrome/Edge) dan menampilkan jumlahnya di ikon aplikasi. Layanan ini hanya membangunkan halaman yang masih terbuka; aplikasi yang sudah ditutup tidak mengirim sendiri.
 - Peran: System Admin > Pimpinan > Validator > Petugas. Akun baru tidak punya peran sampai didaftarkan manual.
 
+## Status data referensi
+- Versi aktif "Lingkup bangunan (divalidasi DPKP)": harga satuan, faktor depresiasi, pita kerusakan, dan aturan untuk bangunan ditandai tervalidasi atas konfirmasi DPKP yang disampaikan pengelola proyek (Desember 2026). Dokumen rujukannya belum dilampirkan; angkanya sama dengan versi contoh sebelumnya.
+- Kendaraan dan objek non-bangunan belum masuk lingkup penilaian DPKP saat ini: aturannya "tidak ditaksir" dengan alasan, dan statusnya tetap perlu divalidasi. Harga tanah juga tetap perlu divalidasi.
+- Data referensi disimpan per perangkat (belum disinkronkan). Perangkat dengan versi aktif milik admin sendiri tidak diganti otomatis.
+
 ## Alur status
 Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup. Aturan ini ditegakkan di database (trigger), bukan hanya di antarmuka.
 

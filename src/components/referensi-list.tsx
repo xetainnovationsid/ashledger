@@ -26,8 +26,9 @@ export function ReferensiList() {
   return (
     <div className="space-y-6">
       <Alert tone="notice" title="Status angka referensi">
-        Semua angka referensi adalah contoh kerja dan berstatus “perlu divalidasi DPKP” sampai ditandai tervalidasi
-        beserta sumbernya. Ashledger tidak mengklaim standar atau tarif resmi apa pun.
+        {active?.status === "tervalidasi"
+          ? "Versi aktif sudah ditandai tervalidasi DPKP untuk lingkup bangunan; kendaraan dan objek non-bangunan belum termasuk lingkup. Versi lain dan harga tanah tetap berstatus “perlu divalidasi DPKP” sampai ditandai tervalidasi beserta sumbernya."
+          : "Semua angka referensi adalah contoh kerja dan berstatus “perlu divalidasi DPKP” sampai ditandai tervalidasi beserta sumbernya. Ashledger tidak mengklaim standar atau tarif resmi apa pun."}
       </Alert>
 
       <Card className="space-y-4">

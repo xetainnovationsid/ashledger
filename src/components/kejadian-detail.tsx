@@ -111,7 +111,7 @@ export function KejadianDetail({ id }: { id: string }) {
         {k.snapshot ? (
           <p className="text-sm text-muted">
             Diajukan {new Date(k.snapshot.dibuatPada).toLocaleString("id-ID")} · versi referensi “{cleanVersionLabel(k.snapshot.refLabel)}”
-            (perlu divalidasi DPKP)
+            {reference.versi.status === "tervalidasi" ? "(tervalidasi DPKP, lingkup bangunan)" : "(perlu divalidasi DPKP)"}
           </p>
         ) : null}
       </header>

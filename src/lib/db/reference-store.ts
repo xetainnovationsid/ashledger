@@ -5,14 +5,14 @@
  */
 import { diffFields } from "../audit";
 import { validateReference, type ReferenceData } from "../calc/reference";
-import { PLACEHOLDER_REFERENCE, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
+import { DPKP_BANGUNAN_REFERENCE, PLACEHOLDER_REFERENCE, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
 import { db, newId, writeAudit, WorkflowError, type Actor, type RefVersiLocal } from "./local";
 
 const now = () => new Date().toISOString();
 
 function placeholderRow(data: ReferenceData, catatan: string, aktif: boolean): RefVersiLocal {
   return {
-    id: data.versi.id, label: data.versi.label, sumber: data.versi.sumber, catatan, status: "perlu_divalidasi",
+    id: data.versi.id, label: data.versi.label, sumber: data.versi.sumber, catatan, status: data.versi.status,
     aktif, terkunci: true, dibuatPada: now(), dibuatOleh: null, data: structuredClone(data),
   };
 }
@@ -20,8 +20,9 @@ function placeholderRow(data: ReferenceData, catatan: string, aktif: boolean): R
 /**
  * Inserts the placeholder versions on first use. Idempotent.
  *  - First version: four damage levels (kept so older records still resolve it).
- *  - Second version: percentage damage bands, the one used for new assessments. It becomes the active version
- *    unless an admin already activated a version of their own.
+ *  - Second version: percentage damage bands. It becomes the active version unless an admin already activated one.
+ *  - Third version: the building scope confirmed by DPKP (building rows validated; vehicles and non-building out of
+ *    scope). It replaces either placeholder as the active version, but never a version an admin activated.
  */
 export async function ensureReferenceSeeded(): Promise<void> {
   const d = db();
@@ -29,14 +30,24 @@ export async function ensureReferenceSeeded(): Promise<void> {
     if ((await d.refVersi.count()) === 0) {
       await d.refVersi.add(placeholderRow(PLACEHOLDER_REFERENCE_V0, "Nilai contoh pertama (empat tingkat kerusakan). Digantikan versi pita kerusakan.", true));
     }
-    if (await d.refVersi.get(PLACEHOLDER_REFERENCE.versi.id)) return;
-    const active = await d.refVersi.filter((v) => v.aktif).first();
-    const takeOver = !active || active.id === PLACEHOLDER_REFERENCE_V0.versi.id;
-    if (takeOver && active) await d.refVersi.update(active.id, { aktif: false });
+    if (!(await d.refVersi.get(PLACEHOLDER_REFERENCE.versi.id))) {
+      const active = await d.refVersi.filter((v) => v.aktif).first();
+      const takeOver = !active || active.id === PLACEHOLDER_REFERENCE_V0.versi.id;
+      if (takeOver && active) await d.refVersi.update(active.id, { aktif: false });
+      await d.refVersi.add(placeholderRow(
+        PLACEHOLDER_REFERENCE,
+        "Pita persentase kerusakan; nilai contoh untuk uji coba. Ganti dengan data yang divalidasi DPKP.",
+        takeOver,
+      ));
+    }
+    if (await d.refVersi.get(DPKP_BANGUNAN_REFERENCE.versi.id)) return;
+    const current = await d.refVersi.filter((v) => v.aktif).first();
+    const replaces = !current || current.id === PLACEHOLDER_REFERENCE_V0.versi.id || current.id === PLACEHOLDER_REFERENCE.versi.id;
+    if (replaces && current) await d.refVersi.update(current.id, { aktif: false });
     await d.refVersi.add(placeholderRow(
-      PLACEHOLDER_REFERENCE,
-      "Pita persentase kerusakan; nilai contoh untuk uji coba. Ganti dengan data yang divalidasi DPKP.",
-      takeOver,
+      DPKP_BANGUNAN_REFERENCE,
+      "Lingkup bangunan sesuai konfirmasi DPKP. Kendaraan dan non-bangunan belum masuk lingkup dan tidak wajib ditaksir.",
+      replaces,
     ));
   });
 }

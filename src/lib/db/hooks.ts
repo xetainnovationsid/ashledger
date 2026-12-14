@@ -4,7 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { useSession } from "../auth/session";
 import type { ReferenceData } from "../calc/reference";
-import { PLACEHOLDER_REFERENCE } from "../ref/placeholder";
+import { DPKP_BANGUNAN_REFERENCE as FALLBACK_REFERENCE } from "../ref/placeholder";
 import { db, type KejadianLocal } from "./local";
 import type { ActorR } from "./workflow";
 
@@ -21,7 +21,7 @@ export function useActor(): { actor: ActorR | null; ready: boolean } {
 /** The active reference version. Falls back to the built-in placeholder until the local store is ready. */
 export function useActiveReference(): ReferenceData {
   const data = useLiveQuery(async () => (await db().refVersi.filter((v) => v.aktif).first())?.data ?? null, [], null);
-  return data ?? PLACEHOLDER_REFERENCE;
+  return data ?? FALLBACK_REFERENCE;
 }
 
 /** The reference version an incident was assessed with (so old records never change when rules change). */
@@ -38,5 +38,5 @@ export function useReferenceFor(k: Pick<KejadianLocal, "refVersiId" | "snapshot"
     [id],
     null,
   );
-  return data ?? PLACEHOLDER_REFERENCE;
+  return data ?? FALLBACK_REFERENCE;
 }

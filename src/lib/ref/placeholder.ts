@@ -66,3 +66,29 @@ export const PLACEHOLDER_REFERENCE: ReferenceData = {
     pita("hancur", 5000, 7500, 10000, "Sebagian besar bagian hangus, runtuh, atau tidak dapat dipakai lagi."),
   ],
 };
+
+export const DPKP_BANGUNAN_ID = "dpkp-bangunan-v2";
+export const DPKP_BANGUNAN_LABEL = "Lingkup bangunan (divalidasi DPKP)";
+
+const SUMBER_DPKP =
+  "Divalidasi DPKP Kota Surabaya untuk lingkup bangunan (disampaikan pengelola proyek, Desember 2026). Dokumen rujukan belum dilampirkan.";
+const SUMBER_LUAR_LINGKUP = "Belum termasuk lingkup penilaian DPKP saat ini (disampaikan pengelola proyek, Desember 2026).";
+const ALASAN_LUAR_LINGKUP = "Belum termasuk lingkup penilaian DPKP saat ini.";
+
+/**
+ * Reference version for the current scope: DPKP confirmed the building figures (unit prices, depreciation, damage
+ * bands and the building rule) and said vehicles and non-building objects are not in scope yet. So only the building
+ * rows are "tervalidasi"; vehicles and non-building objects are "tidak ditaksir" and stay flagged "perlu divalidasi".
+ * The numbers are the same as the damage-band placeholder; only their status and source changed.
+ */
+export const DPKP_BANGUNAN_REFERENCE: ReferenceData = {
+  versi: { id: DPKP_BANGUNAN_ID, label: DPKP_BANGUNAN_LABEL, status: "tervalidasi", sumber: SUMBER_DPKP },
+  hargaSatuan: PLACEHOLDER_REFERENCE.hargaSatuan.map((h) => ({ ...h, sumber: SUMBER_DPKP, status: "tervalidasi" as const })),
+  depresiasi: PLACEHOLDER_REFERENCE.depresiasi.map((d) => ({ ...d, sumber: SUMBER_DPKP, status: "tervalidasi" as const })),
+  kerusakan: PLACEHOLDER_REFERENCE.kerusakan.map((k) => ({ ...k, sumber: SUMBER_DPKP, status: "tervalidasi" as const })),
+  aturan: PLACEHOLDER_REFERENCE.aturan.map((a) =>
+    a.jenisObjek.startsWith("bangunan_")
+      ? { ...a, kewajiban: "wajib" as const, alasan: "", sumber: SUMBER_DPKP, status: "tervalidasi" as const }
+      : { ...a, kewajiban: "tidak_ditaksir" as const, alasan: ALASAN_LUAR_LINGKUP, sumber: SUMBER_LUAR_LINGKUP, status: "perlu_divalidasi" as const },
+  ),
+};

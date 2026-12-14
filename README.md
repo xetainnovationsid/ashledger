@@ -132,10 +132,10 @@ Tidak ada tes otomatis untuk tampilan di perangkat sungguhan; antarmuka diperiks
 Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 
 **Data referensi**
-1. Seluruh angka awal pada harga satuan, faktor depresiasi, dan rentang persentase kerusakan adalah **contoh ilustrasi**. Ganti dengan angka yang divalidasi dan sebutkan sumbernya.
+1. Angka harga satuan, faktor depresiasi, dan rentang persentase kerusakan untuk **bangunan** ditandai tervalidasi DPKP atas konfirmasi pengelola proyek (Desember 2026); dokumen rujukannya belum dilampirkan, dan angkanya masih sama dengan contoh ilustrasi awal. Lampirkan sumbernya dengan membuat versi baru.
 2. Rentang minimum dan maksimum hasil mengikuti rentang persentase tingkat kerusakan (bukan sebaran statistik); harga satuan dan depresiasi diperlakukan sebagai satu nilai.
 3. Kelas bangunan, jumlah tingkat kerusakan (empat), dan pita umur depresiasi hanyalah draf kerja.
-4. Aturan kapan taksiran wajib: bangunan dan kendaraan wajib; lahan, sampah, dan lain-lain opsional. Aturan "wajib" berarti minimal satu komponen untuk jenis objek itu harus ditaksir.
+4. Aturan kapan taksiran wajib: hanya bangunan yang wajib (minimal satu komponen ditaksir). Kendaraan dan objek non-bangunan (lahan, sampah, lain-lain) belum masuk lingkup penilaian DPKP saat ini, jadi berstatus "tidak ditaksir" dan tetap berlabel perlu divalidasi. Petugas masih boleh menaksirnya bila perlu.
 
 **Alur dan validasi**
 5. Kolom wajib sebelum ditutup: jam, koordinat (lintang dan bujur), luas terdampak, penyebab. Kolom boleh kosong bila ada alasan tercatat.

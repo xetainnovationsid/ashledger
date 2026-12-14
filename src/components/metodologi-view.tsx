@@ -40,7 +40,7 @@ const SECTIONS = [
 function StatusBadge({ s }: { s: "perlu_divalidasi" | "tervalidasi" }) {
   return (
     <Badge tone={s === "tervalidasi" ? "success" : "notice"}>
-      {s === "tervalidasi" ? "Tervalidasi" : "Perlu divalidasi DPKP"}
+      {s === "tervalidasi" ? "Tervalidasi · lingkup bangunan" : "Perlu divalidasi DPKP"}
     </Badge>
   );
 }
@@ -335,11 +335,20 @@ export function MetodologiView() {
           action={<StatusBadge s={reference.versi.status} />}
         />
 
-        <Alert tone="notice" title="Status contoh kerja">
-          Angka di bawah adalah <strong className="font-semibold">contoh kerja</strong>, bukan standar atau tarif resmi.
-          Admin dapat mengubahnya per versi, dan setiap angka berlabel sumber dan status “perlu divalidasi DPKP” sampai
-          diverifikasi. {reference.versi.sumber}
-        </Alert>
+        {reference.versi.status === "tervalidasi" ? (
+          <Alert tone="info" title="Status data referensi">
+            Harga satuan, faktor depresiasi, pita kerusakan, dan aturan untuk{" "}
+            <strong className="font-semibold">bangunan</strong> telah divalidasi DPKP. Kendaraan dan objek non-bangunan
+            belum termasuk lingkup penilaian saat ini, sehingga tidak diwajibkan ditaksir. Harga tanah referensi masih
+            berstatus perlu divalidasi DPKP. Admin dapat mengubah angka per versi. {reference.versi.sumber}
+          </Alert>
+        ) : (
+          <Alert tone="notice" title="Status contoh kerja">
+            Angka di bawah adalah <strong className="font-semibold">contoh kerja</strong>, bukan standar atau tarif resmi.
+            Admin dapat mengubahnya per versi, dan setiap angka berlabel sumber dan status “perlu divalidasi DPKP” sampai
+            diverifikasi. {reference.versi.sumber}
+          </Alert>
+        )}
 
         <div className="space-y-2.5">
           <h3 className="text-base font-semibold text-foreground">Pita persentase kerusakan</h3>

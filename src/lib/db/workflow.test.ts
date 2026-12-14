@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyComponent, type ComponentDraft } from "../calc/assess";
-import { PLACEHOLDER_REFERENCE as REF, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
+import { validateReference } from "../calc/reference";
+import { DPKP_BANGUNAN_REFERENCE, PLACEHOLDER_REFERENCE as REF, PLACEHOLDER_REFERENCE_V0 } from "../ref/placeholder";
 import { addFoto, createDraft, db, deleteDraft, resetDbForTests, saveKejadian, WorkflowError, type KejadianLocal } from "./local";
 import {
   activateVersion, createVersionFrom, deleteVersion, ensureReferenceSeeded, getActiveVersion, saveVersion,
@@ -271,15 +272,17 @@ describe("workflow: submit, review, close", () => {
 describe("reference store", () => {
   const adminActor = { userId: admin.userId, nama: admin.nama, role: "admin" };
 
-  it("seeds the flagged placeholders once; the damage-band version is the active one and the first stays locked", async () => {
+  it("seeds the versions once; the DPKP building version is the active one and the placeholders stay locked", async () => {
     await ensureReferenceSeeded();
     await ensureReferenceSeeded();
     const all = await db().refVersi.toArray();
-    expect(all).toHaveLength(2);
+    expect(all).toHaveLength(3);
     const active = (await getActiveVersion())!;
-    expect(active.id).toBe(REF.versi.id);
+    expect(active.id).toBe(DPKP_BANGUNAN_REFERENCE.versi.id);
     expect(active.aktif && active.terkunci).toBe(true);
-    expect(active.status).toBe("perlu_divalidasi");
+    expect(active.status).toBe("tervalidasi");
+    expect(all.filter((v) => v.aktif)).toHaveLength(1);
+    expect((await db().refVersi.get(REF.versi.id))).toMatchObject({ aktif: false, terkunci: true, status: "perlu_divalidasi" });
     expect(active.data.kerusakan.map((k) => k.tingkat)).toEqual(["tidak_ada", "terdampak", "ringan", "berat", "hancur"]);
     const first = all.find((v) => v.id === PLACEHOLDER_REFERENCE_V0.versi.id)!;
     expect(first).toMatchObject({ aktif: false, terkunci: true });
@@ -293,8 +296,36 @@ describe("reference store", () => {
       aktif: true, terkunci: true, dibuatPada: "2026-11-25T00:00:00Z", dibuatOleh: null, data: structuredClone(PLACEHOLDER_REFERENCE_V0),
     });
     await ensureReferenceSeeded();
-    expect((await getActiveVersion())!.id).toBe(REF.versi.id);
+    expect((await getActiveVersion())!.id).toBe(DPKP_BANGUNAN_REFERENCE.versi.id);
     expect((await db().refVersi.get(PLACEHOLDER_REFERENCE_V0.versi.id))!.aktif).toBe(false);
+  });
+
+  it("upgrades an install whose active version is the damage-band placeholder", async () => {
+    await db().refVersi.add({
+      id: REF.versi.id, label: REF.versi.label, sumber: "", catatan: "", status: "perlu_divalidasi",
+      aktif: true, terkunci: true, dibuatPada: "2026-11-26T00:00:00Z", dibuatOleh: null, data: structuredClone(REF),
+    });
+    await ensureReferenceSeeded();
+    expect((await getActiveVersion())!.id).toBe(DPKP_BANGUNAN_REFERENCE.versi.id);
+    expect((await db().refVersi.get(REF.versi.id))!.aktif).toBe(false);
+  });
+
+  it("validates only the building rows; vehicles and non-building objects are out of scope and stay flagged", () => {
+    const d = DPKP_BANGUNAN_REFERENCE;
+    expect(validateReference(d)).toEqual([]);
+    expect(d.versi.status).toBe("tervalidasi");
+    for (const x of [...d.hargaSatuan, ...d.depresiasi, ...d.kerusakan]) expect(x.status).toBe("tervalidasi");
+    for (const a of d.aturan) {
+      if (a.jenisObjek.startsWith("bangunan_")) {
+        expect(a).toMatchObject({ kewajiban: "wajib", status: "tervalidasi" });
+      } else {
+        expect(a).toMatchObject({ kewajiban: "tidak_ditaksir", status: "perlu_divalidasi" });
+        expect(a.alasan.trim()).not.toBe("");
+      }
+    }
+    // The figures are unchanged from the placeholder; only status and source differ.
+    expect(d.hargaSatuan.map((h) => h.hargaPerM2)).toEqual(REF.hargaSatuan.map((h) => h.hargaPerM2));
+    expect(d.kerusakan.map((k) => [k.min, k.tengah, k.max])).toEqual(REF.kerusakan.map((k) => [k.min, k.tengah, k.max]));
   });
 
   it("keeps a version the admin activated themselves", async () => {
@@ -354,8 +385,8 @@ describe("reference store", () => {
 
   it("keeps old records tied to the version they were assessed with", async () => {
     const id = await readyDraft();
-    await ajukan(id, REF, petugas);
     const base = (await getActiveVersion())!;
+    await ajukan(id, base.data, petugas);
     const v2 = await createVersionFrom(base.id, "V2", adminActor);
     const draft = (await db().refVersi.get(v2))!;
     const data = structuredClone(draft.data);

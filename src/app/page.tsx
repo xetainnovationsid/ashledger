@@ -10,6 +10,7 @@ import {
   type StoryChapter,
 } from "@/components/home-interactive";
 import { Reveal } from "@/components/motion";
+import { ReferenceStatusText } from "@/components/reference-status";
 import { Alert } from "@/components/ui";
 import { OBJEK_COLUMNS } from "@/lib/calc/baseline";
 import { detectRoundNumbers } from "@/lib/calc/quality";
@@ -108,9 +109,7 @@ export default async function Home() {
             </Link>
           }
         >
-          <strong className="font-semibold">Status angka referensi:</strong> Harga satuan, faktor depresiasi, dan
-          rentang kerusakan yang ditampilkan merupakan contoh kerja yang berstatus “perlu divalidasi DPKP”, bukan
-          standar atau tarif resmi.
+          <ReferenceStatusText />
         </Alert>
       </Reveal>
     </div>
