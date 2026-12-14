@@ -3,7 +3,7 @@ import { emptyKejadian, type KejadianLocal } from "./db/local";
 import { buildNotifications } from "./notifications";
 
 const row = (over: Partial<KejadianLocal>): KejadianLocal => ({
-  ...emptyKejadian("k1", { userId: "u-petugas", nama: "Budi" }),
+  ...emptyKejadian({ userId: "u-petugas", nama: "Budi" }),
   tanggal: "2026-12-14",
   kecamatan: "Gubeng",
   updatedAt: "2026-12-14T10:00:00.000Z",
