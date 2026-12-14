@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 import { fieldWajibBelumLengkap, validateKejadianStep } from "./kejadian";
 
 const valid = {
-  tanggal: "2026-11-01", jam: "19:30", lat: -7.25, lng: 112.75, alamat: "Jl. Contoh", kecamatan: "Gubeng",
+  tanggal: "2026-11-01", jam: "19:30", lat: -7.25, lng: 112.75, alamat: "Jl. Contoh", kecamatan: "Gubeng", kelurahan: "Airlangga",
   jenisObjek: "bangunan_perumahan", penyebab: "listrik", luasTerdampakM2: 80, korbanLuka: 0, korbanMeninggal: 0,
   kolomTidakDiisi: {}, catatanTidakLangsung: "",
 };
 
 describe("kejadian step schema", () => {
   it("accepts a complete step", () => expect(validateKejadianStep(valid)).toEqual({}));
+
+  it("requires the kecamatan and kelurahan, since the place and its land price depend on them", () => {
+    expect(validateKejadianStep({ ...valid, kecamatan: "", kelurahan: "" })).toEqual({ kecamatan: "Pilih kecamatan.", kelurahan: "Pilih kelurahan." });
+    expect(validateKejadianStep({ ...valid, kelurahan: "   " }).kelurahan).toBe("Pilih kelurahan.");
+  });
 
   it("accepts blank required fields while drafting", () => {
     expect(validateKejadianStep({ ...valid, jam: null, lat: null, lng: null, penyebab: null, luasTerdampakM2: null })).toEqual({});

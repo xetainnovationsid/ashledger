@@ -7,6 +7,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { KECAMATAN } from "@/lib/kecamatan";
 import { withAutoLand } from "@/lib/auto-land";
 import { newId } from "@/lib/db/local";
+import { requestPlace } from "@/lib/geocode-client";
 import { kelurahanOf } from "@/lib/land-reference";
 import { jenisLabel, penyebabLabel } from "@/lib/labels";
 import { JENIS_OBJEK, PENYEBAB, type FieldWajib } from "@/lib/schemas/kejadian";
@@ -21,6 +22,8 @@ const FIELD_LABEL: Record<FieldWajib, string> = {
 export function StepKejadian({ k, update, errors = {} }: StepProps) {
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
+  /** What the address lookup could not fill, shown calmly beside the button. */
+  const [locNote, setLocNote] = useState<string | null>(null);
   /** Choosing the location of a building incident also adds the Lahan component (see withAutoLand). */
   const change = (patch: Partial<typeof k>) => update(withAutoLand(k, patch, newId));
 
@@ -32,11 +35,29 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
 
   function locate() {
     setLocError(null);
+    setLocNote(null);
     if (!("geolocation" in navigator)) return setLocError("Perangkat ini tidak mendukung penentuan lokasi.");
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (p) => {
-        update({ lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) });
+      async (p) => {
+        const lat = Number(p.coords.latitude.toFixed(6));
+        const lng = Number(p.coords.longitude.toFixed(6));
+        update({ lat, lng });
+        // Fill the address from the coordinate. A failure never loses the coordinate; the officer fills the place by hand.
+        try {
+          const place = await requestPlace(lat, lng);
+          const found: Partial<typeof k> = {};
+          if (place.kecamatan) {
+            found.kecamatan = place.kecamatan;
+            found.kelurahan = place.kelurahan;
+          }
+          if (place.alamat && !k.alamat.trim()) found.alamat = place.alamat;
+          change({ lat, lng, ...found });
+          if (!place.kecamatan) setLocNote("Koordinat terisi, tetapi kecamatan dan kelurahan belum dapat dikenali. Pilih secara manual.");
+          else if (!place.kelurahan) setLocNote("Kecamatan terisi. Kelurahan belum dapat dikenali, pilih secara manual.");
+        } catch (e) {
+          setLocNote(`${e instanceof Error ? e.message : "Alamat belum dapat diisi otomatis."} Koordinat sudah terisi; pilih kecamatan dan kelurahan secara manual.`);
+        }
         setLocating(false);
       },
       () => {
@@ -79,20 +100,20 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
         <Field label="Alamat" htmlFor="alamat" need="opsional">
           <input id="alamat" className={inputClass} value={k.alamat} onChange={(e) => update({ alamat: e.target.value })} />
         </Field>
-        <Field label="Kecamatan" htmlFor="kecamatan" need="opsional">
+        <Field label="Kecamatan" htmlFor="kecamatan" need="wajib" error={errors.kecamatan}>
           <SelectMenu
             id="kecamatan" value={k.kecamatan}
             onChange={(v) => change({ kecamatan: v, kelurahan: kelurahanOf(v).includes(k.kelurahan) ? k.kelurahan : "" })}
             options={KECAMATAN.map((c) => ({ value: c, label: c }))}
-            placeholder="Pilih kecamatan" searchPlaceholder="Cari kecamatan" clearLabel="Tidak diisi" searchable allowCustom
+            placeholder="Pilih kecamatan" searchPlaceholder="Cari kecamatan" clearLabel="Kosongkan" searchable allowCustom
           />
         </Field>
-        <Field label="Kelurahan" htmlFor="kelurahan" need="opsional" hint="Dipakai untuk menampilkan harga tanah referensi pada penilaian lahan.">
+        <Field label="Kelurahan" htmlFor="kelurahan" need="wajib" error={errors.kelurahan} hint="Dipakai untuk menampilkan harga tanah referensi pada penilaian lahan.">
           <SelectMenu
             id="kelurahan" value={k.kelurahan} onChange={(v) => change({ kelurahan: v })}
             options={kelurahanOf(k.kecamatan).map((c) => ({ value: c, label: c }))}
             placeholder={k.kecamatan.trim() ? "Pilih kelurahan" : "Pilih kecamatan dahulu"} searchPlaceholder="Cari kelurahan"
-            clearLabel="Tidak diisi" searchable allowCustom disabled={!k.kecamatan.trim()}
+            clearLabel="Kosongkan" searchable allowCustom disabled={!k.kecamatan.trim()}
           />
         </Field>
         <div>
@@ -114,6 +135,8 @@ export function StepKejadian({ k, update, errors = {} }: StepProps) {
             <Button variant="secondary" onClick={locate} disabled={locating}>
               {locating ? "Menentukan lokasi…" : "Gunakan lokasi saat ini"}
             </Button>
+            <p className="mt-2 text-sm text-muted">Mengisi koordinat, alamat, kecamatan, dan kelurahan dari lokasi perangkat. Periksa hasilnya sebelum lanjut.</p>
+            {locNote ? <p role="status" className="mt-2 text-sm text-notice-fg">{locNote}</p> : null}
             {locError ? <p role="alert" className="mt-2 text-sm text-notice-fg">{locError}</p> : null}
           </div>
         </div>

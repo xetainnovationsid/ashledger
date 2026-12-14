@@ -62,7 +62,7 @@ describe("indirect-loss note", () => {
 
   it("is part of the incident step and is validated there", () => {
     const base = {
-      tanggal: "2026-11-01", jam: "19:30", lat: -7.25, lng: 112.75, alamat: "", kecamatan: "", jenisObjek: "bangunan_perumahan",
+      tanggal: "2026-11-01", jam: "19:30", lat: -7.25, lng: 112.75, alamat: "", kecamatan: "Gubeng", kelurahan: "Airlangga", jenisObjek: "bangunan_perumahan",
       penyebab: "listrik", luasTerdampakM2: 80, korbanLuka: 0, korbanMeninggal: 0, kolomTidakDiisi: {},
     };
     expect(validateKejadianStep({ ...base, catatanTidakLangsung: "Gangguan usaha" })).toEqual({});
