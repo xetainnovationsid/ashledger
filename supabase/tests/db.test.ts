@@ -244,6 +244,21 @@ describe("row level security", () => {
     expect(await as("admin", setPasar("Iklan, 14 Des 2026"))).toHaveLength(1);
   });
 
+  it("ships market land prices per kecamatan in the same draft version, matching the NJOP kecamatan", async () => {
+    const [v] = await q<{ id: string }>(`select id from ref_versi where label = 'Harga tanah NJOP 2024 (draf)'`);
+    const rows = await q<{ kecamatan: string; jumlah_sampel: number; pasar_p10: string; pasar_p90: string }>(
+      `select kecamatan, jumlah_sampel, pasar_p10, pasar_p90 from ref_harga_tanah_pasar where versi_id = $1`, [v.id]);
+    expect(rows).toHaveLength(31);
+    expect(await q(`select 1 from ref_harga_tanah_pasar p where p.versi_id = $1 and not exists
+      (select 1 from ref_harga_tanah t where t.versi_id = p.versi_id and t.kecamatan = p.kecamatan)`, [v.id])).toHaveLength(0);
+    expect(await q(`select 1 from ref_harga_tanah_pasar where status <> 'perlu_divalidasi' or sumber = ''`)).toHaveLength(0);
+    expect(rows.every((r) => Number(r.pasar_p10) <= Number(r.pasar_p90))).toBe(true);
+    // Only an admin can change it, and the version stays editable until it is activated.
+    const upd = () => q(`update ref_harga_tanah_pasar set jumlah_sampel = jumlah_sampel where versi_id = $1 returning id`, [v.id]);
+    expect(await as("petugas", upd)).toHaveLength(0);
+    expect((await as("admin", upd)).length).toBe(31);
+  });
+
   it("does not let a user promote themselves", async () => {
     expect(await as("petugas", () => q(`update profiles set role = 'admin' where id = $1 returning id`, [U.petugas]))).toHaveLength(0);
     const [p] = await q<{ role: string }>(`select role from profiles where id = $1`, [U.petugas]);

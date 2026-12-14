@@ -273,6 +273,23 @@ export const KAMUS: TabelKamus[] = [
     ],
   },
   {
+    tabel: "ref_harga_tanah_pasar",
+    judul: "Harga pasar tanah per kecamatan",
+    deskripsi: "Ringkasan harga tawaran tanah per m² untuk setiap kecamatan (persentil ke-10 sampai ke-90 dari iklan yang sudah dibersihkan). Hanya menaikkan batas atas hasil penilaian lahan; batas bawah dan nilai tengah tetap dari NJOP. Harga tawaran, bukan transaksi, dan sampelnya kecil. Perlu divalidasi DPKP.",
+    kolom: [
+      id(),
+      { nama: "versi_id", arti: "Versi referensi.", nilai: "UUID → ref_versi" },
+      { nama: "kecamatan", arti: "Kecamatan, huruf kapital seperti di ref_harga_tanah.", nilai: "Teks", contoh: "DUKUH PAKIS" },
+      { nama: "jumlah_sampel", arti: "Banyaknya iklan yang dipakai setelah dibersihkan.", nilai: "Bilangan bulat > 0" },
+      { nama: "pasar_p10", arti: "Persentil ke-10 harga tawaran per m².", nilai: "Rupiah bulat" },
+      { nama: "pasar_median", arti: "Median harga tawaran per m².", nilai: "Rupiah bulat" },
+      { nama: "pasar_p90", arti: "Persentil ke-90 harga tawaran per m²; dipakai sebagai batas atas bila lebih tinggi dari NJOP.", nilai: "Rupiah bulat" },
+      { nama: "sumber", arti: "Sumber data dan cara pembersihannya.", nilai: "Teks", contoh: "Iklan tanah 99.co, Des 2026" },
+      { nama: "tanggal_data", arti: "Tanggal data dikumpulkan.", nilai: "Tanggal" },
+      statusRef,
+    ],
+  },
+  {
     tabel: "ref_depresiasi",
     judul: "Faktor depresiasi umur",
     deskripsi: "Faktor pengali menurut rentang umur bangunan. Rentang harus berurutan tanpa celah, dimulai dari umur 0, dan yang terakhir tanpa batas atas.",

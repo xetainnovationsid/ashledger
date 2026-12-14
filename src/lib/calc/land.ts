@@ -17,10 +17,21 @@ export interface LandPrice {
   pasarMax?: number | null;
 }
 
+/** Market asking-price summary of a kecamatan (10th to 90th percentile of cleaned listings), integer rupiah per m². */
+export interface MarketPrice {
+  kecamatan: string;
+  p10: number;
+  median: number;
+  p90: number;
+  jumlahSampel: number;
+}
+
 export interface LandInput {
   /** Land area in m² (up to 2 decimals). */
   luasM2: number;
   price: LandPrice;
+  /** Market summary of the kecamatan; used only when the kelurahan has no market maximum of its own. */
+  pasarKecamatan?: MarketPrice | null;
 }
 
 function value(centiM2: number, perM2: number): number {
@@ -30,12 +41,17 @@ function value(centiM2: number, perM2: number): number {
 /**
  * Land value as a range: area × price per m².
  * min = NJOP 25th percentile, tengah = NJOP median, max = the higher of NJOP 75th percentile and the market maximum.
+ * The market maximum is the kelurahan's own (admin-entered) one, else the 90th percentile of its kecamatan. It can only
+ * raise the upper bound; the lower bound and the middle always stay NJOP.
  * The percentiles are over the blocks of the kelurahan (not weighted by area), so the officer should record why a
  * different figure fits the plot better; this function only gives the reference range.
  */
 export function calcLand(input: LandInput): { nilai: Range; rincian: RincianLine[] } {
   const { luasM2, price } = input;
-  const maxPerM2 = Math.max(price.njopP75, price.pasarMax ?? 0);
+  const pasarKel = price.pasarMax ?? null;
+  const pasarMax = pasarKel ?? input.pasarKecamatan?.p90 ?? 0;
+  const maxPerM2 = Math.max(price.njopP75, pasarMax);
+  if (input.pasarKecamatan) assertInt(input.pasarKecamatan.p90, "pasarKecamatan.p90");
   for (const [name, v] of [["njopP25", price.njopP25], ["njopMedian", price.njopMedian], ["njopP75", price.njopP75], ["maxPerM2", maxPerM2]] as const) {
     assertInt(v, name);
   }
@@ -48,8 +64,10 @@ export function calcLand(input: LandInput): { nilai: Range; rincian: RincianLine
     tengah: value(c, price.njopMedian),
     max: value(c, maxPerM2),
   };
+  const raised = maxPerM2 > price.njopP75;
+  const batasAtas = !raised ? "" : pasarKel !== null ? "; batas atas mengikuti harga pasar kelurahan" : "; batas atas mengikuti harga pasar kecamatan (P90)";
   const rumus =
     `${luasM2} m² × ${formatRupiah(price.njopP25)} / ${formatRupiah(price.njopMedian)} / ${formatRupiah(maxPerM2)} per m² ` +
-    `(NJOP ${price.kelurahan}, ${price.kecamatan}${price.pasarMax ? "; batas atas mengikuti harga pasar" : ""})`;
+    `(NJOP ${price.kelurahan}, ${price.kecamatan}${batasAtas})`;
   return { nilai, rincian: [{ label: "Lahan", rumus, nilai }] };
 }

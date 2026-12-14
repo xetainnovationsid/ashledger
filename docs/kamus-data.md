@@ -244,6 +244,23 @@ Harga tanah per m² untuk setiap kelurahan. Angka NJOP berasal dari Perwali Sura
 | `sumber` | Dokumen atau pihak yang menjadi dasar angka ini. Wajib diisi saat angka diberi status tervalidasi. | Teks |  |
 | `status` | Status validasi angka referensi. Semua angka awal berstatus perlu divalidasi DPKP. | perlu_divalidasi atau tervalidasi |  |
 
+## Harga pasar tanah per kecamatan (`ref_harga_tanah_pasar`)
+
+Ringkasan harga tawaran tanah per m² untuk setiap kecamatan (persentil ke-10 sampai ke-90 dari iklan yang sudah dibersihkan). Hanya menaikkan batas atas hasil penilaian lahan; batas bawah dan nilai tengah tetap dari NJOP. Harga tawaran, bukan transaksi, dan sampelnya kecil. Perlu divalidasi DPKP.
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `id` | Pengenal unik baris. | UUID |  |
+| `versi_id` | Versi referensi. | UUID → ref_versi |  |
+| `kecamatan` | Kecamatan, huruf kapital seperti di ref_harga_tanah. | Teks | DUKUH PAKIS |
+| `jumlah_sampel` | Banyaknya iklan yang dipakai setelah dibersihkan. | Bilangan bulat > 0 |  |
+| `pasar_p10` | Persentil ke-10 harga tawaran per m². | Rupiah bulat |  |
+| `pasar_median` | Median harga tawaran per m². | Rupiah bulat |  |
+| `pasar_p90` | Persentil ke-90 harga tawaran per m²; dipakai sebagai batas atas bila lebih tinggi dari NJOP. | Rupiah bulat |  |
+| `sumber` | Sumber data dan cara pembersihannya. | Teks | Iklan tanah 99.co, Des 2026 |
+| `tanggal_data` | Tanggal data dikumpulkan. | Tanggal |  |
+| `status` | Status validasi angka referensi. Semua angka awal berstatus perlu divalidasi DPKP. | perlu_divalidasi atau tervalidasi |  |
+
 ## Faktor depresiasi umur (`ref_depresiasi`)
 
 Faktor pengali menurut rentang umur bangunan. Rentang harus berurutan tanpa celah, dimulai dari umur 0, dan yang terakhir tanpa batas atas.

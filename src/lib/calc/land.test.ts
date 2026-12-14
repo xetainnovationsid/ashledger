@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { calcLand, type LandPrice } from "./land";
+import { calcLand, type LandPrice, type MarketPrice } from "./land";
 
 const dukuhKupang: LandPrice = {
   kecamatan: "DUKUH PAKIS", kelurahan: "DUKUH KUPANG",
   njopP25: 3_100_000, njopMedian: 3_100_000, njopP75: 5_625_000,
 };
+
+const pasarDukuhPakis: MarketPrice = { kecamatan: "DUKUH PAKIS", p10: 8_386_207, median: 23_500_000, p90: 40_000_000, jumlahSampel: 19 };
 
 describe("calcLand", () => {
   it("returns a range from area × NJOP percentiles", () => {
@@ -41,5 +43,27 @@ describe("calcLand", () => {
     const { nilai } = calcLand({ luasM2: 250.5, price: dukuhKupang });
     expect(nilai.min).toBeLessThanOrEqual(nilai.tengah);
     expect(nilai.tengah).toBeLessThanOrEqual(nilai.max);
+  });
+
+  it("uses the kecamatan market P90 as the upper bound and never touches min or middle", () => {
+    const { nilai, rincian } = calcLand({ luasM2: 100, price: dukuhKupang, pasarKecamatan: pasarDukuhPakis });
+    expect(nilai).toEqual({ min: 310_000_000, tengah: 310_000_000, max: 4_000_000_000 });
+    expect(rincian[0].rumus).toContain("kecamatan");
+  });
+
+  it("prefers the kelurahan's own market maximum over the kecamatan's", () => {
+    const { nilai, rincian } = calcLand({ luasM2: 100, price: { ...dukuhKupang, pasarMax: 12_000_000 }, pasarKecamatan: pasarDukuhPakis });
+    expect(nilai.max).toBe(1_200_000_000);
+    expect(rincian[0].rumus).toContain("kelurahan");
+  });
+
+  it("does not claim a market upper bound when NJOP is already higher", () => {
+    const { nilai, rincian } = calcLand({ luasM2: 100, price: dukuhKupang, pasarKecamatan: { ...pasarDukuhPakis, p90: 2_000_000 } });
+    expect(nilai.max).toBe(562_500_000);
+    expect(rincian[0].rumus).not.toContain("harga pasar");
+  });
+
+  it("is the same as NJOP only when no market data is given", () => {
+    expect(calcLand({ luasM2: 100, price: dukuhKupang, pasarKecamatan: null }).nilai).toEqual(calcLand({ luasM2: 100, price: dukuhKupang }).nilai);
   });
 });
