@@ -60,26 +60,8 @@ export function LoginShowcase() {
     <div
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative flex h-full flex-col justify-between overflow-hidden bg-surface-elevated/45 p-8 sm:p-10 lg:p-12"
+      className="relative flex h-full flex-col justify-between bg-surface-elevated/55 p-8 sm:p-10 lg:p-12"
     >
-      {/* Subtle architectural dot pattern + ambient cobalt/gold glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage: "radial-gradient(currentColor 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 -left-24 size-80 rounded-full bg-primary/18 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -bottom-28 size-72 rounded-full bg-[var(--accent-gold)]/12 blur-3xl"
-      />
-
       {/* Brand mark */}
       <div className="relative flex items-center gap-3">
         <span
