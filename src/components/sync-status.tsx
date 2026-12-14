@@ -75,7 +75,6 @@ export function SyncStatus() {
   const [now, setNow] = useState<number | null>(null);
   const [openMenu, setOpenMenu] = useState<"conflict" | "error" | null>(null);
   const [resolving, setResolving] = useState(false);
-  const closeTimer = useRef<number | null>(null);
   const containerRef = useRef<HTMLSpanElement | null>(null);
   const isSysAdmin = s.session?.role === "system_admin" || s.session?.role === "admin";
 
@@ -104,18 +103,6 @@ export function SyncStatus() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [openMenu]);
-
-  const cancelClose = () => {
-    if (closeTimer.current !== null) {
-      window.clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer.current = window.setTimeout(() => setOpenMenu(null), 160);
-  };
 
   if (!s.session) return null;
 
@@ -166,14 +153,7 @@ export function SyncStatus() {
   return (
     <span ref={containerRef} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
       {s.conflicts > 0 ? (
-        <div
-          className="relative"
-          onMouseEnter={() => {
-            cancelClose();
-            setOpenMenu("conflict");
-          }}
-          onMouseLeave={scheduleClose}
-        >
+        <div className="relative">
           <button
             type="button"
             onClick={() => setOpenMenu((prev) => (prev === "conflict" ? null : "conflict"))}
@@ -238,17 +218,7 @@ export function SyncStatus() {
         </div>
       ) : null}
 
-      <div
-        className="relative"
-        onMouseEnter={() => {
-          if (!hasErrorDetails) return;
-          cancelClose();
-          setOpenMenu("error");
-        }}
-        onMouseLeave={() => {
-          if (hasErrorDetails) scheduleClose();
-        }}
-      >
+      <div className="relative">
         {hasErrorDetails ? (
           <button
             type="button"
