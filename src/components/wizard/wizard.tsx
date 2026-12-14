@@ -34,7 +34,7 @@ export function Wizard({ id }: { id: string }) {
       </div>
     );
   }
-  return <WizardEditor key={id} initial={record} />;
+  return <WizardEditor key={`${id}:${record.status}`} initial={record} />;
 }
 
 function WizardEditor({ initial }: { initial: KejadianLocal }) {
@@ -127,6 +127,7 @@ function WizardEditor({ initial }: { initial: KejadianLocal }) {
       await saveKejadian({ ...k, step }, actor, { refId: reference.versi.id });
       dirty.current = false;
       await ajukan(k.id, reference, actor);
+      setSubmitting(false);
       router.push(lihatUrl(k.id));
     } catch (e) {
       setSubmitError(e instanceof WorkflowError ? e.message : "Pengajuan belum berhasil. Data Anda tetap tersimpan di perangkat.");
