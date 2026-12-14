@@ -55,8 +55,7 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="max-w-md space-y-5">
-      <h2 className="text-xl font-semibold">Masuk</h2>
+    <Card className="w-full space-y-5">
       <Button
         variant="secondary"
         className="w-full"
