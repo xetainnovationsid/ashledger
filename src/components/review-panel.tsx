@@ -147,7 +147,7 @@ export function ReviewPanel({ k, reference, actor }: { k: KejadianLocal; referen
   const [komentar, setKomentar] = useState("");
   const { error, busy, run } = useRun();
 
-  const ownRecord = k.penilaiId !== null && k.penilaiId === actor.userId;
+  const ownRecord = actor.role !== "system_admin" && k.penilaiId !== null && k.penilaiId === actor.userId;
   const reviewable = k.status === "diajukan" || k.status === "divalidasi";
   const cekValidasi = closureOf(k, reference, false);
   const cekTutup = closureOf(k, reference, true);
