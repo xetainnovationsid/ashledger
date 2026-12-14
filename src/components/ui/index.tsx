@@ -60,7 +60,7 @@ export { BackButton };
 export const inputClass =
   "min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-foreground transition-[border-color,box-shadow] placeholder:text-muted/60 hover:border-muted/60 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:opacity-70";
 
-export const selectClass = cn(inputClass, "select-ledger appearance-none cursor-pointer");
+export const selectClass = cn(inputClass, "select-ledger cursor-pointer");
 
 export const textareaClass = cn(inputClass, "min-h-24 py-3 leading-relaxed");
 
