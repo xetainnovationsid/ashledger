@@ -31,6 +31,7 @@ export function KejadianDetail({ id }: { id: string }) {
   const router = useRouter();
   const [pdfBusy, setPdfBusy] = useState(false);
   const [terbitBusy, setTerbitBusy] = useState(false);
+  const [resolveBusy, setResolveBusy] = useState(false);
   const [terbitHasil, setTerbitHasil] = useState<{ nomor: string; url: string } | null>(null);
   const [terbitError, setTerbitError] = useState<string | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
@@ -130,11 +131,27 @@ export function KejadianDetail({ id }: { id: string }) {
             title="Data ini bentrok karena diubah di dua tempat"
             action={
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "server")}>
-                  Pakai versi pusat (server)
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={resolveBusy}
+                  onClick={async () => {
+                    setResolveBusy(true);
+                    try { await resolve(session, k.id, "server"); } finally { setResolveBusy(false); }
+                  }}
+                >
+                  {resolveBusy ? "Menyelesaikan…" : "Pakai versi pusat (server)"}
                 </Button>
-                <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "perangkat")}>
-                  Pakai versi HP/laptop ini
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={resolveBusy}
+                  onClick={async () => {
+                    setResolveBusy(true);
+                    try { await resolve(session, k.id, "perangkat"); } finally { setResolveBusy(false); }
+                  }}
+                >
+                  {resolveBusy ? "Menyelesaikan…" : "Pakai versi HP/laptop ini"}
                 </Button>
               </div>
             }
