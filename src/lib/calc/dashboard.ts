@@ -193,7 +193,63 @@ export function rekap(all: IncidentFacts[], filter: RekapFilter = {}): Rekap {
   };
 }
 
-// ------------------------------------------------------------------ CSV
+// ------------------------------------------------------------------ Tabular & CSV
+
+export interface RekapRow {
+  id: string;
+  tanggal: string;
+  kecamatan: string;
+  jenisObjek: string;
+  penyebab: string | null;
+  luasM2: number | null;
+  status: IncidentFacts["status"];
+  nilaiFinal: number | null;
+  taksiranMin: number | null;
+  taksiranTengah: number | null;
+  taksiranMax: number | null;
+  nilaiSebelum: number | null;
+  kerugianBangunan: number | null;
+  kerugianIsi: number | null;
+  kerugianLainnya: number | null;
+  asetDiselamatkan: number | null;
+  korbanLuka: number;
+  korbanMeninggal: number;
+}
+
+/**
+ * Per-incident tabular rows for the recap view and CSV export. Deliberately excludes street address,
+ * coordinates, and free-text notes: the recap works at district level so it can be viewed and shared
+ * without exposing victims' exact locations.
+ */
+export function rekapRows(all: IncidentFacts[], filter: RekapFilter = {}): RekapRow[] {
+  return filterIncidents(all, filter)
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+    .map((i) => {
+      const v = incidentValue(i);
+      const k = incidentPerKelompok(i);
+      const assessed = v.final !== null || v.awal !== null;
+      return {
+        id: i.id,
+        tanggal: i.tanggal,
+        kecamatan: i.kecamatan,
+        jenisObjek: i.jenisObjek,
+        penyebab: i.penyebab,
+        luasM2: i.luasM2,
+        status: i.status,
+        nilaiFinal: v.final,
+        taksiranMin: v.awal?.min ?? null,
+        taksiranTengah: v.awal?.tengah ?? null,
+        taksiranMax: v.awal?.max ?? null,
+        nilaiSebelum: incidentSebelum(i),
+        kerugianBangunan: assessed ? k.bangunan : null,
+        kerugianIsi: assessed ? k.isi : null,
+        kerugianLainnya: assessed ? k.lainnya : null,
+        asetDiselamatkan: incidentSelamat(i),
+        korbanLuka: i.korbanLuka,
+        korbanMeninggal: i.korbanMeninggal,
+      };
+    });
+}
 
 /** Quotes a cell and neutralises spreadsheet formulas (cells starting with = + - @ are prefixed with an apostrophe). */
 export function csvCell(v: string | number | null | undefined): string {
@@ -219,19 +275,12 @@ export function rekapCsv(all: IncidentFacts[], filter: RekapFilter = {}): string
     "korban_luka", "korban_meninggal",
   ];
   // Free-text notes (including indirect losses) are never exported: they may identify people.
-  const rows = filterIncidents(all, filter)
-    .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
-    .map((i) => {
-      const v = incidentValue(i);
-      const k = incidentPerKelompok(i);
-      const assessed = v.final !== null || v.awal !== null;
-      return [
-        i.tanggal, i.kecamatan, i.jenisObjek, i.penyebab ?? "", i.luasM2, i.status,
-        v.final, v.awal?.min ?? null, v.awal?.tengah ?? null, v.awal?.max ?? null,
-        incidentSebelum(i), assessed ? k.bangunan : null, assessed ? k.isi : null, assessed ? k.lainnya : null,
-        incidentSelamat(i), i.korbanLuka, i.korbanMeninggal,
-      ];
-    });
+  const rows = rekapRows(all, filter).map((r) => [
+    r.tanggal, r.kecamatan, r.jenisObjek, r.penyebab ?? "", r.luasM2, r.status,
+    r.nilaiFinal, r.taksiranMin, r.taksiranTengah, r.taksiranMax,
+    r.nilaiSebelum, r.kerugianBangunan, r.kerugianIsi, r.kerugianLainnya,
+    r.asetDiselamatkan, r.korbanLuka, r.korbanMeninggal,
+  ]);
   return toCsv(header, rows);
 }
 

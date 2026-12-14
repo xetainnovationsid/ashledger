@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronDown, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { RekapTabular } from "@/components/dashboard/rekap-tabular";
 import { Reveal } from "@/components/motion";
 import {
   Alert,
@@ -20,7 +21,7 @@ import {
   Td,
   Th,
 } from "@/components/ui";
-import { rekap, rekapCsv, type Bucket } from "@/lib/calc/dashboard";
+import { rekap, rekapCsv, rekapRows, type Bucket } from "@/lib/calc/dashboard";
 import { KELOMPOK_LABEL, KELOMPOK_ORDER } from "@/lib/calc/summary";
 import { db } from "@/lib/db/local";
 import { toFacts } from "@/lib/facts";
@@ -159,6 +160,7 @@ export function RekapDashboard() {
   const years = useMemo(() => [...new Set(facts.map((f) => f.tanggal.slice(0, 4)))].sort().reverse(), [facts]);
   const filter = useMemo(() => ({ tahun: tahun === "semua" ? undefined : Number(tahun) }), [tahun]);
   const r = useMemo(() => rekap(facts, filter), [facts, filter]);
+  const tabularRows = useMemo(() => rekapRows(facts, filter), [facts, filter]);
 
   if (rows === null) return <p className="text-muted">Memuat…</p>;
 
@@ -307,6 +309,10 @@ export function RekapDashboard() {
                 layout="vertical"
               />
             </div>
+          </Reveal>
+
+          <Reveal>
+            <RekapTabular rows={tabularRows} tahun={tahun} />
           </Reveal>
         </>
       )}

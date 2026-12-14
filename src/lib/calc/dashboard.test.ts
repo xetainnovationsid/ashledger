@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  csvCell, incidentPerKelompok, incidentSebelum, incidentSelamat, incidentValue, kualitasData, rekap, rekapCsv, toCsv,
+  csvCell, incidentPerKelompok, incidentSebelum, incidentSelamat, incidentValue, kualitasData, rekap, rekapCsv, rekapRows, toCsv,
   type ComponentFacts, type IncidentFacts,
 } from "./dashboard";
 
@@ -93,6 +93,31 @@ describe("CSV export", () => {
     expect(header).not.toMatch(/alamat|lat|lng|koordinat/);
     expect(row).toContain("'=cmd");
     expect(row.split(",")).toHaveLength(header.split(",").length);
+  });
+
+  it("builds tabular recap rows consistent with rekap totals and excludes drafts by default", () => {
+    const rows = rekapRows([
+      inc({ id: "b", tanggal: "2026-02-10", kecamatan: "Rungkut", komponen: [comp({ nilaiAwal: 300, nilaiMin: 200, nilaiMax: 400, nilaiSebelum: 500 })] }),
+      inc({ id: "a", tanggal: "2026-01-05", kecamatan: "Gubeng", status: "divalidasi", komponen: [comp({ nilaiFinal: 1000, nilaiAwal: 900, nilaiSebelum: 1500 })] }),
+      inc({ id: "draft", tanggal: "2026-01-01", status: "draft" }),
+    ]);
+    expect(rows.map((r) => r.id)).toEqual(["a", "b"]);
+    expect(rows[0]).toMatchObject({
+      kecamatan: "Gubeng",
+      nilaiFinal: 1000,
+      taksiranTengah: null,
+      nilaiSebelum: 1500,
+      kerugianBangunan: 1000,
+      asetDiselamatkan: 500,
+    });
+    expect(rows[1]).toMatchObject({
+      kecamatan: "Rungkut",
+      nilaiFinal: null,
+      taksiranMin: 200,
+      taksiranTengah: 300,
+      taksiranMax: 400,
+      asetDiselamatkan: 200,
+    });
   });
 });
 
