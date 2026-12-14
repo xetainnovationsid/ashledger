@@ -503,6 +503,7 @@ export function RekapTabular({ rows, tahun }: { rows: RekapRow[]; tahun: string 
           <Table>
             <TableHead>
               <TableRow className="hover:bg-transparent">
+                <Th numeric>No</Th>
                 <SortTh label="ID" sortKey="id" activeKey={sortKey} dir={sortDir} onSort={handleSort} />
                 <SortTh label="Tanggal" sortKey="tanggal" activeKey={sortKey} dir={sortDir} onSort={handleSort} />
                 {mode === "lengkap" ? (
@@ -695,8 +696,11 @@ export function RekapTabular({ rows, tahun }: { rows: RekapRow[]; tahun: string 
               </TableRow>
             </TableHead>
             <TableBody>
-              {visibleRows.map((row) => (
+              {visibleRows.map((row, idx) => (
                 <TableRow key={row.id}>
+                  <Td numeric className="text-muted">
+                    {formatNumber(startIndex + idx + 1)}
+                  </Td>
                   <Td>
                     <IdCell id={row.id} full={mode === "lengkap"} />
                   </Td>
@@ -809,7 +813,7 @@ export function RekapTabular({ rows, tahun }: { rows: RekapRow[]; tahun: string 
             </TableBody>
             <tfoot className="border-t-2 border-border bg-surface-elevated/60 font-semibold">
               <TableRow className="hover:bg-transparent">
-                <Td colSpan={mode === "lengkap" ? 12 : 7} className="text-foreground">
+                <Td colSpan={mode === "lengkap" ? 13 : 8} className="text-foreground">
                   Total ({formatNumber(filtered.length)} kejadian)
                 </Td>
                 <Td numeric>{formatNumber(totals.luasM2, 0)}</Td>
