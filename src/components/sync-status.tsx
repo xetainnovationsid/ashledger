@@ -148,7 +148,11 @@ export function SyncStatus() {
         : s.lastError
           ? "Gagal sinkron"
           : syncedTime
-            ? `Tersinkron ${syncedTime}`
+            ? (
+                <>
+                  Tersinkron<span className="hidden sm:inline"> {syncedTime}</span>
+                </>
+              )
             : "Belum tersinkron";
 
   const errDetail = s.recordError ?? s.lastError;
@@ -253,11 +257,11 @@ export function SyncStatus() {
             aria-haspopup="dialog"
             className="cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
-            <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
+            <Badge className="max-w-[116px] truncate sm:max-w-none" tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
           </button>
         ) : (
           <span role="status" title={detailTitle}>
-            <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
+            <Badge className="max-w-[116px] truncate sm:max-w-none" tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
           </span>
         )}
 
@@ -327,13 +331,14 @@ export function SyncStatus() {
       <Button
         variant="ghost"
         size="sm"
-        className="min-h-9 shrink-0 whitespace-nowrap px-2.5 text-xs"
+        className="min-h-9 w-9 shrink-0 justify-center whitespace-nowrap px-0 text-xs sm:w-auto sm:px-2.5"
         disabled={s.busy || !online}
         onClick={s.syncNow}
+        aria-label={s.busy ? "Menyinkronkan…" : "Sinkronkan perubahan sekarang"}
         title="Sinkronkan perubahan sekarang"
       >
         <RefreshCw className={cn("size-3.5", s.busy && "animate-spin")} aria-hidden="true" />
-        <span>{s.busy ? "Sinkron…" : "Sinkron"}</span>
+        <span className="hidden sm:inline">{s.busy ? "Sinkron…" : "Sinkron"}</span>
       </Button>
     </span>
   );

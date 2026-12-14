@@ -193,7 +193,7 @@ function SignOutButton() {
         clearSession();
         router.push("/masuk");
       }}
-      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 active:scale-[0.97]"
+      className="inline-flex min-h-10 w-10 cursor-pointer items-center justify-center gap-2 rounded-full px-0 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 active:scale-[0.97] sm:min-h-11 sm:w-auto sm:px-4"
     >
       <LogOut className="size-5 shrink-0" aria-hidden="true" />
       <span className="hidden sm:inline">Keluar</span>
@@ -294,27 +294,27 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar: breadcrumb on desktop, menu trigger + title on mobile */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 material-chrome border-b border-border/60 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 material-chrome border-b border-border/60 px-3 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:gap-3">
             <button
               type="button"
               onClick={() => setOpenPath((prev) => (prev === pathname ? null : pathname))}
               aria-expanded={drawerOpen}
               aria-controls="mobile-sidebar"
               aria-label={drawerOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-              className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/[0.06] lg:hidden"
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/[0.06] sm:size-11 lg:hidden"
             >
               {drawerOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
             </button>
             <p className="hidden truncate text-sm text-foreground lg:block">
               <span className="text-muted">Dashboard</span> / <span className="font-medium">{title}</span>
             </p>
-            <div className="min-w-0 leading-tight lg:hidden">
-              <p className="text-sm font-semibold text-primary">Ashledger</p>
-              <p className="truncate text-base font-semibold text-foreground">{title}</p>
+            <div className="min-w-0 flex-1 leading-tight lg:hidden">
+              <p className="truncate text-xs font-semibold text-primary sm:text-sm">Ashledger</p>
+              <p className="truncate text-sm font-semibold text-foreground sm:text-base">{title}</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <NotificationBell />
             <SyncStatus />
             <SignOutButton />
