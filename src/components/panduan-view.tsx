@@ -14,13 +14,13 @@ const FIELD_STEPS = [
     code: "01",
     title: "Catat kejadian",
     detail:
-      "Isi tanggal, jam, lokasi, jenis objek, penyebab, dan korban. Jika ada yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.",
+      "Isi tanggal, jam, lokasi, jenis objek, penyebab, dan korban. Di lokasi, tekan “Gunakan lokasi saat ini” agar koordinat, alamat, kecamatan, dan kelurahan terisi otomatis, lalu periksa hasilnya. Kecamatan dan kelurahan wajib dipilih. Jika ada isian lain yang belum diketahui, kosongkan dan tulis alasannya; itu keputusan yang sah.",
   },
   {
     code: "02",
     title: "Tambahkan aset yang terdampak",
     detail:
-      "Catat bangunan, isi bangunan, kendaraan, mesin, atau stok. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.",
+      "Catat bangunan, isi bangunan, kendaraan, mesin, atau stok. Setelah kelurahan dipilih, komponen Lahan ditambahkan otomatis dengan harga tanah referensi; hapus atau tandai “Tidak ditaksir” bila tidak perlu. Aset yang sengaja tidak ditaksir dicatat dengan alasannya.",
   },
   {
     code: "03",
@@ -154,6 +154,26 @@ export function PanduanView() {
       </div>
 
       <Card className="space-y-4">
+        <CardHeader eyebrow="Aktivitas · Lahan" title="Menaksir lahan dengan harga tanah referensi" />
+        <ul className="space-y-3 text-sm leading-relaxed text-muted sm:text-base">
+          <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
+            <strong className="block font-medium text-foreground">Pilih kelurahan lebih dulu</strong>
+            Harga tanah diambil per kelurahan. Tanpa kelurahan, kartu harga tanah tidak muncul.
+          </li>
+          <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
+            <strong className="block font-medium text-foreground">Baca kartu “Harga tanah referensi”</strong>
+            Kartu menampilkan NJOP kelurahan (nilai pajak), harga pasar kecamatan (harga tawaran), dan rentang nilai
+            untuk luas yang Anda isi. NJOP bukan harga jual, jadi rentangnya hanya gambaran.
+          </li>
+          <li className="rounded-xl border border-border/70 bg-background/55 p-3.5">
+            <strong className="block font-medium text-foreground">“Pakai nilai tengah”</strong>
+            Tombol ini menyalin nilai tengah ke daftar item. Setelah itu pilih tingkat kerusakannya seperti item lain.
+            Bila lokasinya jelas lebih mahal atau lebih murah dari rata-rata kelurahan, tulis alasannya di catatan.
+          </li>
+        </ul>
+      </Card>
+
+      <Card className="space-y-4">
         <CardHeader eyebrow="Aktivitas · Nilai & Catatan" title="Nilai sebelum kejadian dan kerugian tidak langsung" />
         <div className="grid gap-3 md:grid-cols-3">
           <div className="rounded-xl border border-border/70 bg-background/55 p-4 space-y-1.5">
@@ -177,6 +197,10 @@ export function PanduanView() {
             </p>
           </div>
         </div>
+        <Alert tone="info" title="Salah ketik angka nol">
+          Isian rupiah dibatasi paling banyak Rp 100 miliar. Bila angka melebihi batas itu, muncul catatan dan angka
+          perlu diperiksa ulang; biasanya ada nol yang berlebih.
+        </Alert>
       </Card>
 
       <Card className="space-y-4">
@@ -205,10 +229,22 @@ export function PanduanView() {
         <Alert tone="notice" title="Dapat bekerja tanpa sinyal">
           Semua isian tersimpan otomatis di perangkat dan dikirim saat tersambung. Anda tidak perlu menunggu sinyal.
         </Alert>
+        <Alert tone="info" title="Cara tahu data sudah terkirim">
+          Lihat lencana status di bagian atas: “Offline · tersimpan lokal” atau “Belum tersinkron” berarti catatan masih
+          di perangkat. Bila aplikasi dipasang di layar utama, jumlah catatan yang belum terkirim juga muncul di ikon
+          aplikasi pada browser yang mendukungnya. Begitu sinyal kembali, buka aplikasi sebentar agar pengiriman
+          berjalan; aplikasi yang sudah ditutup sepenuhnya tidak dapat mengirim sendiri. Lokasi otomatis dan bantuan AI
+          memerlukan internet; bagian lain tetap dapat diisi manual tanpa sinyal.
+        </Alert>
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
           <li>
             <strong className="text-foreground">Taksir cepat</strong> mencatat perkiraan awal dan menandainya untuk
             ditinjau validator. Lengkapi kemudian bila memungkinkan.
+          </li>
+          <li>
+            <strong className="text-foreground">Bantuan AI</strong> hanya mengusulkan: isian dari catatan teks, deskripsi
+            foto, dan draf narasi laporan. Anda yang menerima, mengubah, atau menolaknya; AI tidak pernah menentukan
+            tingkat kerusakan maupun nilai rupiah.
           </li>
           <li>
             Jika kerugian belum selesai didata, tandai “Dalam pendataan” dan tentukan tanggal tindak lanjut; aplikasi

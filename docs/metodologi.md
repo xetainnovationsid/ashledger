@@ -89,6 +89,15 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 - Zona Nilai Tanah ATR/BPN (Bhumi, diperbarui Juni 2026) belum bisa diambil sebagai angka: layanan publiknya hanya menggambar peta berwarna. Bila datanya didapat, masuk sebagai versi referensi baru.
 - Semua angka berstatus perlu divalidasi DPKP. Ekstraksi dari PDF dilakukan dengan skrip dan belum dicek sampel ke dokumen asli.
 
+## Lokasi, rekap, dan sinkronisasi
+- "Gunakan lokasi saat ini" mengisi koordinat dari perangkat, lalu meminta alamat ke layanan OpenStreetMap lewat `/api/geocode` (hanya koordinat yang dikirim). Kecamatan dan kelurahan dicocokkan ke daftar bawaan; yang tidak dikenali dibiarkan kosong. Kecamatan dan kelurahan wajib diisi di formulir.
+- Untuk objek bangunan, komponen Lahan ditambahkan otomatis saat kelurahan yang memiliki harga referensi dipilih.
+- Rekap dan dashboard kualitas untuk akun yang tersinkron hanya menghitung catatan yang sudah sampai di server (bukan draf, bukan data demo), supaya sama di semua akun. Catatan yang belum terkirim diberi keterangan.
+- Sinkronisasi menarik perubahan berdasarkan waktu ubah; komponen yang dihapus di server dideteksi dengan membandingkan daftar komponen dan dihapus dari perangkat pada tarikan berikutnya. Penghapusan seluruh record di server belum dideteksi.
+- Isian rupiah dibatasi Rp 100 miliar di formulir sebagai penjaga salah ketik. Bukan pernyataan tentang kerugian nyata dan belum diterapkan di database.
+- Bila ada catatan belum terkirim, aplikasi meminta Background Sync (Chrome/Edge) dan menampilkan jumlahnya di ikon aplikasi. Layanan ini hanya membangunkan halaman yang masih terbuka; aplikasi yang sudah ditutup tidak mengirim sendiri.
+- Peran: System Admin > Pimpinan > Validator > Petugas. Akun baru tidak punya peran sampai didaftarkan manual.
+
 ## Alur status
 Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup. Aturan ini ditegakkan di database (trigger), bukan hanya di antarmuka.
 

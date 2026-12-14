@@ -24,19 +24,21 @@ Nada aplikasi netral dan tenang: tanpa gamifikasi, tanpa istilah dramatis.
 
 | Area | Isi |
 |---|---|
-| Input | Wizard 4 langkah (Kejadian → Aset terdampak → Tingkat kerusakan → Hasil dan basis), checklist kerusakan bergambar, tooltip dan contoh pengisian, taksir cepat, inventaris terpandu usaha kecil, foto bukti |
+| Input | Wizard 4 langkah (Kejadian → Aset terdampak → Tingkat kerusakan → Hasil dan basis), checklist kerusakan bergambar, tooltip dan contoh pengisian, taksir cepat, inventaris terpandu usaha kecil, foto bukti, "Gunakan lokasi saat ini" (mengisi koordinat, alamat, kecamatan, dan kelurahan; keduanya wajib) |
+| Lahan | Harga tanah referensi per kelurahan (NJOP 2024) dan harga pasar per kecamatan; komponen Lahan ditambahkan otomatis saat kelurahan dipilih; hanya nilai tengah yang masuk hitungan |
+| Bantuan AI | Usulan isian dari catatan teks, deskripsi foto, dan draf narasi laporan. Hanya mengusulkan: tidak pernah menentukan kerusakan atau nilai ([detail](docs/ai-deskripsi.md)) |
 | Penilaian | Bangunan (luas × harga satuan × kerusakan × depresiasi), isi bangunan/kendaraan/mesin/stok (item × nilai pasar × % rusak), kerusakan sebagai pita persentase (tidak ada, terdampak, ringan, berat, hancur) dengan persentase manual di dalam pita, nilai sebelum kejadian dan aset diselamatkan (diturunkan), bangunan dan isi terpisah dengan total, hasil rentang dengan rincian rumus |
 | Alur | Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup; status "Dalam pendataan" dengan pengingat tindak lanjut |
-| Peran | Petugas Investigasi, Validator, Pimpinan, Admin (akses dijaga RLS di database) |
-| Admin | Data referensi berversi (terkunci setelah aktif), aturan kapan taksiran wajib/opsional/tidak ditaksir |
-| Keluaran | Laporan PDF per kejadian, rekap (per bulan, kecamatan, jenis objek, penyebab, per kejadian dan per m², aset diselamatkan) dengan ekspor CSV, dashboard kualitas data |
-| Offline | Simpan lokal (IndexedDB), PWA, sinkronisasi otomatis saat tersambung, deteksi konflik |
-| Informasi | Halaman Kondisi Saat Ini (statistik 2025–2026 dihitung dari CSV), Metodologi, Panduan petugas, Kamus data |
+| Peran | Petugas Investigasi, Validator, Pimpinan, System Admin; tingkatnya System Admin > Pimpinan > Validator > Petugas. Akun baru didaftarkan manual oleh System Admin atau Pimpinan (akses dijaga RLS di database) |
+| Admin | Data referensi berversi (terkunci setelah aktif), aturan kapan taksiran wajib/opsional/tidak ditaksir, kelola pengguna dan peran, audit trail |
+| Keluaran | Laporan PDF per kejadian, berkas terverifikasi dengan token dan QR (halaman `/verifikasi`), rekap (per bulan, kecamatan, jenis objek, penyebab, per kejadian dan per m², aset diselamatkan) dengan ekspor CSV, dashboard kualitas data. Rekap untuk akun yang tersinkron hanya menghitung catatan yang sudah sampai di server, agar sama di semua akun |
+| Offline | Simpan lokal (IndexedDB), PWA, sinkronisasi otomatis saat tersambung, deteksi konflik, Background Sync dan lencana jumlah catatan belum terkirim di ikon aplikasi (Chrome/Edge; tidak berjalan bila aplikasi ditutup sepenuhnya) |
+| Informasi | Halaman Kondisi Saat Ini (statistik 2025–2026 dihitung dari CSV), Metodologi (termasuk harga tanah dan sinkronisasi), Panduan petugas, Kamus data |
 
 ## Tech stack
 
 Next.js 16 (App Router) + TypeScript + Tailwind 4, Supabase (Postgres, Auth, Storage, RLS), Zod, `@react-pdf/renderer`,
-Recharts, Dexie (IndexedDB), service worker, Vitest. Komponen UI ditulis sendiri dengan pola shadcn
+Recharts, KaTeX, Dexie (IndexedDB), service worker, Vitest. Komponen UI ditulis sendiri dengan pola shadcn
 (class-variance-authority + tailwind-merge); CLI shadcn tidak dipakai.
 
 ## Menjalankan
@@ -58,6 +60,8 @@ Perintah lain:
 npm run import:baseline   # membuat supabase/seed/baseline_statistik.sql dari data/*.csv
 npm run docs:kamus        # membuat ulang docs/kamus-data.md dari kamus di aplikasi
 node scripts/make-icons.mjs   # membuat ulang ikon PWA
+npm run gen:harga-tanah   # membuat ulang data harga tanah bawaan dari data/referensi/*.csv
+npm run ai:worker         # memproses antrean deskripsi foto (lihat docs/ai-deskripsi.md)
 ```
 
 ### Mode lokal (tanpa Supabase)
@@ -82,23 +86,31 @@ Skema ditulis sebagai SQL Postgres murni yang kompatibel Supabase, jadi tinggal 
 6. Ganti data referensi placeholder: buat versi baru dari halaman Data referensi (atau SQL), isi angka yang divalidasi DPKP
    beserta sumbernya, lalu aktifkan (`select aktifkan_versi('<id versi>')` atau tombol di aplikasi).
 
-> **Belum diuji terhadap Supabase sungguhan** (ikuti [checklist uji Supabase](docs/uji-supabase.md)) karena proyeknya belum ada: login Supabase dan adapter sinkronisasi
-> (`src/lib/sync/supabase-remote.ts`). Skema, RLS, dan trigger diuji di Postgres in-memory (PGlite); mesin sinkronisasi
-> diuji dengan server tiruan yang meniru aturan database. Verifikasi bagian ini lebih dulu setelah proyek tersedia.
+7. Variabel lingkungan lain bersifat opsional (lihat `.env.example`): `NEXT_PUBLIC_APP_URL` (tautan verifikasi),
+   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (masuk dengan Google), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (CAPTCHA),
+   `AI_API_KEY`/`AI_MODEL`/`AI_BASE_URL`/`AI_WORKER_SECRET`/`CRON_SECRET` (bantuan AI; kosong = AI nonaktif), dan
+   `GEOCODER_URL` (pencari alamat untuk "Gunakan lokasi saat ini"; kosong memakai OpenStreetMap Nominatim, cukup untuk
+   pemakaian ringan). Hanya koordinat yang dikirim ke layanan peta.
+
+> Aplikasi ini sudah dijalankan terhadap Supabase sungguhan (login, sinkronisasi, dan RLS), tetapi **checklist
+> [uji Supabase](docs/uji-supabase.md) belum diselesaikan seluruhnya** dan belum ada uji otomatis terhadap proyek live.
+> Skema, RLS, dan trigger diuji di Postgres in-memory (PGlite); mesin sinkronisasi diuji dengan server tiruan yang meniru
+> aturan database. Lanjutkan checklist itu sebelum dipakai untuk data sungguhan.
 
 ## Struktur
 
 ```
-src/app/            halaman dan route (semua statis; id kejadian lewat ?id=)
+src/app/            halaman dan route (id kejadian lewat ?id=); src/app/api: geocode, AI, login Google
 src/components/     UI (wizard, dashboard, PDF, panel validasi, editor referensi, ...)
 src/lib/calc/       perhitungan murni tanpa UI/DB: bangunan, isi, rentang, aturan, status, penutupan, kualitas, dashboard
 src/lib/db/         penyimpanan lokal (Dexie), alur validasi, versi referensi, data contoh
-src/lib/sync/       pemeta data, mesin sinkron, adapter Supabase
+src/lib/sync/       pemeta data, mesin sinkron, adapter Supabase, Background Sync dan lencana aplikasi
+src/lib/ref/        data referensi bawaan (placeholder) dan harga tanah per kelurahan
 src/lib/pdf/        model dan dokumen laporan PDF
 src/lib/content/    kamus data
 supabase/migrations/  skema, trigger, RLS, storage, referensi placeholder, versioning, dukungan sinkron
 supabase/tests/     tes database (PGlite): RLS, alur status, penutupan, audit, kamus
-data/               CSV statistik kebakaran Surabaya (Jan 2025 – Okt 2026)
+data/               CSV statistik kebakaran Surabaya (Jan 2025 – Okt 2026); data/referensi: NJOP dan harga pasar tanah
 docs/               metodologi dan kamus data
 public/sw.js        service worker
 ```
@@ -157,9 +169,12 @@ Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 ## Batasan yang diketahui
 
 - Migrasi, RPC Draft, trigger, dan RLS diuji di PGlite; sync engine diuji dengan fake remote dan fake-indexeddb. Adapter Supabase/PostgREST dan Storage belum diverifikasi terhadap proyek Supabase live.
-- Service worker diuji logikanya dengan tiruan Cache API; belum dicoba pada browser sungguhan karena browser pratinjau yang dipakai tidak mendukungnya. Coba sekali pada build produksi: buka aplikasi saat online, lalu matikan jaringan.
+- Service worker diuji logikanya dengan tiruan Cache API; Background Sync dan lencana aplikasi baru diuji logikanya dan belum dicoba di perangkat sungguhan. Keduanya hanya Chrome/Edge dan tidak dapat mengirim data bila aplikasi sudah ditutup sepenuhnya. Coba pada build produksi: buka aplikasi saat online, lalu matikan jaringan.
 - Tata letak PDF belum diperiksa secara visual; isinya diuji dan PDF terbentuk valid.
-- Belum diuji pada perangkat Android/iOS fisik, termasuk pengambilan foto lewat kamera.
+- Belum diuji pada perangkat Android/iOS fisik, termasuk pengambilan foto lewat kamera dan lokasi saat ini.
+- Harga tanah belum dapat diubah atau diaktifkan admin dari aplikasi; angkanya dibundel dari CSV. Rentang harga tanah bersifat informasi, hanya nilai tengah yang masuk hitungan.
+- Isian rupiah dibatasi Rp 100 miliar hanya di formulir (bukan di database), dan hasil kali jumlah × nilai belum dibatasi.
+- Rekap membaca salinan lokal (jeda sekitar 30 detik), bukan agregat langsung dari server. Penghapusan seluruh record langsung di server belum terdeteksi sinkronisasi.
 - Akun demo bukan autentikasi; jangan dipakai di lingkungan produksi (otomatis tidak tersedia setelah Supabase dikonfigurasi).
 
 ## Keamanan dan privasi
@@ -170,4 +185,4 @@ Semua ini adalah pilihan kerja saya, bukan ketentuan resmi.
 
 ## Dokumen
 
-- [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md) · [Checklist uji Supabase](docs/uji-supabase.md) (juga tersedia di aplikasi: `/metodologi`, `/kamus-data`, `/panduan`)
+- [Metodologi](docs/metodologi.md) · [Kamus data](docs/kamus-data.md) · [Bantuan AI](docs/ai-deskripsi.md) · [Checklist uji Supabase](docs/uji-supabase.md) (juga tersedia di aplikasi: `/metodologi`, `/kamus-data`, `/panduan`)

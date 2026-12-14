@@ -30,9 +30,11 @@ const SECTIONS = [
   { id: "prinsip", label: "Prinsip" },
   { id: "rumus", label: "Rumus" },
   { id: "contoh", label: "Contoh" },
+  { id: "lahan", label: "Lahan" },
   { id: "referensi", label: "Data Referensi" },
   { id: "basis", label: "Basis Penilaian" },
   { id: "alur", label: "Alur & Batasan" },
+  { id: "sistem", label: "Data & Sistem" },
 ] as const;
 
 function StatusBadge({ s }: { s: "perlu_divalidasi" | "tervalidasi" }) {
@@ -264,9 +266,71 @@ export function MetodologiView() {
         </Card>
       </Reveal>
 
+      <Reveal>
+        <Card id="lahan" className="scroll-mt-24 space-y-5">
+          <CardHeader
+            eyebrow="03 · Lahan"
+            title="Harga tanah referensi"
+            description="Untuk komponen Lahan, harga per m² diambil dari data tetap per kelurahan agar angkanya tidak berbeda-beda antar petugas."
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-foreground">Rumus</p>
+                <Badge tone="notice">Perlu divalidasi DPKP</Badge>
+              </div>
+              <div className="overflow-x-auto border-y border-border/60 py-2.5">
+                <Formula display tex={"\\text{lahan} = \\text{luas} \\times \\text{harga per m}^2 \\quad (\\text{minimum} = P_{25},\\ \\text{tengah} = \\text{median},\\ \\text{maksimum} = \\max(P_{75},\\ \\text{pasar } P_{90}))"} />
+              </div>
+              <p className="text-sm leading-relaxed text-muted">
+                Persentil dihitung antar blok NJOP dalam satu kelurahan. Harga pasar hanya dapat menaikkan batas atas,
+                tidak pernah menurunkannya.
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/80 bg-background/85 p-4 space-y-3">
+              <p className="font-semibold text-foreground">Sumber angka</p>
+              <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted">
+                <li>
+                  <strong className="text-foreground">NJOP bumi 2024</strong> per kelurahan, dari Lampiran I Peraturan
+                  Wali Kota Surabaya 1/2024 (153 kelurahan, 31 kecamatan). NJOP adalah nilai pajak, bukan harga pasar,
+                  dan belum tentu yang paling baru; perlu dikonfirmasi ke Bapenda.
+                </li>
+                <li>
+                  <strong className="text-foreground">Harga pasar per kecamatan</strong>: rentang persentil 10 sampai 90
+                  dari harga tawaran tanah (iklan), setelah listing ganda, tidak konsisten, dan di luar Rp 1 juta
+                  sampai Rp 100 juta per m² dibuang. Ini harga tawaran, bukan transaksi, dengan sampel kecil per
+                  kecamatan.
+                </li>
+              </ul>
+            </div>
+          </div>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
+            <li>
+              Petugas memilih <strong className="text-foreground">kecamatan dan kelurahan</strong> di langkah Kejadian
+              (keduanya wajib). Untuk objek bangunan, komponen Lahan ditambahkan otomatis begitu kelurahan yang memiliki
+              harga referensi dipilih; petugas tetap dapat menghapusnya atau memilih “Tidak ditaksir” beserta alasan.
+            </li>
+            <li>
+              Kartu harga tanah menampilkan NJOP kelurahan, harga pasar kecamatan, dan rentang untuk luas yang diisi.
+              Tombol “Pakai nilai tengah” menyalin <strong className="text-foreground">hanya nilai tengah</strong> ke
+              daftar item; rentang minimum dan maksimum bersifat informasi. Rumus kerugian tidak berubah.
+            </li>
+            <li>
+              Angka dibundel di aplikasi sehingga tetap tersedia tanpa sinyal. Statusnya draf dan{" "}
+              <strong className="text-foreground">belum dapat diubah atau diaktifkan oleh admin dari aplikasi</strong>;
+              perubahan sementara dilakukan lewat berkas sumber di repositori.
+            </li>
+            <li>
+              Lokasi yang lebih rinci dari kelurahan (misalnya sebuah perumahan) belum tercakup. Catat alasannya bila
+              angka kelurahan terasa kurang tepat.
+            </li>
+          </ul>
+        </Card>
+      </Reveal>
+
       <Card id="referensi" className="scroll-mt-24 space-y-6">
         <CardHeader
-          eyebrow="03 · Tabel Referensi Aktif"
+          eyebrow="04 · Tabel Referensi Aktif"
           title="Data referensi yang sedang berlaku"
           action={<StatusBadge s={reference.versi.status} />}
         />
@@ -375,7 +439,7 @@ export function MetodologiView() {
       </Card>
 
       <Card id="basis" className="scroll-mt-24 space-y-4">
-        <CardHeader eyebrow="04 · Bukti & Sumber" title="Basis penilaian" />
+        <CardHeader eyebrow="05 · Bukti & Sumber" title="Basis penilaian" />
         <ul className="grid gap-3 sm:grid-cols-2">
           {Object.keys(BASIS_LABEL).map((b) => (
             <li key={b} className="rounded-xl border border-border/80 bg-background/60 p-3.5 space-y-1">
@@ -392,7 +456,7 @@ export function MetodologiView() {
 
       <div id="alur" className="scroll-mt-24 grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4">
-          <CardHeader eyebrow="05 · Tata Kelola" title="Alur dan validasi" />
+          <CardHeader eyebrow="06 · Tata Kelola" title="Alur dan validasi" />
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-background/70 px-3.5 py-2.5 font-mono text-xs text-foreground">
             <Badge tone="neutral">Draft</Badge>
             <span className="text-muted">→</span>
@@ -405,7 +469,8 @@ export function MetodologiView() {
             <Badge tone="neutral">Ditutup</Badge>
           </div>
           <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
-            <li>Nilai final ditetapkan validator, dengan alasan revisi bila berbeda dari nilai awal. Validator tidak boleh sama dengan penilai.</li>
+            <li>Nilai final ditetapkan validator, dengan alasan revisi bila berbeda dari nilai awal. Validator tidak boleh sama dengan penilai; pengecualiannya hanya System Admin.</li>
+            <li>Tingkat peran: System Admin, Pimpinan, Validator, lalu Petugas. Pimpinan dan System Admin juga dapat membuat kejadian dan meninjau; hanya System Admin yang dapat mengubah catatan yang sudah ditutup. Akun baru tidak punya peran sampai didaftarkan System Admin atau Pimpinan.</li>
             <li>Record tidak dapat divalidasi sebelum semua komponen yang ditaksir bernilai final.</li>
             <li>Record tidak dapat ditutup sebelum jam, koordinat, luas, dan penyebab terisi (atau diberi alasan) dan pendataan selesai. Record yang ditutup tidak dapat diubah.</li>
             <li>Kerugian yang masih didata berstatus “Dalam pendataan” dengan pengingat tindak lanjut sampai nilai final terisi.</li>
@@ -414,7 +479,7 @@ export function MetodologiView() {
         </Card>
 
         <Card className="space-y-4">
-          <CardHeader eyebrow="06 · Rujukan & Batasan" title="Dasar pedoman dan batasan" />
+          <CardHeader eyebrow="08 · Rujukan & Batasan" title="Dasar pedoman dan batasan" />
           <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
             <li>Kajian yang melatarbelakangi Ashledger menemukan bahwa Permendagri 114/2018 hanya mencontohkan taksiran kerugian tanpa metode baku. Ashledger melengkapinya dengan pencatatan basis dan validasi; aplikasi ini tidak menggantikan peraturan tersebut.</li>
             <li>Rumus di atas adalah pendekatan kerja yang transparan. Penilaian bangunan tetap memerlukan tinjauan ahli, idealnya berlatar teknik sipil, sehingga setiap nilai melewati validator.</li>
@@ -423,6 +488,57 @@ export function MetodologiView() {
           </ul>
         </Card>
       </div>
+
+      <Reveal>
+        <Card id="sistem" className="scroll-mt-24 space-y-4">
+          <CardHeader
+            eyebrow="07 · Data & Sistem"
+            title="Lokasi, rekap, dan sinkronisasi"
+            description="Cara data lapangan sampai ke server dan dihitung menjadi angka rekap."
+          />
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-border/70 bg-background/60 p-4 space-y-2">
+              <p className="font-semibold text-foreground">Lokasi otomatis</p>
+              <p className="text-sm leading-relaxed text-muted">
+                “Gunakan lokasi saat ini” mengisi koordinat dari perangkat, lalu meminta alamat ke layanan peta
+                OpenStreetMap lewat server. Hanya koordinat yang dikirim, tanpa data kejadian atau nama. Nama kecamatan
+                dan kelurahan dicocokkan ke daftar resmi di aplikasi; yang tidak dikenali dibiarkan kosong untuk dipilih
+                petugas. Hasilnya perlu diperiksa.
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/70 bg-background/60 p-4 space-y-2">
+              <p className="font-semibold text-foreground">Rekap dari server</p>
+              <p className="text-sm leading-relaxed text-muted">
+                Untuk akun yang tersinkron, rekap dan dashboard kualitas hanya menghitung catatan yang sudah sampai di
+                server (bukan draf, bukan data demo), supaya angkanya sama di semua akun. Catatan di perangkat yang belum
+                terkirim diberi keterangan dan belum dihitung. Akun petugas hanya melihat catatannya sendiri.
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/70 bg-background/60 p-4 space-y-2">
+              <p className="font-semibold text-foreground">Batas isian</p>
+              <p className="text-sm leading-relaxed text-muted">
+                Isian rupiah dibatasi paling banyak Rp 100 miliar agar salah ketik angka nol tertangkap saat mengetik.
+                Batas ini hanya penjaga di formulir, bukan pernyataan tentang kerugian yang nyata, dan perlu divalidasi
+                DPKP.
+              </p>
+            </div>
+          </div>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted sm:text-base">
+            <li>Data disimpan lebih dulu di perangkat, lalu disinkronkan tiap 30 detik, saat sambungan kembali, dan saat aplikasi dibuka.</li>
+            <li>Perubahan di dua tempat tidak saling menimpa: ditandai konflik dan dipilih manual. Komponen yang dihapus di server ikut dihapus dari perangkat pada sinkronisasi berikutnya.</li>
+            <li>
+              Bila ada yang belum terkirim, aplikasi meminta Background Sync agar browser membangunkan aplikasi begitu
+              sinyal kembali, dan menampilkan jumlahnya di ikon aplikasi yang terpasang. Keduanya bergantung pada
+              browser (Chrome atau Edge) dan tidak berjalan bila aplikasi sudah ditutup sepenuhnya.
+            </li>
+            <li>
+              Bantuan AI hanya mengusulkan: mengusulkan isian dari catatan teks, dan mendeskripsikan foto. AI tidak
+              pernah menentukan tingkat kerusakan atau nilai rupiah, dan petugas yang menerima atau menolaknya. Draf
+              narasi laporan disusun dari isian petugas dengan templat tetap, tanpa AI.
+            </li>
+          </ul>
+        </Card>
+      </Reveal>
     </div>
   );
 }

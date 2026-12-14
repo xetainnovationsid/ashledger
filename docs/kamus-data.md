@@ -17,7 +17,7 @@ Satu baris per kejadian kebakaran (bukan agregat). Kolom wajib sebelum ditutup: 
 | `lat` | Lintang lokasi. Surabaya berada di sekitar -7,2 (nilai negatif). | Angka -90 s.d. 90 | -7.2575 |
 | `lng` | Bujur lokasi. | Angka -180 s.d. 180 | 112.7521 |
 | `alamat` | Alamat lokasi tertulis. | Teks |  |
-| `kecamatan` | Kecamatan lokasi kejadian. | Teks | Gubeng |
+| `kecamatan` | Kecamatan lokasi kejadian. Wajib diisi di formulir (bisa terisi otomatis dari lokasi perangkat dan diperiksa petugas). | Teks | Gubeng |
 | `jenis_objek` | Jenis objek yang terbakar. | bangunan_perumahan, bangunan_industri, bangunan_umum_dagang, kendaraan_roda_kurang_4, kendaraan_roda_4, kendaraan_roda_lebih_4, non_bangunan_alang_alang, non_bangunan_sampah, non_bangunan_lain_lain |  |
 | `penyebab` | Penyebab kebakaran. Gunakan dalam_penyelidikan bila belum dapat ditentukan, lalu perbarui. | api_terbuka, listrik, api_mekanik, dalam_penyelidikan, lainnya |  |
 | `luas_terdampak_m2` | Luas bagian yang terdampak, bukan seluruh persil. | Angka (m²), 2 desimal | 80 |
@@ -37,7 +37,7 @@ Satu baris per kejadian kebakaran (bukan agregat). Kolom wajib sebelum ditutup: 
 | `ditutup_pada` | Waktu record ditutup. Record yang ditutup tidak dapat diubah. | Tanggal dan jam |  |
 | `created_at` | Waktu baris dibuat. | Tanggal dan jam |  |
 | `updated_at` | Waktu perubahan terakhir. | Tanggal dan jam |  |
-| `meta` | Data pendukung dari aplikasi (mode taksir cepat, nama penilai, hasil beku saat diajukan) untuk sinkronisasi antarperangkat. | JSON |  |
+| `meta` | Data pendukung dari aplikasi (kelurahan, mode taksir cepat, nama penilai, hasil beku saat diajukan) untuk sinkronisasi antarperangkat. Kelurahan disimpan di sini karena belum punya kolom sendiri; wajib diisi di formulir dan menjadi dasar harga tanah referensi. | JSON |  |
 | `sync_revision` | Nomor versi untuk sinkronisasi draf: increment setiap ada perubahan pada record atau komponennya. Mencegah konflik revisi saat sync otomatis. | Bilangan bulat ≥ 0 |  |
 
 ## Komponen kerugian (`komponen_kerugian`)
@@ -329,6 +329,7 @@ Statistik agregat Kota Surabaya Jan 2025 – Okt 2026, diimpor dari berkas CSV d
 
 | Kolom | Arti | Nilai yang diterima | Contoh |
 |---|---|---|---|
+| `id` | Penanda unik berurutan untuk setiap baris statistik bulanan di database. | Bilangan bulat (otomatis) |  |
 | `tahun` | Tahun. | Bilangan bulat |  |
 | `bulan` | Nomor bulan. | 1 s.d. 12 |  |
 | `periode` | Nama bulan pada berkas sumber. | Teks | JANUARI |
