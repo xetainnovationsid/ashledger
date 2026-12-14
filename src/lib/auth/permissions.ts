@@ -18,7 +18,7 @@ const MATRIX: Record<Action, Role[]> = {
   "pengguna.kelola": ["pimpinan", "system_admin"],
   "audit.lihat": ["validator", "pimpinan", "admin", "system_admin"],
   "dashboard.lihat": ["petugas", "pimpinan", "validator", "admin", "system_admin"],
-  "berkas.terbitkan": ["validator", "admin"],
+  "berkas.terbitkan": ["validator", "admin", "system_admin"],
 };
 
 /**

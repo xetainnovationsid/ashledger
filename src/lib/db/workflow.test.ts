@@ -180,13 +180,18 @@ describe("workflow: submit, review, close", () => {
     expect((await get(id)).komponen[0]).toMatchObject({ nilaiFinal: awal - 1_000_000, alasanRevisi: "Hasil verifikasi lapangan" });
   });
 
-  it("does not let the assessor validate their own record", async () => {
+  it("does not let the assessor validate their own record (except system_admin)", async () => {
     const id = await readyDraft();
     // The record was created by the officer account; an admin using that same account cannot also validate.
     await ajukan(id, REF, petugas);
     const awal = (await get(id)).snapshot!.komponen[0].nilaiAwal!;
     expect(await code(tetapkanNilaiFinal(id, "b1", awal, "", { ...admin, userId: petugas.userId }))).toBe("validator_sama_dengan_penilai");
     expect(await code(validasi(id, { ...validator, userId: petugas.userId }))).toBe("validator_sama_dengan_penilai");
+
+    const sysAdminOwn = { userId: petugas.userId, nama: "SysAdmin", role: "system_admin" as const };
+    await tetapkanNilaiFinal(id, "b1", awal, "", sysAdminOwn);
+    await validasi(id, sysAdminOwn);
+    expect((await get(id)).status).toBe("divalidasi");
   });
 
   it("refuses validation until final values are set, with a calm explanation", async () => {

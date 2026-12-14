@@ -38,12 +38,12 @@ describe("can", () => {
     expect(can(null, "dashboard.lihat")).toBe(false);
     expect(can(undefined, "kejadian.buat")).toBe(false);
   });
-  it("restricts berkas publishing to validator and admin", () => {
+  it("restricts berkas publishing to validator, admin, and system_admin", () => {
     expect(can("validator", "berkas.terbitkan")).toBe(true);
     expect(can("admin", "berkas.terbitkan")).toBe(true);
+    expect(can("system_admin", "berkas.terbitkan")).toBe(true);
     expect(can("pimpinan", "berkas.terbitkan")).toBe(false);
     expect(can("petugas", "berkas.terbitkan")).toBe(false);
-    expect(can("system_admin", "berkas.terbitkan")).toBe(false);
     expect(can(null, "berkas.terbitkan")).toBe(false);
     expect(can(undefined, "berkas.terbitkan")).toBe(false);
   });

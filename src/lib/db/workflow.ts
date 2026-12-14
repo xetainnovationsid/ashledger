@@ -119,7 +119,7 @@ export async function tetapkanNilaiFinal(
   if (k.status === "ditutup") throw new WorkflowError("record_sudah_ditutup", "Record sudah ditutup dan tidak dapat diubah.");
   if (!isReviewer(actor.role)) throw new WorkflowError("hanya_validator", "Hanya validator yang dapat menetapkan nilai final.");
   if (k.status !== "diajukan" && k.status !== "divalidasi") throw new WorkflowError("status_tidak_sesuai", "Nilai final hanya dapat ditetapkan pada record yang diajukan.");
-  if (k.penilaiId !== null && k.penilaiId === actor.userId) {
+  if (actor.role !== "system_admin" && k.penilaiId !== null && k.penilaiId === actor.userId) {
     throw new WorkflowError("validator_sama_dengan_penilai", "Validator tidak boleh sama dengan penilai.");
   }
   const c = k.komponen.find((x) => x.id === komponenId);
@@ -141,7 +141,7 @@ export async function tetapkanNilaiFinal(
 export async function validasi(id: string, actor: ActorR): Promise<void> {
   const k = await load(id);
   guardStatus(k, "divalidasi", actor.role);
-  if (k.penilaiId !== null && k.penilaiId === actor.userId) throw new WorkflowError("validator_sama_dengan_penilai", "Validator tidak boleh sama dengan penilai.");
+  if (actor.role !== "system_admin" && k.penilaiId !== null && k.penilaiId === actor.userId) throw new WorkflowError("validator_sama_dengan_penilai", "Validator tidak boleh sama dengan penilai.");
   const c = closureOf(k, await referenceFor(k), false);
   if (!c.siap) throw new WorkflowError("validasi_ditolak", describeAll(c));
   await saveKejadian({ ...k, status: "divalidasi" }, actor, { transition: true });
