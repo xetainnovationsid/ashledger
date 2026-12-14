@@ -34,6 +34,16 @@ export interface IncidentFacts {
   /** Number of required fields left blank with a recorded reason. */
   alasanKolomKosong: number;
   komponen: ComponentFacts[];
+  /** Optional metadata for richer tabular recap inspection. */
+  penilai?: string;
+  refLabel?: string | null;
+  taksirCepat?: boolean;
+  pendataanBerlanjut?: boolean;
+  tindakLanjutTanggal?: string | null;
+  isDummy?: boolean;
+  ditutupPada?: string | null;
+  syncState?: "lokal" | "menunggu" | "tersinkron" | "konflik";
+  updatedAt?: string | null;
 }
 
 export interface IncidentValue {
@@ -198,11 +208,23 @@ export function rekap(all: IncidentFacts[], filter: RekapFilter = {}): Rekap {
 export interface RekapRow {
   id: string;
   tanggal: string;
+  jam: string | null;
   kecamatan: string;
   jenisObjek: string;
   penyebab: string | null;
   luasM2: number | null;
+  nilaiPerM2: number | null;
   status: IncidentFacts["status"];
+  penilai: string | null;
+  refLabel: string | null;
+  taksirCepat: boolean;
+  pendataanBerlanjut: boolean;
+  tindakLanjutTanggal: string | null;
+  isDummy: boolean;
+  jumlahKomponen: number;
+  jumlahKomponenDitaksir: number;
+  jumlahKomponenFinal: number;
+  basisPenilaian: string[];
   nilaiFinal: number | null;
   taksiranMin: number | null;
   taksiranTengah: number | null;
@@ -214,6 +236,9 @@ export interface RekapRow {
   asetDiselamatkan: number | null;
   korbanLuka: number;
   korbanMeninggal: number;
+  ditutupPada: string | null;
+  syncState: "lokal" | "menunggu" | "tersinkron" | "konflik" | null;
+  updatedAt: string | null;
 }
 
 /**
@@ -228,14 +253,30 @@ export function rekapRows(all: IncidentFacts[], filter: RekapFilter = {}): Rekap
       const v = incidentValue(i);
       const k = incidentPerKelompok(i);
       const assessed = v.final !== null || v.awal !== null;
+      const effective = v.final ?? v.awal?.tengah ?? null;
+      const nilaiPerM2 = effective !== null && (i.luasM2 ?? 0) > 0 ? Math.round(effective / (i.luasM2 as number)) : null;
+      const ditaksir = i.komponen.filter((c) => c.keputusan === "ditaksir");
+      const basisPenilaian = [...new Set(ditaksir.map((c) => c.basis).filter((b): b is string => Boolean(b)))];
       return {
         id: i.id,
         tanggal: i.tanggal,
+        jam: i.jam,
         kecamatan: i.kecamatan,
         jenisObjek: i.jenisObjek,
         penyebab: i.penyebab,
         luasM2: i.luasM2,
+        nilaiPerM2,
         status: i.status,
+        penilai: i.penilai?.trim() ? i.penilai.trim() : null,
+        refLabel: i.refLabel ?? null,
+        taksirCepat: Boolean(i.taksirCepat),
+        pendataanBerlanjut: Boolean(i.pendataanBerlanjut),
+        tindakLanjutTanggal: i.tindakLanjutTanggal ?? null,
+        isDummy: Boolean(i.isDummy),
+        jumlahKomponen: i.komponen.length,
+        jumlahKomponenDitaksir: ditaksir.length,
+        jumlahKomponenFinal: ditaksir.filter((c) => c.nilaiFinal !== null).length,
+        basisPenilaian,
         nilaiFinal: v.final,
         taksiranMin: v.awal?.min ?? null,
         taksiranTengah: v.awal?.tengah ?? null,
@@ -247,6 +288,9 @@ export function rekapRows(all: IncidentFacts[], filter: RekapFilter = {}): Rekap
         asetDiselamatkan: incidentSelamat(i),
         korbanLuka: i.korbanLuka,
         korbanMeninggal: i.korbanMeninggal,
+        ditutupPada: i.ditutupPada ?? null,
+        syncState: i.syncState ?? null,
+        updatedAt: i.updatedAt ?? null,
       };
     });
 }

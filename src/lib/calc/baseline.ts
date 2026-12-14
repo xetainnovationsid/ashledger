@@ -1,6 +1,7 @@
 /** Parsing and aggregation of the monthly baseline CSV (data/*.csv). Numbers are always computed, never hardcoded. */
 
 export interface StatistikBulanan {
+  id?: number;
   tahun: number;
   bulan: number;
   periode: string;

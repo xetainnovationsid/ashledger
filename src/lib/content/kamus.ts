@@ -337,6 +337,7 @@ export const KAMUS: TabelKamus[] = [
     judul: "Statistik bulanan (kondisi saat ini)",
     deskripsi: "Statistik agregat Kota Surabaya Jan 2025 – Okt 2026, diimpor dari berkas CSV di folder data. Bukan data per kejadian.",
     kolom: [
+      { nama: "id", arti: "Penanda unik berurutan untuk setiap baris statistik bulanan di database.", nilai: "Bilangan bulat (otomatis)" },
       { nama: "tahun", arti: "Tahun.", nilai: "Bilangan bulat" },
       { nama: "bulan", arti: "Nomor bulan.", nilai: "1 s.d. 12" },
       { nama: "periode", arti: "Nama bulan pada berkas sumber.", nilai: "Teks", contoh: "JANUARI" },

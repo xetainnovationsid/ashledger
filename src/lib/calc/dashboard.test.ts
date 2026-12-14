@@ -97,21 +97,56 @@ describe("CSV export", () => {
 
   it("builds tabular recap rows consistent with rekap totals and excludes drafts by default", () => {
     const rows = rekapRows([
-      inc({ id: "b", tanggal: "2026-02-10", kecamatan: "Rungkut", komponen: [comp({ nilaiAwal: 300, nilaiMin: 200, nilaiMax: 400, nilaiSebelum: 500 })] }),
-      inc({ id: "a", tanggal: "2026-01-05", kecamatan: "Gubeng", status: "divalidasi", komponen: [comp({ nilaiFinal: 1000, nilaiAwal: 900, nilaiSebelum: 1500 })] }),
+      inc({
+        id: "b",
+        tanggal: "2026-02-10",
+        jam: "14:30",
+        kecamatan: "Rungkut",
+        luasM2: 50,
+        penilai: "Budi",
+        taksirCepat: true,
+        komponen: [comp({ nilaiAwal: 300, nilaiMin: 200, nilaiMax: 400, nilaiSebelum: 500, basis: "taksiran_cepat" })],
+      }),
+      inc({
+        id: "a",
+        tanggal: "2026-01-05",
+        jam: "08:15",
+        kecamatan: "Gubeng",
+        luasM2: 100,
+        status: "divalidasi",
+        penilai: "Siti",
+        refLabel: "Ref 2026 (placeholder)",
+        syncState: "tersinkron",
+        komponen: [comp({ nilaiFinal: 1000, nilaiAwal: 900, nilaiSebelum: 1500, basis: "verifikasi_lapangan" })],
+      }),
       inc({ id: "draft", tanggal: "2026-01-01", status: "draft" }),
     ]);
     expect(rows.map((r) => r.id)).toEqual(["a", "b"]);
     expect(rows[0]).toMatchObject({
+      jam: "08:15",
       kecamatan: "Gubeng",
+      nilaiPerM2: 10,
+      penilai: "Siti",
+      refLabel: "Ref 2026 (placeholder)",
+      jumlahKomponen: 1,
+      jumlahKomponenDitaksir: 1,
+      jumlahKomponenFinal: 1,
+      basisPenilaian: ["verifikasi_lapangan"],
       nilaiFinal: 1000,
       taksiranTengah: null,
       nilaiSebelum: 1500,
       kerugianBangunan: 1000,
       asetDiselamatkan: 500,
+      syncState: "tersinkron",
     });
     expect(rows[1]).toMatchObject({
+      jam: "14:30",
       kecamatan: "Rungkut",
+      nilaiPerM2: 6,
+      penilai: "Budi",
+      taksirCepat: true,
+      jumlahKomponenFinal: 0,
+      basisPenilaian: ["taksiran_cepat"],
       nilaiFinal: null,
       taksiranMin: 200,
       taksiranTengah: 300,

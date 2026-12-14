@@ -99,7 +99,7 @@ export default async function KondisiSaatIniPage() {
               {s.periodeAwal} – {s.periodeAkhir}
             </Badge>
             <Badge tone="neutral">
-              {s.jumlahBulan} bulan · data/{sumber}
+              {s.jumlahBulan} bulan · {sumber}
             </Badge>
           </div>
         }
@@ -172,11 +172,12 @@ export default async function KondisiSaatIniPage() {
           <CardHeader
             eyebrow="Data Sumber Bulanan"
             title="Rincian per bulan"
-            description={`Periode ${s.periodeAwal} – ${s.periodeAkhir} (${s.jumlahBulan} bulan) dari data/${sumber}.`}
+            description={`Periode ${s.periodeAwal} – ${s.periodeAkhir} (${s.jumlahBulan} bulan) dari ${sumber}.`}
           />
           <Table>
             <TableHead>
               <TableRow className="hover:bg-transparent">
+                <Th numeric>ID</Th>
                 <Th>Periode</Th>
                 <Th numeric>Kejadian</Th>
                 <Th numeric>Luas bangunan (m²)</Th>
@@ -196,7 +197,10 @@ export default async function KondisiSaatIniPage() {
                   r.objek_non_bangunan_sampah +
                   r.objek_non_bangunan_lain_lain;
                 return (
-                  <TableRow key={`${r.tahun}-${r.bulan}`}>
+                  <TableRow key={r.id ?? `${r.tahun}-${r.bulan}`}>
+                    <Td numeric className="text-muted">
+                      {r.id !== undefined ? formatNumber(r.id) : "—"}
+                    </Td>
                     <Td className="font-medium whitespace-nowrap">
                       {BULAN_LABEL[r.bulan]} {r.tahun}
                     </Td>

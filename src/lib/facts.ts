@@ -20,6 +20,15 @@ export function toFacts(k: KejadianLocal): IncidentFacts {
     nilaiAsetDiselamatkan: k.nilaiAsetDiselamatkan,
     status: k.status,
     alasanKolomKosong: FIELD_KEYS.filter((f) => k[f] === null && (k.kolomTidakDiisi[f] ?? "").trim() !== "").length,
+    penilai: k.penilai,
+    refLabel: k.snapshot?.refLabel ?? null,
+    taksirCepat: k.taksirCepat,
+    pendataanBerlanjut: k.pendataanBerlanjut,
+    tindakLanjutTanggal: k.tindakLanjutTanggal,
+    isDummy: k.isDummy,
+    ditutupPada: k.ditutupPada,
+    syncState: k.syncState,
+    updatedAt: k.updatedAt,
     komponen: k.komponen.map((c) => {
       const s = k.snapshot?.komponen.find((x) => x.id === c.id);
       return {
