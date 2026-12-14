@@ -66,6 +66,16 @@ export async function resolve(session: Session, id: string, choice: "server" | "
   await syncNow(session);
 }
 
+/** Resolves multiple conflicts in one pass (used by System Admin quick-resolve button). */
+export async function resolveAll(session: Session, ids: string[], choice: "server" | "perangkat"): Promise<void> {
+  if (!canSync(session) || ids.length === 0) return;
+  const remote = supabaseRemote(supabaseBrowser());
+  for (const id of ids) {
+    await resolveConflict(id, choice, remote);
+  }
+  await syncNow(session);
+}
+
 const subscribe = (cb: () => void) => {
   listeners.add(cb);
   return () => { listeners.delete(cb); };

@@ -7,7 +7,7 @@ import { Badge, Button, cn } from "@/components/ui";
 import { useOnline } from "@/components/pwa";
 import { jenisLabel } from "@/lib/labels";
 import { lihatKendalaUrl } from "@/lib/routes";
-import { useSync, type SyncItem } from "@/lib/sync/client";
+import { resolveAll, useSync, type SyncItem } from "@/lib/sync/client";
 import { humanizeSyncError } from "@/lib/sync/error-messages";
 
 export const STALE_SYNC_MS = 10 * 60 * 1000;
@@ -74,8 +74,10 @@ export function SyncStatus() {
   const s = useSync();
   const [now, setNow] = useState<number | null>(null);
   const [openMenu, setOpenMenu] = useState<"conflict" | "error" | null>(null);
+  const [resolving, setResolving] = useState(false);
   const closeTimer = useRef<number | null>(null);
   const containerRef = useRef<HTMLSpanElement | null>(null);
+  const isSysAdmin = s.session?.role === "system_admin" || s.session?.role === "admin";
 
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -201,6 +203,32 @@ export function SyncStatus() {
                 emptyFallback="Buka menu Kejadian untuk memeriksa catatan yang bentrok."
                 onSelect={() => setOpenMenu(null)}
               />
+              {isSysAdmin && s.conflictItems.length > 0 && s.session ? (
+                <div className="mt-3 border-t border-border/70 pt-3">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    disabled={resolving || s.busy || !online}
+                    onClick={async () => {
+                      if (!s.session) return;
+                      setResolving(true);
+                      try {
+                        await resolveAll(
+                          s.session,
+                          s.conflictItems.map((c) => c.id),
+                          "server",
+                        );
+                        setOpenMenu(null);
+                      } finally {
+                        setResolving(false);
+                      }
+                    }}
+                  >
+                    {resolving ? "Menyelesaikan…" : "Selesaikan semua (pakai versi pusat)"}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -253,6 +281,22 @@ export function SyncStatus() {
               emptyFallback="Pastikan koneksi internet lancar lalu tekan tombol Sinkron."
               onSelect={() => setOpenMenu(null)}
             />
+            {isSysAdmin ? (
+              <div className="mt-3 border-t border-border/70 pt-3">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  disabled={s.busy || !online}
+                  onClick={() => {
+                    s.syncNow();
+                    setOpenMenu(null);
+                  }}
+                >
+                  {s.busy ? "Mengirim ulang…" : "Kirim ulang semua sekarang"}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
