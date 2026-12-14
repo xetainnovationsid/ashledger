@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge, Button, cn } from "@/components/ui";
 import { useOnline } from "@/components/pwa";
 import { jenisLabel } from "@/lib/labels";
-import { lihatUrl } from "@/lib/routes";
+import { lihatKendalaUrl } from "@/lib/routes";
 import { useSync, type SyncItem } from "@/lib/sync/client";
 import { humanizeSyncError } from "@/lib/sync/error-messages";
 
@@ -51,7 +51,7 @@ function SyncIssueList({
               </p>
             </div>
             <Link
-              href={lihatUrl(item.id)}
+              href={lihatKendalaUrl(item.id)}
               onClick={onSelect}
               className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
             >

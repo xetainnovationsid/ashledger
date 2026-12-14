@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuditTable } from "@/components/audit-table";
 import { PhotoSection } from "@/components/photo-section";
 import { ResultView } from "@/components/result-view";
@@ -16,7 +16,7 @@ import { useActor, useReferenceFor } from "@/lib/db/hooks";
 import { dapatDiubah, db, deleteDraft } from "@/lib/db/local";
 import { tandaiPendataanSelesai } from "@/lib/db/workflow";
 import { downloadReport } from "@/lib/pdf/download";
-import { resolve } from "@/lib/sync/client";
+import { resolve, syncNow } from "@/lib/sync/client";
 import { humanizeSyncError } from "@/lib/sync/error-messages";
 import { useSession } from "@/lib/auth/session";
 import { cleanVersionLabel, jenisLabel, penyebabLabel, STATUS_LABEL, formatNumber } from "@/lib/labels";
@@ -33,12 +33,34 @@ export function KejadianDetail({ id }: { id: string }) {
   const [terbitBusy, setTerbitBusy] = useState(false);
   const [terbitHasil, setTerbitHasil] = useState<{ nomor: string; url: string } | null>(null);
   const [terbitError, setTerbitError] = useState<string | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [highlightSync, setHighlightSync] = useState(false);
+  const syncAnchorRef = useRef<HTMLDivElement | null>(null);
   const online = useOnline();
   const { actor } = useActor();
   const { session } = useSession();
   const k = useLiveQuery(() => db().kejadian.get(id), [id], null);
   const komentar = useLiveQuery(() => db().komentar.where("kejadianId").equals(id).sortBy("waktu"), [id], []);
   const reference = useReferenceFor(k);
+
+  const hasSyncNotice = Boolean(
+    k && ((k.syncState === "konflik" && session) || (k.syncState === "menunggu" && k.syncError)),
+  );
+
+  useEffect(() => {
+    if (!hasSyncNotice) return;
+    if (typeof window === "undefined" || window.location.hash !== "#kendala-sinkron") return;
+    const el = syncAnchorRef.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.focus({ preventScroll: true });
+    const startTimer = window.setTimeout(() => setHighlightSync(true), 0);
+    const stopTimer = window.setTimeout(() => setHighlightSync(false), 3000);
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearTimeout(stopTimer);
+    };
+  }, [hasSyncNotice, k?.id]);
 
   if (k === null || !actor) return <p className="text-muted">Memuat…</p>;
   const canSee = k && (can(actor.role, "kejadian.lihat_semua") || k.dibuatOleh === actor.userId);
@@ -95,22 +117,66 @@ export function KejadianDetail({ id }: { id: string }) {
       </header>
 
       {k.syncState === "konflik" && session ? (
-        <Alert
-          tone="notice"
-          title="Data ini bentrok karena diubah di dua tempat"
-          action={
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "server")}>
-                Pakai versi pusat (server)
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "perangkat")}>
-                Pakai versi HP/laptop ini
-              </Button>
-            </div>
-          }
+        <div
+          id="kendala-sinkron"
+          ref={syncAnchorRef}
+          tabIndex={-1}
+          className={`rounded-2xl transition-shadow duration-300 focus:outline-none ${
+            highlightSync ? "ring-2 ring-notice-fg ring-offset-2 ring-offset-background" : ""
+          }`}
         >
-          {humanizeSyncError(k.syncError)} Tidak ada data yang dihapus otomatis — silakan pilih versi mana yang mau disimpan.
-        </Alert>
+          <Alert
+            tone="notice"
+            title="Data ini bentrok karena diubah di dua tempat"
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "server")}>
+                  Pakai versi pusat (server)
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "perangkat")}>
+                  Pakai versi HP/laptop ini
+                </Button>
+              </div>
+            }
+          >
+            {humanizeSyncError(k.syncError)} Tidak ada data yang dihapus otomatis — silakan pilih versi mana yang mau disimpan.
+          </Alert>
+        </div>
+      ) : k.syncState === "menunggu" && k.syncError ? (
+        <div
+          id="kendala-sinkron"
+          ref={syncAnchorRef}
+          tabIndex={-1}
+          className={`rounded-2xl transition-shadow duration-300 focus:outline-none ${
+            highlightSync ? "ring-2 ring-notice-fg ring-offset-2 ring-offset-background" : ""
+          }`}
+        >
+          <Alert
+            tone="notice"
+            title="Data ini belum berhasil dikirim ke pusat"
+            action={
+              session && online ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={syncBusy}
+                  onClick={async () => {
+                    setSyncBusy(true);
+                    try {
+                      await syncNow(session);
+                    } finally {
+                      setSyncBusy(false);
+                    }
+                  }}
+                >
+                  {syncBusy ? "Mengirim…" : "Coba kirim ulang"}
+                </Button>
+              ) : null
+            }
+          >
+            {humanizeSyncError(k.syncError)}
+          </Alert>
+        </div>
       ) : null}
 
       <Card className="space-y-4">
