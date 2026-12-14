@@ -7,10 +7,10 @@ import { KejadianDetail } from "@/components/kejadian-detail";
 import { ReferensiEditor } from "@/components/referensi-editor";
 import { Wizard } from "@/components/wizard/wizard";
 
-function MissingId({ backHref }: { backHref: string }) {
+function MissingId({ backHref, message = "Alamat ini tidak memuat nomor kejadian." }: { backHref: string; message?: string }) {
   return (
     <div className="space-y-4">
-      <p>Alamat ini tidak memuat nomor kejadian.</p>
+      <p>{message}</p>
       <Link href={backHref} className={buttonClass("secondary")}>Kembali ke daftar</Link>
     </div>
   );
@@ -29,5 +29,5 @@ export function WizardById() {
 
 export function ReferensiEditorById() {
   const id = useSearchParams().get("id");
-  return id ? <ReferensiEditor id={id} /> : <MissingId backHref="/admin/referensi" />;
+  return id ? <ReferensiEditor id={id} /> : <MissingId backHref="/admin/referensi" message="Alamat ini tidak memuat versi referensi." />;
 }

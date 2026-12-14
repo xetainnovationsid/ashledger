@@ -43,7 +43,10 @@ export function ProfilManager() {
   const { session } = useSession();
   const fileRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<ProfilView | null>(null);
-  const [form, setForm] = useState<ProfilForm>(EMPTY_PROFIL_FORM);
+  const [form, setForm] = useState<ProfilForm>(() => ({
+    ...EMPTY_PROFIL_FORM,
+    nama: session?.nama ?? "",
+  }));
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfilForm, string>>>({});
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -221,7 +224,7 @@ export function ProfilManager() {
         />
         <div className="grid gap-5 md:grid-cols-2">
           <Field label="Nama lengkap" htmlFor="p-nama" required error={fieldErrors.nama}>
-            <input id="p-nama" className={inputClass} value={form.nama} onChange={set("nama")} autoComplete="name" />
+            <input id="p-nama" className={inputClass} value={view ? form.nama : form.nama || session.nama} onChange={set("nama")} autoComplete="name" />
           </Field>
           <Field label="Email" htmlFor="p-email" description="Alamat email tidak dapat diubah dari sini.">
             <input id="p-email" className={inputClass} value={view?.email ?? ""} readOnly disabled />
