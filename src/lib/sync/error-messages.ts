@@ -36,6 +36,10 @@ export function humanizeSyncError(raw: string | null | undefined): string {
     return "Catatan alasan pengembalian wajib diisi sebelum mengembalikan data ke petugas.";
   }
 
+  if (lower.includes("validator_sama_dengan_penilai") || lower.includes("komponen_validator_bukan_penilai")) {
+    return "Penilai dan validator harus berbeda akun (kecuali System Admin).";
+  }
+
   if (lower.includes("diubah orang lain di server") || lower.includes("serverchanged")) {
     return "Data ini sudah lebih dulu diubah oleh petugas atau validator lain di pusat, sementara di HP/laptop ini juga ada perubahan yang belum terkirim.";
   }

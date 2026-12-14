@@ -22,6 +22,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { LEDGER_EASE, ScrollProgress } from "@/components/motion";
+import { NotificationBell } from "@/components/notification-bell";
 import { SyncStatus } from "@/components/sync-status";
 import { UserAvatar } from "@/components/user-avatar";
 import { UserMenu } from "@/components/user-menu";
@@ -313,7 +314,8 @@ function DashboardChrome({ pathname, children }: { pathname: string; children: R
               <p className="truncate text-base font-semibold text-foreground">{title}</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <NotificationBell />
             <SyncStatus />
             <SignOutButton />
           </div>
