@@ -29,6 +29,11 @@ describe("can", () => {
     expect(can("validator", "pengguna.kelola")).toBe(false);
     expect(can("petugas", "pengguna.kelola")).toBe(false);
   });
+  it("lets petugas and reviewers view dashboard recap", () => {
+    expect(can("petugas", "dashboard.lihat")).toBe(true);
+    expect(can("validator", "dashboard.lihat")).toBe(true);
+    expect(can("pimpinan", "dashboard.lihat")).toBe(true);
+  });
   it("denies everything without a role", () => {
     expect(can(null, "dashboard.lihat")).toBe(false);
     expect(can(undefined, "kejadian.buat")).toBe(false);

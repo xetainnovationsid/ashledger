@@ -17,6 +17,7 @@ import { dapatDiubah, db, deleteDraft } from "@/lib/db/local";
 import { tandaiPendataanSelesai } from "@/lib/db/workflow";
 import { downloadReport } from "@/lib/pdf/download";
 import { resolve } from "@/lib/sync/client";
+import { humanizeSyncError } from "@/lib/sync/error-messages";
 import { useSession } from "@/lib/auth/session";
 import { cleanVersionLabel, jenisLabel, penyebabLabel, STATUS_LABEL, formatNumber } from "@/lib/labels";
 import { ubahUrl } from "@/lib/routes";
@@ -96,19 +97,19 @@ export function KejadianDetail({ id }: { id: string }) {
       {k.syncState === "konflik" && session ? (
         <Alert
           tone="notice"
-          title="Perubahan di server dan di perangkat ini berbeda"
+          title="Data ini bentrok karena diubah di dua tempat"
           action={
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "server")}>
-                Pakai versi server
+                Pakai versi pusat (server)
               </Button>
               <Button variant="secondary" size="sm" onClick={() => resolve(session, k.id, "perangkat")}>
-                Pertahankan perangkat ini
+                Pakai versi HP/laptop ini
               </Button>
             </div>
           }
         >
-          Record ini diubah di dua tempat. Tidak ada yang ditimpa. Pilih versi yang dipakai; versi lainnya tidak dikirim.
+          {humanizeSyncError(k.syncError)} Tidak ada data yang dihapus otomatis — silakan pilih versi mana yang mau disimpan.
         </Alert>
       ) : null}
 

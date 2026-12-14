@@ -1,10 +1,14 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { AlertTriangle, ChevronRight, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Badge, Button, cn } from "@/components/ui";
 import { useOnline } from "@/components/pwa";
-import { useSync } from "@/lib/sync/client";
+import { jenisLabel } from "@/lib/labels";
+import { lihatUrl } from "@/lib/routes";
+import { useSync, type SyncItem } from "@/lib/sync/client";
+import { humanizeSyncError } from "@/lib/sync/error-messages";
 
 export const STALE_SYNC_MS = 10 * 60 * 1000;
 
@@ -21,11 +25,57 @@ function formatPendingDuration(elapsedMs: number): string {
   return `${totalYears} tahun`;
 }
 
+function SyncIssueList({
+  items,
+  emptyFallback,
+  onSelect,
+}: {
+  items: SyncItem[];
+  emptyFallback: string;
+  onSelect: () => void;
+}) {
+  if (items.length === 0) {
+    return <p className="text-xs leading-relaxed text-muted">{emptyFallback}</p>;
+  }
+  return (
+    <ul className="max-h-72 space-y-2 overflow-y-auto pr-0.5">
+      {items.map((item) => (
+        <li key={item.id} className="rounded-xl border border-border/80 bg-background/70 p-2.5 text-left">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-foreground">{jenisLabel(item.objek)}</p>
+              <p className="font-mono text-[11px] text-muted">
+                {item.tanggal}
+                {item.kecamatan ? ` · ${item.kecamatan}` : ""}
+                {` · ${item.id.slice(0, 8)}`}
+              </p>
+            </div>
+            <Link
+              href={lihatUrl(item.id)}
+              onClick={onSelect}
+              className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
+            >
+              <span>Buka</span>
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed whitespace-normal text-foreground/90">
+            {humanizeSyncError(item.alasan)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Small status line: where this device's data stands relative to the server. */
 export function SyncStatus() {
   const online = useOnline();
   const s = useSync();
   const [now, setNow] = useState<number | null>(null);
+  const [openMenu, setOpenMenu] = useState<"conflict" | "error" | null>(null);
+  const closeTimer = useRef<number | null>(null);
+  const containerRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -35,11 +85,44 @@ export function SyncStatus() {
     return () => window.clearInterval(id);
   }, [s.oldestPendingAt]);
 
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
+
+  const cancelClose = () => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setOpenMenu(null), 160);
+  };
+
   if (!s.session) return null;
 
   if (!s.enabled) {
     return (
-      <span className="shrink-0 text-xs text-muted" title="Data tersimpan di perangkat ini. Sinkronisasi aktif setelah Supabase dikonfigurasi dan masuk dengan akun sungguhan.">
+      <span
+        className="shrink-0 text-xs text-muted"
+        title="Data tersimpan di perangkat ini. Sinkronisasi aktif setelah Supabase dikonfigurasi dan masuk dengan akun sungguhan."
+      >
         <Badge tone="neutral">Mode lokal</Badge>
       </span>
     );
@@ -67,18 +150,113 @@ export function SyncStatus() {
             : "Belum tersinkron";
 
   const errDetail = s.recordError ?? s.lastError;
+  const hasErrorDetails = Boolean(errDetail || s.pendingItems.length > 0 || stale);
   const detailTitle = stale
-    ? `Ada ${s.pending} perubahan yang belum terkirim.${errDetail ? ` (${errDetail})` : ""}`
+    ? `Ada ${s.pending} perubahan yang belum terkirim.${errDetail ? ` (${humanizeSyncError(errDetail)})` : ""}`
     : errDetail
-      ? `Sinkronisasi belum berhasil: ${errDetail}`
+      ? `Sinkronisasi belum berhasil: ${humanizeSyncError(errDetail)}`
       : undefined;
 
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-      {s.conflicts > 0 ? <Badge tone="notice">{s.conflicts} konflik</Badge> : null}
-      <span role="status" title={detailTitle}>
-        <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
-      </span>
+    <span ref={containerRef} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+      {s.conflicts > 0 ? (
+        <div
+          className="relative"
+          onMouseEnter={() => {
+            cancelClose();
+            setOpenMenu("conflict");
+          }}
+          onMouseLeave={scheduleClose}
+        >
+          <button
+            type="button"
+            onClick={() => setOpenMenu((prev) => (prev === "conflict" ? null : "conflict"))}
+            aria-expanded={openMenu === "conflict"}
+            aria-haspopup="dialog"
+            className="cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+          >
+            <Badge tone="notice" className="gap-1">
+              <AlertTriangle className="size-3.5" aria-hidden="true" />
+              <span>{s.conflicts} konflik</span>
+            </Badge>
+          </button>
+
+          {openMenu === "conflict" ? (
+            <div
+              role="dialog"
+              aria-label="Rincian data konflik"
+              className="fixed inset-x-3 top-16 z-50 rounded-2xl border border-border bg-surface p-4 shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+            >
+              <div className="mb-3 space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Ada {s.conflicts} data bentrok (perlu dipilih)
+                </p>
+                <p className="text-xs leading-relaxed whitespace-normal text-muted">
+                  Data yang sama diubah di dua tempat (HP/laptop ini dan pusat). Data Anda tidak hilang — klik{" "}
+                  <strong className="text-foreground">Buka</strong> untuk memilih versi yang dipakai.
+                </p>
+              </div>
+              <SyncIssueList
+                items={s.conflictItems}
+                emptyFallback="Buka menu Kejadian untuk memeriksa catatan yang bentrok."
+                onSelect={() => setOpenMenu(null)}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div
+        className="relative"
+        onMouseEnter={() => {
+          if (!hasErrorDetails) return;
+          cancelClose();
+          setOpenMenu("error");
+        }}
+        onMouseLeave={() => {
+          if (hasErrorDetails) scheduleClose();
+        }}
+      >
+        {hasErrorDetails ? (
+          <button
+            type="button"
+            title={detailTitle}
+            onClick={() => setOpenMenu((prev) => (prev === "error" ? null : "error"))}
+            aria-expanded={openMenu === "error"}
+            aria-haspopup="dialog"
+            className="cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+          >
+            <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
+          </button>
+        ) : (
+          <span role="status" title={detailTitle}>
+            <Badge tone={stale || s.lastError ? "notice" : s.pending > 0 ? "info" : "neutral"}>{status}</Badge>
+          </span>
+        )}
+
+        {openMenu === "error" && hasErrorDetails ? (
+          <div
+            role="dialog"
+            aria-label="Rincian kendala sinkronisasi"
+            className="fixed inset-x-3 top-16 z-50 rounded-2xl border border-border bg-surface p-4 shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+          >
+            <div className="mb-3 space-y-1">
+              <p className="text-sm font-semibold text-foreground">Kendala kirim data ke pusat</p>
+              <p className="text-xs leading-relaxed whitespace-normal text-muted">
+                {errDetail
+                  ? humanizeSyncError(errDetail)
+                  : `Ada ${s.pending} perubahan yang belum terkirim ke pusat.`}
+              </p>
+            </div>
+            <SyncIssueList
+              items={s.pendingItems}
+              emptyFallback="Pastikan koneksi internet lancar lalu tekan tombol Sinkron."
+              onSelect={() => setOpenMenu(null)}
+            />
+          </div>
+        ) : null}
+      </div>
+
       <Button
         variant="ghost"
         size="sm"

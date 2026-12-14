@@ -43,6 +43,7 @@ export interface IncidentFacts {
   isDummy?: boolean;
   ditutupPada?: string | null;
   syncState?: "lokal" | "menunggu" | "tersinkron" | "konflik";
+  syncError?: string | null;
   updatedAt?: string | null;
 }
 
@@ -238,6 +239,7 @@ export interface RekapRow {
   korbanMeninggal: number;
   ditutupPada: string | null;
   syncState: "lokal" | "menunggu" | "tersinkron" | "konflik" | null;
+  syncError: string | null;
   updatedAt: string | null;
 }
 
@@ -290,6 +292,7 @@ export function rekapRows(all: IncidentFacts[], filter: RekapFilter = {}): Rekap
         korbanMeninggal: i.korbanMeninggal,
         ditutupPada: i.ditutupPada ?? null,
         syncState: i.syncState ?? null,
+        syncError: i.syncError ?? null,
         updatedAt: i.updatedAt ?? null,
       };
     });

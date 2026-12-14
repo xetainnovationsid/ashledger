@@ -23,6 +23,7 @@ import type { RekapRow } from "@/lib/calc/dashboard";
 import { BASIS_LABEL, cleanVersionLabel, formatNumber, jenisLabel, penyebabLabel, STATUS_LABEL } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
 import { lihatUrl } from "@/lib/routes";
+import { humanizeSyncError } from "@/lib/sync/error-messages";
 
 type NonDraftStatus = Exclude<RekapRow["status"], "draft">;
 type StatusFilter = NonDraftStatus | "semua";
@@ -779,7 +780,29 @@ export function RekapTabular({ rows, tahun }: { rows: RekapRow[]; tahun: string 
                         {formatIsoShort(row.ditutupPada)}
                       </Td>
                       <Td className="whitespace-nowrap">
-                        {row.syncState ? (
+                        {row.syncState === "konflik" || (row.syncState === "menunggu" && row.syncError) ? (
+                          <div className="group relative inline-block">
+                            <span
+                              tabIndex={0}
+                              title={humanizeSyncError(row.syncError)}
+                              className="inline-flex cursor-help items-center rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+                            >
+                              <Badge tone={syncTone(row.syncState)}>{SYNC_LABEL[row.syncState]}</Badge>
+                            </span>
+                            <div
+                              role="tooltip"
+                              className="pointer-events-none invisible absolute right-0 bottom-full z-30 mb-2 w-72 rounded-xl border border-border bg-surface p-3 text-xs leading-relaxed whitespace-normal text-foreground opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                            >
+                              <p className="font-semibold text-notice-fg">
+                                {row.syncState === "konflik" ? "Kenapa data ini bentrok?" : "Kenapa belum terkirim?"}
+                              </p>
+                              <p className="mt-1 text-foreground/90">{humanizeSyncError(row.syncError)}</p>
+                              <p className="mt-1.5 text-[11px] text-muted">
+                                Klik <strong>Lihat</strong> di kanan untuk memeriksa atau memilih versi data.
+                              </p>
+                            </div>
+                          </div>
+                        ) : row.syncState ? (
                           <Badge tone={syncTone(row.syncState)}>{SYNC_LABEL[row.syncState]}</Badge>
                         ) : (
                           <span className="text-muted">—</span>

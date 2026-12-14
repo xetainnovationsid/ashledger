@@ -28,6 +28,7 @@ export function toFacts(k: KejadianLocal): IncidentFacts {
     isDummy: k.isDummy,
     ditutupPada: k.ditutupPada,
     syncState: k.syncState,
+    syncError: k.syncError,
     updatedAt: k.updatedAt,
     komponen: k.komponen.map((c) => {
       const s = k.snapshot?.komponen.find((x) => x.id === c.id);

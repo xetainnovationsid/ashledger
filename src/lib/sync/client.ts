@@ -16,6 +16,7 @@ const DEBOUNCE_MS = 7_000;
 export interface SyncItem {
   id: string;
   tanggal: string;
+  kecamatan: string;
   objek: string;
   alasan: string | null;
 }
@@ -85,10 +86,10 @@ export function useSync() {
       conflicts: real.filter((k) => k.syncState === "konflik").length,
       conflictItems: real
         .filter((k) => k.syncState === "konflik")
-        .map((k) => ({ id: k.id, tanggal: k.tanggal, objek: k.jenisObjek, alasan: k.syncError })),
+        .map((k) => ({ id: k.id, tanggal: k.tanggal, kecamatan: k.kecamatan, objek: k.jenisObjek, alasan: k.syncError })),
       pendingItems: pending
         .filter((k) => k.syncError)
-        .map((k) => ({ id: k.id, tanggal: k.tanggal, objek: k.jenisObjek, alasan: k.syncError })),
+        .map((k) => ({ id: k.id, tanggal: k.tanggal, kecamatan: k.kecamatan, objek: k.jenisObjek, alasan: k.syncError })),
       oldestPendingAt: pending.map((k) => k.updatedAt).sort()[0] ?? null,
       latestSyncedAt: real.map((k) => k.syncedAt).filter((v): v is string => !!v).sort().at(-1) ?? null,
       recordError: firstError,

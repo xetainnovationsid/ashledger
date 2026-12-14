@@ -11,6 +11,7 @@ import { useActor } from "@/lib/db/hooks";
 import { dapatDiubah, db, type KejadianLocal } from "@/lib/db/local";
 import { jenisLabel, STATUS_LABEL } from "@/lib/labels";
 import { lihatUrl, ubahUrl } from "@/lib/routes";
+import { humanizeSyncError } from "@/lib/sync/error-messages";
 
 type Status = KejadianLocal["status"];
 
@@ -163,6 +164,11 @@ export function KejadianList() {
                         {jenisLabel(k.jenisObjek)}
                       </span>
                       <Badge tone={statusTone(k.status)}>{STATUS_LABEL[k.status]}</Badge>
+                      {k.syncState === "konflik" ? (
+                        <span title={humanizeSyncError(k.syncError)}>
+                          <Badge tone="notice">Konflik</Badge>
+                        </span>
+                      ) : null}
                       {k.pendataanBerlanjut ? <Badge tone="notice">Dalam pendataan</Badge> : null}
                       {k.isDummy ? <Badge tone="notice">Data contoh</Badge> : null}
                     </div>
@@ -171,6 +177,15 @@ export function KejadianList() {
                       {k.kecamatan ? ` · ${k.kecamatan}` : ""}
                       {k.alamat ? ` · ${k.alamat}` : ""}
                     </p>
+                    {k.syncState === "konflik" ? (
+                      <p className="text-xs font-medium text-notice-fg">
+                        Bentrok data: {humanizeSyncError(k.syncError)} Buka untuk pilih versi yang dipakai.
+                      </p>
+                    ) : k.syncState === "menunggu" && k.syncError ? (
+                      <p className="text-xs text-notice-fg">
+                        Belum terkirim ke pusat: {humanizeSyncError(k.syncError)}
+                      </p>
+                    ) : null}
                     {reminder === "jatuh_tempo" ? (
                       <p className="text-xs font-medium text-notice-fg">
                         Tindak lanjut pendataan dijadwalkan {k.tindakLanjutTanggal} dan perlu dilakukan.
