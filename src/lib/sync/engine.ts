@@ -40,6 +40,11 @@ export interface RemoteStore {
   uploadFoto(f: FotoUpload): Promise<void>;
   addKomentar(rows: KomentarRow[]): Promise<void>;
   changedSince(cursor: string | null): Promise<{ items: RemoteBundle[]; cursor: string | null }>;
+  /**
+   * The component ids the server holds for each incident this account can see (an incident with none is absent).
+   * Deleting a component changes no `updated_at`, so `changedSince` cannot report it; this lets a device notice.
+   */
+  komponenIds?(): Promise<Map<string, string[]>>;
 }
 
 export interface SyncActor {
@@ -241,7 +246,33 @@ export async function pullChanges(remote: RemoteStore, cursor: string | null): P
     await db().kejadian.put(fromBundle(b, local ?? null));
     pulled += 1;
   }
+  pulled += await reconcileKomponen(remote);
   return { pulled, conflicts, cursor: next };
+}
+
+/**
+ * Re-reads any synced record whose components differ from the server's. A component deleted on the server leaves
+ * every `updated_at` untouched, so without this a device keeps the old component and counts its value forever.
+ * A wrong mismatch only costs one re-read; nothing is removed on the strength of the list alone.
+ */
+async function reconcileKomponen(remote: RemoteStore): Promise<number> {
+  if (!remote.komponenIds) return 0;
+  const onServer = await remote.komponenIds();
+  const candidates = await db().kejadian.filter((k) => k.syncState === "tersinkron" && !k.isDummy && isUuid(k.id)).toArray();
+  let fixed = 0;
+  for (const local of candidates) {
+    const want = [...(onServer.get(local.id) ?? [])].sort().join(",");
+    const have = local.komponen.map((c) => c.id).sort().join(",");
+    if (want === have) continue;
+    const b = await remote.fetch(local.id);
+    if (!b) continue;
+    const current = await db().kejadian.get(local.id);
+    if (!current || current.syncState !== "tersinkron") continue; // edited meanwhile: leave it to the normal sync
+    if (current.status === "ditutup" && b.row.status !== "ditutup") continue;
+    await db().kejadian.put(fromBundle(b, current));
+    fixed += 1;
+  }
+  return fixed;
 }
 
 /** One full sync pass. Safe to call repeatedly; each record failure is isolated and retried next time. */

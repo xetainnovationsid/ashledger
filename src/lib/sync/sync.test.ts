@@ -116,6 +116,14 @@ class FakeRemote implements RemoteStore {
     this.s.fotos.push({ ...f });
   }
   async addKomentar(rows: KomentarRow[]) { this.s.komentar.push(...rows); }
+  async komponenIds() {
+    const out = new Map<string, string[]>();
+    for (const r of this.s.rows.values()) {
+      if (r.row.status === "draft" && r.row.dibuat_oleh !== this.who.userId) continue;
+      if (r.komponen.size > 0) out.set(r.row.id, [...r.komponen.keys()]);
+    }
+    return out;
+  }
   async changedSince(cursor: string | null) {
     const from = cursor ? Number(cursor) : 0;
     const items = [...this.s.rows.values()]
@@ -268,6 +276,33 @@ describe("sync engine", () => {
     expect(retry).toMatchObject({ pushed: 1, errors: 0 });
     expect(server.rows.size).toBe(1);
     expect((await db().kejadian.get(id)) as KejadianLocal).toMatchObject({ syncState: "tersinkron", syncError: null });
+  });
+
+  it("drops a component deleted on the server, which changes no updated_at, on the next pull", async () => {
+    await useDevice("dev-a");
+    const id = await submittedRecord();
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, PET);
+    const first = await runSync(remote, asSync(PET), null);
+    expect(first.errors).toBe(0);
+    expect(((await db().kejadian.get(id)) as KejadianLocal).komponen).toHaveLength(1);
+
+    // Someone deletes the component straight in the database: no row's updated_at (here: version) moves.
+    server.rows.get(id)!.komponen.clear();
+    const second = await runSync(remote, asSync(PET), first.cursor);
+
+    expect(second).toMatchObject({ pushed: 0, conflicts: 0, errors: 0 });
+    expect(second.pulled).toBe(1);
+    expect(await db().kejadian.get(id)).toMatchObject({ komponen: [], syncState: "tersinkron" });
+  });
+
+  it("re-reads nothing when every synced record already matches the server's components", async () => {
+    await useDevice("dev-a");
+    await submittedRecord();
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, PET);
+    const first = await runSync(remote, asSync(PET), null);
+    expect((await runSync(remote, asSync(PET), first.cursor)).pulled).toBe(0);
   });
 
   it("keeps a newer local revision dirty when an earlier revision finishes syncing", async () => {

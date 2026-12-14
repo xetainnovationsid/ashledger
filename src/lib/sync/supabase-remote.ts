@@ -116,6 +116,14 @@ export function supabaseRemote(sb: SupabaseClient): RemoteStore {
       must(await sb.from("komentar_validasi").upsert(rows, { onConflict: "id", ignoreDuplicates: true }));
     },
 
+    async komponenIds() {
+      // Ids only. Whatever the server returns beyond its row limit is simply not listed, which at worst causes a re-read.
+      const rows = must(await sb.from("komponen_kerugian").select("id, kejadian_id").limit(5000)) as { id: string; kejadian_id: string }[];
+      const out = new Map<string, string[]>();
+      for (const r of rows) out.set(r.kejadian_id, [...(out.get(r.kejadian_id) ?? []), r.id]);
+      return out;
+    },
+
     async changedSince(cursor) {
       let kq = sb.from("kejadian").select("id, updated_at");
       let cq = sb.from("komponen_kerugian").select("kejadian_id, updated_at");
