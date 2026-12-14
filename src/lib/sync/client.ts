@@ -5,6 +5,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useSession, type Session } from "../auth/session";
 import { db } from "../db/local";
 import { supabaseBrowser, supabaseConfigured } from "../supabase/client";
+import { listenForSyncWake, requestBackgroundSync, setAttentionBadge } from "./background";
 import { cursorStorageKey } from "./cursor";
 import { isSyncEligible, resolveConflict, runSync, type SyncActor } from "./engine";
 import { supabaseRemote } from "./supabase-remote";
@@ -120,7 +121,10 @@ export function useSync() {
     };
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisible);
+    // The service worker wakes this page when the connection is back, even while it is in the background.
+    const stopWake = listenForSyncWake(() => void syncNow(session));
     return () => {
+      stopWake();
       clearInterval(t);
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisible);
@@ -138,6 +142,14 @@ export function useSync() {
       debounceTimer = null;
     };
   }, [session, counts.pending]);
+
+  // Anything still to send: ask the browser to wake us when the connection returns, and show the count on the app icon.
+  const attention = counts.pending + counts.conflicts;
+  useEffect(() => {
+    if (!session || !canSync(session)) return;
+    setAttentionBadge(attention);
+    if (counts.pending > 0) void requestBackgroundSync();
+  }, [session, attention, counts.pending]);
 
   const now = useCallback(() => { if (session) void syncNow(session); }, [session]);
   return { ...s, ...counts, session, enabled: canSync(session), syncNow: now };

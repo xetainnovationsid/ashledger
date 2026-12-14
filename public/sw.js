@@ -2,6 +2,9 @@
  *
  * - Pages are static shells (record ids travel in ?id=), so any cached page can open offline.
  * - Data never goes through this file: records live in IndexedDB on the device.
+ * - Background Sync: when the connection returns, wake the open page so it runs its normal sync. The worker never
+ *   syncs by itself (the data and the sign-in are in the page); with no page open the sync fails on purpose so the
+ *   browser retries later.
  * - Bump VERSION when this file's strategy changes; old caches are removed on activate.
  */
 const VERSION = "ashledger-v2";
@@ -70,6 +73,16 @@ async function handleAsset(request) {
   if (res.ok) cache.put(request, res.clone());
   return res;
 }
+
+self.addEventListener("sync", (event) => {
+  if (event.tag !== "ashledger-sync") return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((pages) => {
+      if (pages.length === 0) throw new Error("no open page to sync from");
+      pages.forEach((p) => p.postMessage({ type: "ashledger-sync-wake" }));
+    }),
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
