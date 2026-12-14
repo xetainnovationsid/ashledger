@@ -248,7 +248,6 @@ export function SyncStatus() {
         {hasErrorDetails ? (
           <button
             type="button"
-            title={detailTitle}
             onClick={() => setOpenMenu((prev) => (prev === "error" ? null : "error"))}
             aria-expanded={openMenu === "error"}
             aria-haspopup="dialog"
@@ -281,13 +280,37 @@ export function SyncStatus() {
               emptyFallback="Pastikan koneksi internet lancar lalu tekan tombol Sinkron."
               onSelect={() => setOpenMenu(null)}
             />
-            {isSysAdmin ? (
-              <div className="mt-3 border-t border-border/70 pt-3">
+            {isSysAdmin && s.session ? (
+              <div className="mt-3 flex flex-col gap-2 border-t border-border/70 pt-3">
+                {s.pendingItems.length > 0 ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    disabled={resolving || s.busy || !online}
+                    onClick={async () => {
+                      if (!s.session) return;
+                      setResolving(true);
+                      try {
+                        await resolveAll(
+                          s.session,
+                          s.pendingItems.map((p) => p.id),
+                          "server",
+                        );
+                        setOpenMenu(null);
+                      } finally {
+                        setResolving(false);
+                      }
+                    }}
+                  >
+                    {resolving ? "Menyelesaikan…" : "Selesaikan (pulihkan versi pusat)"}
+                  </Button>
+                ) : null}
                 <Button
-                  variant="primary"
+                  variant={s.pendingItems.length > 0 ? "secondary" : "primary"}
                   size="sm"
                   className="w-full"
-                  disabled={s.busy || !online}
+                  disabled={resolving || s.busy || !online}
                   onClick={() => {
                     s.syncNow();
                     setOpenMenu(null);

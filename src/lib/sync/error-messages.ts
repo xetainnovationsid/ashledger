@@ -1,3 +1,5 @@
+import { describeMasalah } from "../calc/closure";
+
 /**
  * Translates technical sync/conflict messages into plain, everyday Indonesian
  * so field officers and non-technical users immediately understand what happened and what to do.
@@ -10,6 +12,29 @@ export function humanizeSyncError(raw: string | null | undefined): string {
 
   const msg = raw.trim();
   const lower = msg.toLowerCase();
+
+  if (lower.startsWith("tutup_ditolak:") || lower.startsWith("validasi_ditolak:")) {
+    const isClose = lower.startsWith("tutup_ditolak:");
+    const rawCodes = msg.slice(msg.indexOf(":") + 1).split(",").map((s) => s.trim()).filter(Boolean);
+    const details = rawCodes.map(describeMasalah).join(" ");
+    return `${isClose ? "Belum bisa ditutup" : "Belum bisa divalidasi"}: ${details}`;
+  }
+
+  if (lower.includes("record_sudah_ditutup")) {
+    return "Kejadian ini sudah ditutup di pusat, sehingga perubahan dari perangkat ini tidak dapat dikirim lagi.";
+  }
+
+  if (lower.includes("peran_tidak_diizinkan")) {
+    return "Akun ini tidak memiliki izin untuk melakukan tindakan tersebut di pusat.";
+  }
+
+  if (lower.includes("transisi_status_tidak_valid")) {
+    return "Perubahan status tidak sesuai alur karena status data di pusat sudah berubah lebih dulu.";
+  }
+
+  if (lower.includes("komentar_pengembalian_wajib")) {
+    return "Catatan alasan pengembalian wajib diisi sebelum mengembalikan data ke petugas.";
+  }
 
   if (lower.includes("diubah orang lain di server") || lower.includes("serverchanged")) {
     return "Data ini sudah lebih dulu diubah oleh petugas atau validator lain di pusat, sementara di HP/laptop ini juga ada perubahan yang belum terkirim.";
