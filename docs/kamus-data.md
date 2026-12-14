@@ -222,6 +222,28 @@ Harga per m² untuk setiap kelas bangunan. Angka awal hanya contoh ilustrasi, bu
 | `sumber` | Dokumen atau pihak yang menjadi dasar angka ini. Wajib diisi saat angka diberi status tervalidasi. | Teks |  |
 | `status` | Status validasi angka referensi. Semua angka awal berstatus perlu divalidasi DPKP. | perlu_divalidasi atau tervalidasi |  |
 
+## Harga tanah per kelurahan (`ref_harga_tanah`)
+
+Harga tanah per m² untuk setiap kelurahan. Angka NJOP berasal dari Perwali Surabaya 1/2024 Lampiran I dan merupakan nilai pajak, bukan harga pasar; ringkasan sebaran blok dalam kelurahan. Kolom harga pasar diisi admin dengan sumbernya. Semua angka perlu divalidasi DPKP.
+
+| Kolom | Arti | Nilai yang diterima | Contoh |
+|---|---|---|---|
+| `id` | Pengenal unik baris. | UUID |  |
+| `versi_id` | Versi referensi. | UUID → ref_versi |  |
+| `kecamatan` | Kecamatan, huruf kapital seperti di Perwali. | Teks | DUKUH PAKIS |
+| `kelurahan` | Kelurahan. | Teks | DUKUH KUPANG |
+| `jumlah_blok` | Banyaknya blok kelas NJOP di kelurahan yang menjadi dasar ringkasan. | Bilangan bulat > 0 |  |
+| `njop_min` | NJOP bumi terendah di kelurahan (rupiah per m²). | Rupiah bulat |  |
+| `njop_p25` | Persentil ke-25 NJOP antar blok; batas bawah hasil penilaian lahan. | Rupiah bulat |  |
+| `njop_median` | Median NJOP antar blok; titik tengah hasil penilaian lahan. | Rupiah bulat |  |
+| `njop_p75` | Persentil ke-75 NJOP antar blok; batas atas hasil jika tidak ada harga pasar. | Rupiah bulat |  |
+| `njop_max` | NJOP bumi tertinggi di kelurahan (rupiah per m²). | Rupiah bulat |  |
+| `pasar_min` | Harga pasar terendah per m² yang dicatat admin; opsional. | Rupiah bulat |  |
+| `pasar_max` | Harga pasar tertinggi per m² yang dicatat admin; dapat menaikkan batas atas hasil. Opsional. | Rupiah bulat |  |
+| `pasar_sumber` | Sumber dan tanggal harga pasar. Wajib bila harga pasar diisi. | Teks | Iklan Rumah123, 14 Des 2026 |
+| `sumber` | Dokumen atau pihak yang menjadi dasar angka ini. Wajib diisi saat angka diberi status tervalidasi. | Teks |  |
+| `status` | Status validasi angka referensi. Semua angka awal berstatus perlu divalidasi DPKP. | perlu_divalidasi atau tervalidasi |  |
+
 ## Faktor depresiasi umur (`ref_depresiasi`)
 
 Faktor pengali menurut rentang umur bangunan. Rentang harus berurutan tanpa celah, dimulai dari umur 0, dan yang terakhir tanpa batas atas.

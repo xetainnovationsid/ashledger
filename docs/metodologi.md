@@ -78,6 +78,14 @@ nilai = Σ ( jumlah × nilai pasar satuan × persentase kerusakan )
 - Dashboard kualitas data bersifat deskriptif: kelengkapan kolom, persentase komponen berbasis dan tervalidasi, angka bulat berulang, serta selisih nilai awal dan final. Tanpa skor atau peringkat.
 - Laporan PDF dibuat di perangkat (tanpa server) dan memuat ringkasan, rincian rumus, foto, rentang, basis, validator, dan metodologi singkat.
 
+## Harga tanah (lahan)
+- Sumber: NJOP bumi per blok dari Lampiran I Peraturan Wali Kota Surabaya 1/2024 (berlaku sejak 2 Januari 2024). Pencarian di JDIH Surabaya sampai Perwali 63/2026 (6 November 2026) tidak menemukan tabel NJOP yang lebih baru; perlu dikonfirmasi ke Bapenda.
+- Disimpan per kelurahan di `ref_harga_tanah` sebagai ringkasan sebaran blok: terendah, persentil 25, median, persentil 75, tertinggi. Datanya juga ada di `data/referensi/njop-tanah-surabaya-2024.csv`.
+- NJOP adalah nilai pajak, bukan harga pasar. Rumus (`src/lib/calc/land.ts`): luas × persentil 25 / median / persentil 75 per m² sebagai minimum / tengah / maksimum. Bila admin mengisi harga pasar (dengan sumber dan tanggal), harga pasar tertinggi dapat menaikkan batas atas, tidak pernah menurunkannya.
+- Persentil dihitung antar blok, tidak dibobot luas, dan hanya sampai tingkat kelurahan. Lokasi persis (mis. cluster Citraland) memerlukan peta zona atau NOP dari SPPT; petugas mencatat alasan bila angka kelurahan kurang tepat.
+- Zona Nilai Tanah ATR/BPN (Bhumi, diperbarui Juni 2026) belum bisa diambil sebagai angka: layanan publiknya hanya menggambar peta berwarna. Bila datanya didapat, masuk sebagai versi referensi baru.
+- Semua angka berstatus perlu divalidasi DPKP. Ekstraksi dari PDF dilakukan dengan skrip dan belum dicek sampel ke dokumen asli.
+
 ## Alur status
 Draft → Diajukan → Divalidasi / Dikembalikan (dengan komentar) → Ditutup. Aturan ini ditegakkan di database (trigger), bukan hanya di antarmuka.
 

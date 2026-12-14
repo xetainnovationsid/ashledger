@@ -227,6 +227,23 @@ describe("row level security", () => {
     expect(await as("petugas", () => q(`select id from ref_harga_satuan`))).not.toHaveLength(0);
   });
 
+  it("ships land prices as an inactive, flagged draft that only admins can change", async () => {
+    const [v] = await q<{ id: string; aktif: boolean; terkunci: boolean }>(`select id, aktif, terkunci from ref_versi where label = 'Harga tanah NJOP 2024 (draf)'`);
+    expect(v.aktif).toBe(false);
+    expect(v.terkunci).toBe(false);
+    const [n] = await q<{ n: number }>(`select count(*)::int n from ref_harga_tanah where versi_id = $1`, [v.id]);
+    expect(n.n).toBe(153);
+    expect(await q(`select 1 from ref_harga_tanah where status <> 'perlu_divalidasi' or sumber = ''`)).toHaveLength(0);
+    // Everyone signed in can read; only an admin can write, and market prices must name their source.
+    expect(await as("petugas", () => q(`select id from ref_harga_tanah limit 1`))).toHaveLength(1);
+    const setPasar = (sumber: string) => () =>
+      q(`update ref_harga_tanah set pasar_min = 6000000, pasar_max = 12000000, pasar_sumber = $2
+         where versi_id = $1 and kelurahan = 'DUKUH KUPANG' returning id`, [v.id, sumber]);
+    expect(await as("petugas", setPasar("Iklan, 14 Des 2026"))).toHaveLength(0);
+    await expect(as("admin", setPasar(""))).rejects.toThrow();
+    expect(await as("admin", setPasar("Iklan, 14 Des 2026"))).toHaveLength(1);
+  });
+
   it("does not let a user promote themselves", async () => {
     expect(await as("petugas", () => q(`update profiles set role = 'admin' where id = $1 returning id`, [U.petugas]))).toHaveLength(0);
     const [p] = await q<{ role: string }>(`select role from profiles where id = $1`, [U.petugas]);
